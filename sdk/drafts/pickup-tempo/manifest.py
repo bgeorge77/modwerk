@@ -4,7 +4,7 @@ from remix.stock_guard import stock_guard
 from remix.schema import Category, Proof, Detour, Kind, Linked, Module, Poke, SymbolRef
 
 H = bytes.fromhex
-SELECT2 = 0x40045A2C  # stock PICKUP OP 2-way switch widget
+SWITCH2 = 0x40046F10  # stock simple 2-position selector (MODWERK_PAGE_SWITCH, as FLEX SLIC/LEN/RATE)
 
 MODULE = Module(
     name="pickup-tempo",
@@ -68,8 +68,8 @@ MODULE = Module(
         Poke(
             0x400D3776,
             stock_guard(0x400D3776, 4, "df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119"),
-            SELECT2.to_bytes(4, "big"),
-            "PICKUP Page 2 slot A widget -> stock 2-way switch",
+            SWITCH2.to_bytes(4, "big"),
+            "PICKUP Page 2 slot A widget -> stock simple 2-position selector (MODWERK_PAGE_SWITCH)",
         ),
         Poke(
             0x400D37F2,

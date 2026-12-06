@@ -18,13 +18,24 @@ Running log of hardware observations, baby-step checks, and architectural notes 
 - Added `pt_dub_check` detour at `0x40006C92` (10 bytes): when effective `TSTR == OFF` (`0x1c(%a5) == 0`, or `AUTO` with `SampleSettings->tstr == 0`), skips stock's tempo-nudge (`0x40006c98`) and `bpm24 == tempo24` (`0x40006c9c`) overdub-abort checks while keeping the `PTCH == 0x4000` (`0x40006ca8`) check.
 - Trial 1 (180s RAM trial): passed (`ticks 496009`, `refusals 0`, rolled back cleanly).
 - Trial 2 (180s RAM trial): passed (`ticks 581585`, `refusals 0`, rolled back cleanly).
+- Trial 3 (180s RAM trial): passed (`ticks 145885`, `refusals 0`; `enter: unsafe` while unit was still playing at 180s, then auto-rolled back cleanly to `running: null`, `generation: 2`).
+- Trial 4 (180s RAM trial): passed (`ticks 170573`, `refusals 0`).
+- Trial 5 (180s RAM trial): passed (`ticks 239188`, `refusals 0`, rolled back cleanly, `generation 6`).
 - **Observed on MKII:**
   - Initial recording (`REC1`) works with any `PTCH` setting; with `TSTR = OFF` and `PTCH` lowered, the loop plays back slow and lowered in pitch (true varispeed, no timestretch).
   - Overdub works cleanly at `PTCH = 0` with `TMPO = OFF` + `TSTR = OFF`.
   - Attempting to overdub with `PTCH != 0` (or changing `PTCH` while overdubbing) still triggers `P%d DUB ABORTED` (expected — stock's overdub writer at `0x400072c8` writes 1:1 at 1.0× speed; initial `REC1` works at any `PTCH`, subsequent overdub requires `PTCH = 0`).
   - **Baby Step 1 PASSED (Trial 2):** With `TMPO = OFF` + `TSTR = OFF` + `PTCH = 0`, changing project TEMPO up/down during playback and while actively overdubbing works cleanly with no pitch/speed change and no `P%d DUB ABORTED`.
-- **Still to verify on v0.4:**
-  - **`LEN`** parameter behavior (`OFF / x1 / x2 / x4 / x8`) and multi-track Pickup interactions.
+  - **Baby Step 2 PASSED (Trial 3):** `LEN` behavior (`OFF / x1 / x2`, single and multi-track Pickup) works as expected.
+  - **Baby Step 3 PASSED (Trial 4):** `DIR` (`FWD` / `REV` / `HOLD`) and `GAIN` (sound-on-sound overdub decay) worked perfectly with `TMPO = OFF` + `TSTR = OFF` + `PTCH = 0`.
+  - **Baby Step 4 PASSED (Trial 5):** `QREC`, `QPL`, `RLEN`, `OP` (`ONE2` and `HOLD`), transport `PLAY`/`STOP`, and `TMPO = GRAB` stock parity all worked cleanly (`OP = ONE`: Not tested).
+
+### v0.4.1 (`7edecf222c229b17...`, 11 sites — widget-only UI tweak)
+- Changed only the `TMPO` Page 2 slot A widget pointer (`0x400d3776`) from `0x40045a2c` (PICKUP `OP` custom icon) to `0x40046f10` (`MODWERK_PAGE_SWITCH`, stock's simple 2-position selector matching `TSTR`'s `0x40046c28` style). Zero code or behavior changes.
+- **90s RAM trial PASSED:** `ticks 285880`, `refusals 0`, rolled back cleanly (`generation 8`). Visual check confirmed the new `TMPO` selector icon looks clean.
+- **Kept on MKII (`--accept`):** `ticks 300711`, `refusals 0`, `accepted`, `normal, generation 9, active 7edecf222c229b17…` (verified via `status` at `ticks 301770`) for deeper real-world testing before publishing.
+- **Next step:**
+  - Deep real-world testing on the MKII, then **Baby Step 5** (package `pickup-tempo` as a Modwerk module draft PR) or starting the standalone Tape Machine.
 
 ---
 
@@ -33,23 +44,21 @@ Running log of hardware observations, baby-step checks, and architectural notes 
 1. **Baby Step 1 — Project TEMPO & Nudge Stability (DONE — passed on v0.4 Trial 2):**
    - With `TMPO = OFF` + `TSTR = OFF` + `PTCH = 0`, changing project TEMPO up/down while playing and while actively overdubbing passed with no pitch/speed change and no `P%d DUB ABORTED`.
 
-2. **Baby Step 2 — `LEN` Parameter & Multi-Track Pickup Behavior:**
+2. **Baby Step 2 — `LEN` Parameter & Multi-Track Pickup Behavior (DONE — passed on v0.4 Trial 3):**
    - **OS 1.40C `LEN` mechanics (Page 1 slot C, `0..4` = `OFF / x1 / x2 / x4 / x8`, read at `0x40006378`):**
      - Master Pickup state lives in `0x400d7c4c` (master track index, `-1` if none), `0x461054f0` (master loop length in samples), and `0x461054ec` (bitmask of slave/active Pickup tracks).
      - Slave lock (`0x400069fc..0x40006b08`): when a second Pickup track records with `LEN != OFF` and a master Pickup exists (`0x461054f0 > 0`, `track != master`), stock forces its loop length to `master_len << (LEN - 1)` and copies the master's `bpm24` (`+0x114`) and `bars*100` (`+0x11c`) into the slave's `SampleSettings`.
      - Master reassignment (`0x40006730`): when the master Pickup track stops/clears, stock reassigns master to the next active Pickup track in `0x461054ec` (or clears `0x400d7c4c = -1`, `0x461054f0 = 0`).
-   - **What to check on hardware:**
-     - Single Pickup track: test `LEN = OFF` vs `LEN = x1 / x2 / x4 / x8` during first record, overdub, and changing `LEN` mid-play.
-     - Two Pickup tracks (`TMPO = OFF`, `TSTR = OFF`):
-       - Both `LEN = OFF` — confirm they record and loop independently as free polyrhythmic loops.
-       - Track 2 `LEN = x1 / x2` — confirm whether Track 2 locks cleanly to Track 1's length and overdubs without aborting or modifying project BPM.
-       - Clearing or re-recording Track 1 while Track 2 is playing.
+   - **Hardware result:** Single-track and 2-track `LEN` behavior worked as expected.
 
-3. **Baby Step 3 — Remaining Stock PICKUP Controls:**
-   - Test `DIR` (`FWD` / `REV` / `HOLD`), `GAIN` (sound-on-sound overdub decay), `OP`, `QREC`, `QPL`, `RLEN`, and transport `PLAY`/`STOP` interactions across `TMPO` × `TSTR`.
+3. **Baby Step 3 — `DIR` (`FWD` / `REV` / `HOLD`) & `GAIN` (sound-on-sound overdub decay) (DONE — passed on v0.4 Trial 4):**
+   - `DIR` (`FWD` / `REV` / `HOLD`) and `GAIN` (sound-on-sound decay) worked perfectly with `TMPO = OFF` + `TSTR = OFF` + `PTCH = 0`.
 
-4. **Baby Step 4 — Scope & Packaging of `pickup-tempo` v1.0:**
-   - Ship `pickup-tempo` cleanly as a focused stock PICKUP module (plus any small `LEN` / edge-case fix from Steps 1–3) before starting a standalone Tape Machine.
+4. **Baby Step 4 — `QREC`, `QPL`, `RLEN`, `OP`, transport `PLAY`/`STOP`, and `TMPO = GRAB` stock parity (DONE — passed on v0.4 Trial 5):**
+   - `QREC`, `QPL`, `RLEN`, `OP` (`ONE2` and `HOLD`), transport `PLAY`/`STOP`, and `TMPO = GRAB` stock parity all worked cleanly (`OP = ONE`: Not tested).
+
+5. **Baby Step 5 — Scope & Packaging of `pickup-tempo` v1.0:**
+   - Package `pickup-tempo` cleanly as a focused stock PICKUP Modwerk draft PR before starting a standalone Tape Machine.
 
 ---
 

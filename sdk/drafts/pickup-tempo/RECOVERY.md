@@ -6,8 +6,8 @@
 >
 > Please read `sdk/drafts/pickup-tempo/RECOVERY.md`, `sdk/drafts/pickup-tempo/NOTES.md`, `sdk/drafts/pickup-tempo/pickup_tempo.s`, and `sdk/drafts/pickup-tempo/manifest.py` in `~/modwerk`.
 >
-> 1. **Verify local build & checks (from `~/modwerk`):** Build `/tmp/pickup_tempo.mwrm` with native Homebrew `m68k-elf-gcc 16.2.0` and confirm v0.4 (`888` bytes, SHA-256 `ae06f7df3cf1283a854d66c996275a20a812543046bda7e2a24ab76c3cb78005`, `296` bytes code/data, `11` stock-code sites) builds cleanly.
-> 2. **Follow our incremental workflow:** Ben tests **one focused baby step per 180s hardware RAM trial** — do not make large jumps or batch multiple hardware checks at once. Pick up right at **Baby Step 2 (`LEN` Behavior on v0.4)** below, and do not launch a USB trial until Ben says **go**.
+> 1. **Verify local build & checks (from `~/modwerk`):** Build `/tmp/pickup_tempo.mwrm` with native Homebrew `m68k-elf-gcc 16.2.0` and confirm v0.4.1 (`888` bytes, SHA-256 `7edecf222c229b17bf2e78cef599f61f718c6822356fbd082038a3b7ba45cecd`, `296` bytes code/data, `11` stock-code sites) builds cleanly.
+> 2. **Follow our incremental workflow:** Ben tests **one focused baby step per 180s hardware RAM trial** — do not make large jumps or batch multiple hardware checks at once. Baby Steps 1–4 and the v0.4.1 `TMPO` selector UI check (`0x40046f10`, `MODWERK_PAGE_SWITCH`) all passed, and v0.4.1 is **Kept (`--accept`, `generation 9`)** on Ben's MKII for deeper testing. Pick up at **Baby Step 5 (Package `pickup-tempo` as a Modwerk Draft PR)** below (or investigate any deeper-testing notes / start the standalone Tape Machine / Module 2 if Ben asks), and do not launch a USB trial until Ben says **go**.
 > 3. **Compliance:** Never commit or upload raw Elektron firmware bytes, extracted stock code/tables, or built `.bin`/`.mwrm` files to git — use SHA-256 `stock_guard(...)` digests only; RAM-trial `/tmp/pickup_tempo.mwrm` locally over `/tmp/modwerk-ot.sock` against `/Users/ben/Documents/OCTATRACK_OS1.40C.bin` (for local analysis only).
 
 ---
@@ -28,55 +28,53 @@
 
 ---
 
-## 2. Current Build & Verified Hardware State (v0.4)
+## 2. Current Build & Verified Hardware State (v0.4.1)
 
-- **Git state:** Branch `module/pickup-tempo` in `~/modwerk` (HEAD `59949f628`, matching `upstream/main`).
-- **Draft files (`sdk/drafts/pickup-tempo/`, committed on branch `module/pickup-tempo` in `bgeorge77/modwerk`):**
+- **Git state:** Branch `module/pickup-tempo` in `~/modwerk` (pushed to `bgeorge77/modwerk`).
+- **Draft files (`sdk/drafts/pickup-tempo/`):**
   - `pickup_tempo.s` — ColdFire assembly (`pt_is_off`, `pt_rec_tempo`, `pt_sync_tempo`, `pt_dub_check`, `tmpo_fmt`).
   - `manifest.py` — Module descriptor, 3 `Detour`s, 1 `SymbolRef`, 7 `Poke`s (all `stock_guard`-protected).
   - `NOTES.md` — Trial log, baby-step plan, and architectural trail of notes for a standalone Tape Machine.
   - `RECOVERY.md` — This recovery & handoff file.
-- **Active build (`/tmp/pickup_tempo.mwrm` v0.4):**
+- **Active build (`/tmp/pickup_tempo.mwrm` v0.4.1):**
   - Size: `888` bytes
-  - SHA-256: `ae06f7df3cf1283a854d66c996275a20a812543046bda7e2a24ab76c3cb78005`
+  - SHA-256: `7edecf222c229b17bf2e78cef599f61f718c6822356fbd082038a3b7ba45cecd` (v0.4 was `ae06f7df3cf1283a854d66c996275a20a812543046bda7e2a24ab76c3cb78005`)
   - Build output: `module dd50b22e, 296 bytes of code and data, 0 of bss, 0 relocations, 0 hooks, 11 stock-code sites`
   - `sdk/runtime/coldfire_isa.py`: `1 sources inside the MCF54455 instruction set, 0 outside, 0 not checked. 0 of them reuse an address register their source steps.`
   - Inbound branch check (`inboundBranches` on OS 1.40C): `0` inbound branches into `0x40095f6e`, `0x4000527a`, `0x40007d9c`, or `0x40006c92`; `0` site conflicts in `sdk/octatrack/` or `sdk/machines/octatrack/`.
 - **Verified on Ben's Octatrack MKII (Modwerk release base 0.8.4, `34fe3dd966ef8c417fb4e1820fa76a384096fa4df097f86f258ba538fa8e75b8`):**
+  - **v0.4.1 visual check PASSED (90s RAM trial):** `ticks 285880, value 0x0, slot running, refusals 0`, rolled back cleanly (`generation 8`). `TMPO` Page 2 slot A (`0x40046f10` `MODWERK_PAGE_SWITCH`) simple 2-position selector confirmed clean.
+  - **v0.4.1 Kept (`--accept`):** `ticks 300711`, `refusals 0`, `accepted`, `normal, generation 9, active 7edecf222c229b17…` (verified via `status` at `ticks 301770`) — running persistently on Ben's MKII for deeper testing (not yet published).
   - **v0.4 RAM Trial 1 (180s):** `ticks 496009, value 0x0, slot running, refusals 0`, rolled back cleanly, no crash/stall/freeze.
   - **v0.4 RAM Trial 2 (180s):** `ticks 581585, value 0x0, slot running, refusals 0`, rolled back cleanly, no crash/stall/freeze.
+  - **v0.4 RAM Trial 3 (180s):** `ticks 145885, value 0x0, slot running, refusals 0` (`enter: unsafe` while playing at 180s, then auto-rolled back cleanly to `running: null`, `generation: 2`).
+  - **v0.4 RAM Trial 4 (180s):** `ticks 170573, value 0x0, slot running, refusals 0`.
+  - **v0.4 RAM Trial 5 (180s):** `ticks 239188, value 0x0, slot running, refusals 0`, rolled back cleanly, `generation 6`.
   - **`TMPO = GRAB / OFF`** appears on PICKUP Page 2 slot A and stops Pickup from modifying project BPM.
   - **`TSTR = OFF / AUTO / NORM / BEAT`** appears on PICKUP Page 2 slot E; with `TSTR = OFF`, Pickup plays back 100% raw, unstretched (lowered `PTCH` plays back slow and pitched down).
   - **Initial recording (`REC1`)** works with **any `PTCH` setting**.
   - **Overdub (`REC2`) with `TMPO = OFF` + `TSTR = OFF` + `PTCH = 0`:** works cleanly (fixed `P%d DUB ABORTED` from v0.3).
   - **Baby Step 1 PASSED (Trial 2):** With `TMPO = OFF` + `TSTR = OFF` + `PTCH = 0`, changing project **TEMPO** up and down during playback AND while actively overdubbing works cleanly — no pitch/speed change and no `P%d DUB ABORTED`.
+  - **Baby Step 2 PASSED (Trial 3):** `LEN` behavior (`OFF / x1 / x2`, single and multi-track Pickup) works as expected.
+  - **Baby Step 3 PASSED (Trial 4):** `DIR` (`FWD` / `REV` / `HOLD`) and `GAIN` (sound-on-sound overdub decay) worked perfectly with `TMPO = OFF` + `TSTR = OFF` + `PTCH = 0`.
+  - **Baby Step 4 PASSED (Trial 5):** `QREC`, `QPL`, `RLEN`, `OP` (`ONE2` and `HOLD`), transport `PLAY`/`STOP`, and `TMPO = GRAB` stock parity all worked cleanly (`OP = ONE`: Not tested).
   - **Known intentional limit in v0.4:** Overdubbing with **`PTCH != 0`** (or turning `PTCH` while overdubbing) still triggers `P%d DUB ABORTED` because stock's overdub writer (`0x400072c8`) writes 1:1 at 1.0× speed. Keeping the `PTCH == 0x4000` guard at `0x40006ca8` prevents write-head/play-head drift; true varispeed overdub is deferred to the future standalone Tape Machine (`NOTES.md` §3).
 
 ---
 
-## 3. Immediate Next Step: Baby Step 2 (`LEN` Behavior on v0.4)
+## 3. Immediate Next Step: Baby Step 5 (Package `pickup-tempo` as a Modwerk Draft PR)
 
-Run **Baby Step 2** on the current **v0.4** build (no code changes needed first):
+All core functional baby steps (1–4) are verified on MKII hardware (`OP = ONE`: Not tested):
+1. **Package `pickup-tempo` for Modwerk:**
+   - Add `octamod.module.json`, `README.md`, `TESTING.md`, `LICENSE`, `presentation/thumbnail.svg`, and verification tests (`verify.py` / unit tests).
+   - Run `npm run module:doctor -- --draft pickup-tempo` and `npm run modules:compat -- --with pickup-tempo` until green.
+   - Update Modwerk agent board claim (`e5ca57c3-1f16-4583-926a-4c982c91b6d8`) from `tapeloop` to `pickup-tempo`, and remove legacy `sdk/drafts/tapeloop/` if present on fork.
+   - Commit, push to `bgeorge77/modwerk` (`module/pickup-tempo`), and open draft PR to `repeat98/modwerk`.
+2. **Next Major Phase (after `pickup-tempo`):**
+   - Standalone Tape Machine (`NOTES.md` §3) and/or Module 2 (Master Compressor behind `MIX`).
 
-With **`TMPO = OFF`**, **`TSTR = OFF`**, **`PTCH = 0`**:
-1. **Single Pickup track:** Record and overdub with `LEN = OFF`, then try `LEN = x1` or `x2` (and turning `LEN` while playing) — check that nothing aborts, cuts weirdly, or jumps speed.
-2. **Two Pickup tracks (if comfortable within the 180s window):**
-   - Both at `LEN = OFF`: verify both record and loop at independent free lengths.
-   - Track 2 at `LEN = x1` (or `x2`): verify whether Track 2 locks cleanly to Track 1's length and overdubs without aborting or modifying project BPM.
-
-**OS 1.40C `LEN` & Master/Slave addresses (for fast debugging if anything looks off):**
-- `LEN` (Page 1 slot C, `0..4` = `OFF / x1 / x2 / x4 / x8`) is read at `0x40006378`.
-- Master Pickup track index (`-1` if none): `0x400d7c4c`
-- Master Pickup length (samples): `0x461054f0`
-- Slave / active Pickup track bitmask: `0x461054ec`
-- Master BPM track index (`-1` if none): `0x800065bc`
-- Slave length lock (`0x400069fc..0x40006b08`): when a 2nd Pickup track records with `LEN != OFF` and `0x461054f0 > 0` (`track != master`), stock forces its length to `master_len << (LEN - 1)` and copies the master's `bpm24` (`+0x114`) and `bars*100` (`+0x11c`) into the slave's `SampleSettings`.
-- Master reassignment (`0x40006730`): when the master stops/clears, stock picks the next active Pickup track in `0x461054ec` or clears `0x400d7c4c = -1`, `0x461054f0 = 0`.
-
-### Remaining Baby Steps After Step 2
-- **Baby Step 3:** Test remaining stock PICKUP controls (`DIR` = `FWD`/`REV`/`HOLD`, `GAIN` sound-on-sound decay, `OP`, `QREC`, `QPL`, `RLEN`, transport `PLAY`/`STOP`).
-- **Baby Step 4:** Fix any `LEN` or edge-case issues found, then package `pickup-tempo` as a complete Modwerk draft PR (`octamod.module.json`, `README.md`, `TESTING.md`, `LICENSE`, `presentation/thumbnail.svg`, tests, `npm run module:doctor -- --draft pickup-tempo`, `npm run modules:compat -- --with pickup-tempo`, remove legacy `sdk/drafts/tapeloop/` if present on fork).
-- **Next Major Phase:** Standalone Tape Machine (`NOTES.md` §3) and/or Module 2 (Master Compressor behind `MIX`).
+**OS 1.40C `LEN` & Master/Slave reference (verified in Trial 3):**
+- `LEN` (Page 1 slot C, `0..4` = `OFF / x1 / x2 / x4 / x8`) is read at `0x40006378`; master track index `0x400d7c4c`, master length `0x461054f0`, active/slave bitmask `0x461054ec`, master BPM track `0x800065bc`, slave lock `0x400069fc..0x40006b08`, master reassignment `0x40006730`.
 
 ---
 
@@ -89,7 +87,7 @@ With **`TMPO = OFF`**, **`TSTR = OFF`**, **`PTCH = 0`**:
     - Label (`0x400d369e`, 6 bytes): `"TMPO\0\0"`
     - Count (`0x400d3716`): `128 -> 2`
     - Formatter (`0x400d3746`): `0 -> tmpo_fmt` (`SymbolRef`)
-    - Widget (`0x400d3776`): `0 -> 0x40045a2c` (stock PICKUP `OP` 2-way switch)
+    - Widget (`0x400d3776`): `0 -> 0x40046f10` (`MODWERK_PAGE_SWITCH`, stock simple 2-position selector)
     - Backing Part byte: `working_part[0x1da + 30 * track + 24]` = `working_part[0x1f2 + 30 * track]` (`0 = GRAB`, `1 = OFF`). Stock Part validator allows `0..127`.
   - Page 2 slot E (`TSTR`):
     - Min (`0x400d36f6`): `1 -> 0` (stock OS clamps `0 -> 1` safely if mod is removed)
@@ -153,6 +151,7 @@ With **`TMPO = OFF`**, **`TSTR = OFF`**, **`PTCH = 0`**:
   - Project `Tapeloop`: `1NX-lzU74W8v0QW3ysaWuswh9K2XP-0Lj`
   - Recovery folder `Recovery`: `1-oL0qz-FlxtkH6HAmfQ5kdirUX1NeMdV`
     - `RECOVERY_PROMPT.md`: `1a9NYFRwCu976OUtnopnTWwTPpHxGWjXY`
+    - `NOTES.md`: `1RxYl3uaLnstkCDoS95-gQT6qgcRDmh3C`
     - `manifest.py`: `1RzvEjhzWxJSu0FBhUlEnBpvzPKIHbVGZ`
     - `pickup_tempo.s`: `1gl9sxY3jLCqpPryR-gJYTph3M9RmHnrS`
   - Active deliverable `pickup_tempo.mwrm`: `18KFcZuesNsvTm4Gmx7Yb0-vx59aAcrY8` (`gdrive mutate update 18KFcZuesNsvTm4Gmx7Yb0-vx59aAcrY8 /tmp/pickup_tempo.mwrm`)
