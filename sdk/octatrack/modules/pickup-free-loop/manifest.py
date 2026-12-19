@@ -1,19 +1,20 @@
-"""PICKUP FREE LOOP -- TMPO 4/4 / 3/4 / 2/4 / OFF and TSTR OFF on PICKUP machines."""
+"""PICKUP FREE LOOP -- TMPO 4/4 / 3/4 / 2/4 / 3/8 / OFF and TSTR OFF on PICKUP machines."""
 
 from remix.schema import Category, Detour, Gate, Kind, Linked, Module, Poke, Proof, SymbolRef
 from remix.stock_guard import stock_guard
 
 H = bytes.fromhex
-SWITCH4 = 0x40046C28  # stock 3/4-position switch (SRC SETUP's LOOP and TSTR)
+SWITCH5 = 0x40046AB4  # stock 5-position select: the 4-position one's twin (SRC SETUP's LOOP
+# and TSTR use that at 0x40046C28), which draws values 0..4 with its own five icons
 
 MODULE = Module(
     name="pickup-free-loop",
     key="PICKUP FREE LOOP",
     kind=Kind.CF_PATCH,
     doc=(
-        "Adds TMPO (4/4 / 3/4 / 2/4 / OFF, default 4/4) and unlocks TSTR = OFF "
+        "Adds TMPO (4/4 / 3/4 / 2/4 / 3/8 / OFF, default 4/4) and unlocks TSTR = OFF "
         "(OFF / AUTO / NORM / BEAT, default AUTO) on PICKUP Page 2 SRC SETUP "
-        "so Pickup tracks can grab 3/4 or half-time loops at the felt tempo, "
+        "so Pickup tracks can grab 3/4, slow 3/4 or half-time loops at the felt tempo, "
         "stop modifying project tempo and play unstretched."
     ),
     category=Category.MACHINES,  # octabam schema has no PLAYBACK; octamod.module.json category is playback (same as repitch)
@@ -30,7 +31,7 @@ MODULE = Module(
             stock_guard(0x40095F6E, 10, "0bdfcb746dcbca86da79673df0b426ed9f52a048b28efc463c0189d06d3218e8"),
             "pickup_free_loop",
             "pt_rec_tempo",
-            "recorder_finish_tempo: scale grabbed BPMx24 for TMPO=3/4 or 2/4; skip project set_tempo24 when TMPO=OFF",
+            "recorder_finish_tempo: BPMx24 from the loop length for TMPO=3/4, 2/4 or 3/8; skip project set_tempo24 when TMPO=OFF",
             pad_to=10,
         ),
         Detour(
@@ -64,7 +65,7 @@ MODULE = Module(
             0x00000000,
             "pickup_free_loop",
             "tmpo_fmt",
-            "PICKUP Page 2 slot A formatter (4/4 / 3/4 / 2/4 / OFF)",
+            "PICKUP Page 2 slot A formatter (4/4 / 3/4 / 2/4 / 3/8 / OFF)",
         ),
     ),
     pokes=(
@@ -77,14 +78,14 @@ MODULE = Module(
         Poke(
             0x400D3716,
             stock_guard(0x400D3716, 4, "6d58692645c9d1cfaf13541cbd258f86193ef63c2f1d38f6bbca9617372d7bd6"),
-            H("00000004"),
-            "PICKUP Page 2 slot A position count: 4 (4/4 / 3/4 / 2/4 / OFF)",
+            H("00000005"),
+            "PICKUP Page 2 slot A position count: 5 (4/4 / 3/4 / 2/4 / 3/8 / OFF)",
         ),
         Poke(
             0x400D3776,
             stock_guard(0x400D3776, 4, "df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119"),
-            SWITCH4.to_bytes(4, "big"),
-            "PICKUP Page 2 slot A widget: stock 3/4-position selector (as SRC SETUP TSTR)",
+            SWITCH5.to_bytes(4, "big"),
+            "PICKUP Page 2 slot A widget: stock 5-position select",
         ),
         Poke(
             0x400D37F2,

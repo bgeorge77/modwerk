@@ -3,9 +3,10 @@
     "version": "0.2.0-experimental",
     "date": "2026-12-19",
     "changes": [
-      "TMPO now reads 4/4, 3/4, 2/4 or OFF. 4/4 is the old GRAB.",
+      "TMPO now reads 4/4, 3/4, 2/4, 3/8 or OFF. 4/4 is the old GRAB.",
       "3/4 grabs a loop in three at the tempo you played: two bars of 3/4 at 120 set 120, not 160.",
       "2/4 grabs half the tempo: a loop you feel at 78 sets 78, not 156.",
+      "3/8 is 3/4 at half time: a slow waltz at 60 sets 60, not 120.",
       "Parts saved with TMPO on OFF now open on 3/4; set them back to OFF."
     ]
   },
