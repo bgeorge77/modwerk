@@ -3,7 +3,7 @@
   "id": "pickup-free-loop",
   "key": "PICKUP FREE LOOP",
   "name": "Pickup Free-Loop",
-  "version": "0.1.0-experimental",
+  "version": "0.2.0-experimental",
   "category": "playback",
   "author": {
     "github": "bgeorge77",
@@ -16,15 +16,17 @@
   "presentation": {
     "label": "PICKUP",
     "family": "Playback",
-    "summary": "Stop Pickup machines from grabbing the project tempo and let them play back unstretched with TSTR = OFF.",
-    "overview": "Stock Pickup machines automatically overwrite the project BPM to match a recorded loop and lock TSTR to AUTO/NORM/BEAT. Pickup Free-Loop adds a TMPO (GRAB / OFF) switch and unlocks TSTR = OFF on PICKUP Page 2 (SRC SETUP), so each Pickup track can keep playing free of the project clock and timestretch.",
+    "summary": "Grab Pickup loops at their felt tempo in 4/4, 3/4 or half time, or stop them grabbing the project tempo, and let them play back unstretched with TSTR = OFF.",
+    "overview": "Stock Pickup machines automatically overwrite the project BPM to match a recorded loop, assume the loop is in 4/4, and lock TSTR to AUTO/NORM/BEAT. Pickup Free-Loop adds a TMPO (4/4 / 3/4 / 2/4 / OFF) switch and unlocks TSTR = OFF on PICKUP Page 2 (SRC SETUP), so each Pickup track can grab a waltz or a half-time loop at the tempo you feel, or keep playing free of the project clock and timestretch.",
     "highlights": [
+      "TMPO = 3/4 grabs a loop of 3/4 bars at its real tempo (two bars of 3/4 at 120 BPM set 120, not 160).",
+      "TMPO = 2/4 grabs at half the tempo stock detects (a loop felt at 78 BPM sets 78, not 156).",
       "TMPO = OFF keeps the project BPM untouched when recording or syncing a Pickup track.",
       "Unlocks TSTR = OFF on PICKUP Page 2 for raw, unstretched playback independently of TMPO.",
-      "Preserves full stock Pickup behaviour when TMPO = GRAB and TSTR != OFF (verified on MKII across ONE, ONE2, and HOLD)."
+      "TMPO = 4/4 with TSTR != OFF is full stock Pickup behaviour."
     ],
     "usage": [
-      "Open PICKUP Page 2 (FUNC + SRC) and set TMPO (encoder A) to OFF to stop Pickup from hijacking project BPM.",
+      "Open PICKUP Page 2 (FUNC + SRC) and set TMPO (encoder A): 4/4 for stock tempo grab, 3/4 for loops in three, 2/4 to grab half time, OFF to stop Pickup from changing project BPM.",
       "Set TSTR (encoder E) to OFF for unstretched Pickup playback and overdub without tempo-sync abort."
     ]
   },
@@ -32,10 +34,12 @@
     {
       "name": "TMPO",
       "default": 0,
-      "count": 2,
-      "doc": "PICKUP SRC SETUP (Page 2, slot A). GRAB keeps stock Pickup tempo-grab; OFF stops Pickup from modifying project BPM and aligns loop BPMx24 to project BPMx24.",
+      "count": 4,
+      "doc": "PICKUP SRC SETUP (Page 2, slot A). 4/4 keeps stock Pickup tempo-grab; 3/4 multiplies the grabbed tempo by 3/4 (stock reads 3/4 bars as 4/4 bars); 2/4 halves it (half time), never below 30 BPM; OFF stops Pickup from modifying project BPM and aligns loop BPMx24 to project BPMx24.",
       "labels": [
-        "GRAB",
+        "4/4",
+        "3/4",
+        "2/4",
         "OFF"
       ]
     },
@@ -59,7 +63,9 @@
     "uiClaims": [],
     "limitations": [
       "Tested on Octatrack MKII (OS 1.40C) only; Octatrack MKI has not been tested.",
-      "Overdub when raw TSTR is OFF skips tempo-nudge and bpm24 checks, while still requiring PTCH at unity (0.0)."
+      "Overdub when raw TSTR is OFF skips tempo-nudge and bpm24 checks, while still requiring PTCH at unity (0.0).",
+      "TMPO = 3/4 is exact for loops of 1, 2, 4 or 8 bars of 3/4; other bar counts still grab a wrong tempo, as stock does.",
+      "Parts saved under 0.1.0 with TMPO = OFF (stored 1) open as TMPO = 3/4."
     ],
     "effectId": null
   },
@@ -187,7 +193,8 @@
             "Set the project tempo (for example 120 BPM) and assign Track 1 as a PICKUP machine.",
             "Open FUNC + SRC (SRC SETUP) and set TMPO = OFF and TSTR = OFF.",
             "Record a free-length loop at an unquantized length (RLEN = MAX, OP = HOLD or ONE2), overdub onto it, and change project tempo: the project BPM stays independent and the loop plays unstretched.",
-            "Set TMPO = GRAB and TSTR = AUTO to return to stock Pickup behaviour."
+            "For a waltz, set TMPO = 3/4 before recording two bars of 3/4: the project tempo is set to the tempo you played, not 4/3 of it. For a loop that grabs at double the tempo you feel, use TMPO = 2/4.",
+            "Set TMPO = 4/4 and TSTR = AUTO to return to stock Pickup behaviour."
           ]
         },
         "screenshots": [
@@ -244,7 +251,7 @@
     "steps": [
       "Assign a track to a PICKUP machine.",
       "Hold FUNC and press SRC to open PICKUP SRC SETUP (Page 2).",
-      "Turn encoder A (TMPO) between GRAB (stock default) and OFF (ignore project tempo).",
+      "Turn encoder A (TMPO) to 4/4 (stock default), 3/4 (loops in three), 2/4 (half time) or OFF (ignore project tempo).",
       "Turn encoder E (TSTR) to OFF, AUTO, NORM, or BEAT."
     ],
     "screenshots": [

@@ -1,9 +1,12 @@
 | SPDX-License-Identifier: MIT
 | Copyright (C) 2026 bgeorge77
 |
-| PICKUP FREE-LOOP (TMPO GRAB/OFF + TSTR OFF on stock PICKUP Page 2 SRC SETUP):
-|   - Slot A: TMPO (GRAB / OFF, default GRAB) — stops Pickup from hijacking project BPM
-|     and records the actual project BPM into AED:ATTR's ORIGINAL TEMPO.
+| PICKUP FREE-LOOP (TMPO 4/4 / 3/4 / 2/4 / OFF + TSTR OFF on stock PICKUP Page 2 SRC SETUP):
+|   - Slot A: TMPO (4/4 / 3/4 / 2/4 / OFF, default 4/4).
+|     4/4 = stock tempo grab. 3/4 = grabbed tempo x 3/4 (stock reads a loop of
+|     3/4 bars as 4/4 bars). 2/4 = grabbed tempo x 1/2 (half time). OFF stops
+|     Pickup from hijacking project BPM and records the actual project BPM into
+|     AED:ATTR's ORIGINAL TEMPO.
 |   - Slot E: TSTR gains OFF (OFF / AUTO / NORM / BEAT, default AUTO) — lets explicit
 |     TSTR = OFF play 100% raw & unstretched and skip tempo overdub aborts cleanly,
 |     while keeping TSTR = AUTO 100% stock.
@@ -26,21 +29,25 @@
         .equ    SET_TEMPO,  0x4009c708  | stock set_tempo24(bpm24)
         .equ    SET_SAMPLE_TEMPO, 0x40099090 | stock set_sample_tempo(ss, bpm24, bars)
         .equ    SPRINTF,    0x40013a08  | stock sprintf(buf, fmt, ...)
+        .equ    TMPO_34,    1           | slot A raw values: 0 = 4/4 (stock), 1 = 3/4,
+        .equ    TMPO_24,    2           | 2 = 2/4 (half time), 3 = OFF
+        .equ    TMPO_OFF,   3
+        .equ    TEMPO24_MIN, 720        | 30 BPM * 24, the lowest project tempo
 
-| Helper: d0 = track (0..7) -> d0 = 1 if PICKUP track has TMPO == OFF, else 0.
-| Preserves d1-d7 and a0-a6.
-pt_is_off:
+| Helper: d0 = track (0..7) -> d0 = TMPO raw value (0..3) if the track is a PICKUP,
+| else 0 (stock). Values above 3 read as 0. Preserves d1-d7 and a0-a6.
+pt_tmpo_mode:
         lea     -12(%sp),%sp
         movem.l %d1-%d2/%a0,(%sp)
         moveq   #7,%d1
         cmp.l   %d1,%d0
-        bhi.s   .po_no
+        bhi.s   .pm_stock
         movea.l (CUR_BANK).l,%a0
         move.l  %a0,%d1
         cmpi.l  #0x40000000,%d1
-        bcs.s   .po_no
+        bcs.s   .pm_stock
         cmpi.l  #0x47f00000,%d1
-        bcc.s   .po_no
+        bcc.s   .pm_stock
         mvz.b   (CUR_PART).l,%d1
         andi.l  #3,%d1
         move.l  #PART_STRIDE,%d2
@@ -50,18 +57,18 @@ pt_is_off:
         mvz.b   0x22(%a0,%d0.l),%d1     | track machine type (4 = PICKUP)
         moveq   #4,%d2
         cmp.l   %d2,%d1
-        bne.s   .po_no
+        bne.s   .pm_stock
         move.l  %d0,%d1
         moveq   #30,%d2
         mulu.l  %d2,%d1                 | 30 * track
         adda.l  #0x1f2,%a0              | 0x1da + 24 = PICKUP Page 2 slot A (TMPO)
-        tst.b   (%a0,%d1.l)             | 0 = GRAB, nonzero = OFF
-        beq.s   .po_no
-        moveq   #1,%d0
-        bra.s   .po_out
-.po_no:
+        mvz.b   (%a0,%d1.l),%d0         | raw TMPO
+        moveq   #TMPO_OFF,%d1
+        cmp.l   %d1,%d0
+        bls.s   .pm_out
+.pm_stock:
         moveq   #0,%d0
-.po_out:
+.pm_out:
         movem.l (%sp),%d1-%d2/%a0
         lea     12(%sp),%sp
         rts
@@ -71,15 +78,47 @@ pt_is_off:
 pt_rec_tempo:
         move.l  20(%sp),%d0             | slot (128..135 = R1..R8)
         subi.l  #128,%d0                | track = slot - 128
-        bsr.w   pt_is_off
+        bsr.w   pt_tmpo_mode
         tst.l   %d0
-        beq.s   .rec_stock
+        beq.w   .rec_stock              | 4/4: stock
+        move.l  %d0,%d1                 | d1 = TMPO (only d0/d1 are scratch here)
         move.l  24(%sp),%d0             | length in samples
-        moveq   #64,%d1
-        cmp.l   %d0,%d1
-        bge.s   .rec_len_ok
+        cmpi.l  #64,%d0
+        ble.s   .rec_len_ok
         moveq   #64,%d0                 | d0 = min(length, 64)
 .rec_len_ok:
+        cmpi.l  #TMPO_OFF,%d1
+        beq.s   .rec_off
+        | 3/4 or 2/4: scale the tempo stock just grabbed from the loop length.
+        move.l  %d0,-(%sp)              | park min(length, 64)
+        move.l  0x114(%a2),%d0          | grabbed BPMx24
+        cmpi.l  #TMPO_24,%d1
+        beq.s   .rec_half
+        move.l  %d0,%d1
+        add.l   %d0,%d0
+        add.l   %d1,%d0                 | x3
+        lsr.l   #2,%d0                  | /4
+        bra.s   .rec_clamp
+.rec_half:
+        lsr.l   #1,%d0                  | /2
+.rec_clamp:
+        cmpi.l  #TEMPO24_MIN,%d0
+        bcc.s   .rec_scaled
+        move.l  #TEMPO24_MIN,%d0
+.rec_scaled:
+        move.l  (%sp)+,%d1              | d1 = min(length, 64)
+        move.l  %d0,-(%sp)              | keep scaled BPMx24 across the call
+        move.l  %d1,-(%sp)
+        move.l  %d0,-(%sp)
+        move.l  %a2,-(%sp)
+        jsr     (SET_SAMPLE_TEMPO).l    | loop's own BPMx24, ratio table, AED:ATTR = scaled
+        lea     12(%sp),%sp
+        move.l  (%sp)+,%d0
+        tst.l   %d4                     | stock: only set project tempo when d4 != 0
+        beq.s   .rec_done
+        move.l  %d0,20(%sp)             | stock's set_tempo24 argument slot
+        jmp     (0x40095f78).l          | -> restore & jmp SET_TEMPO (scaled)
+.rec_off:
         move.l  %d0,-(%sp)
         move.l  (TEMPO24).l,%d0
         move.l  %d0,-(%sp)
@@ -99,9 +138,11 @@ pt_rec_tempo:
 | Runs inside pickup_sync_tempo(track) with a1 = track, a2 = SampleSettings*.
 pt_sync_tempo:
         move.l  %a1,%d0                 | track (0..7)
-        bsr.w   pt_is_off
-        tst.l   %d0
-        beq.s   .sync_stock
+        bsr.w   pt_tmpo_mode
+        moveq   #TMPO_OFF,%d1
+        cmp.l   %d1,%d0
+        bne.s   .sync_stock             | 4/4, 3/4, 2/4: stock sets project tempo from the
+                                        | loop's BPMx24, which pt_rec_tempo already scaled
         moveq   #64,%d0
         move.l  %d0,-(%sp)
         move.l  (TEMPO24).l,%d0
@@ -148,14 +189,20 @@ pt_tstr_clamp:
 | Page 2 slot A formatter: void tmpo_fmt(char *buf, int raw)
 tmpo_fmt:
         move.l  8(%sp),%d0
-        lea     .l_grab(%pc),%a0
-        tst.l   %d0
-        beq.s   .tf_print
-        lea     .l_off(%pc),%a0
-.tf_print:
+        moveq   #TMPO_OFF,%d1
+        cmp.l   %d1,%d0
+        bls.s   .tf_idx
+        moveq   #0,%d0                  | out of range reads as stock 4/4
+.tf_idx:
+        lsl.l   #2,%d0                  | each word below is 4 bytes
+        lea     .l_words(%pc),%a0
+        adda.l  %d0,%a0
         move.l  %a0,8(%sp)
         jmp     (SPRINTF).l
 
-.l_grab: .asciz "GRAB"
-.l_off:  .asciz "OFF"
+.l_words:
+        .asciz  "4/4"
+        .asciz  "3/4"
+        .asciz  "2/4"
+        .asciz  "OFF"
         .balign 2

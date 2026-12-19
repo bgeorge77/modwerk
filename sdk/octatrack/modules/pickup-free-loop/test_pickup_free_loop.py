@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 import pathlib
 import re
 import shutil
@@ -17,6 +18,7 @@ REPO = next(p for p in HERE.parents if (p / "sdk" / "octabam" / "tools").is_dir(
 OCTABAM_TOOLS = REPO / "sdk" / "octabam" / "tools"
 ASM_FILE = HERE / "pickup_free_loop.s"
 MANIFEST_FILE = HERE / "manifest.py"
+MODULE_JSON = HERE / "octamod.module.json"
 ISA_SCRIPT = REPO / "sdk" / "runtime" / "coldfire_isa.py"
 
 
@@ -73,6 +75,28 @@ class PickupFreeLoopTests(unittest.TestCase):
         globals_found = set(re.findall(r"^\s*\.global\s+([A-Za-z_][A-Za-z0-9_]*)", asm, re.MULTILINE))
         expected = {d.symbol for d in module.detours} | {s.symbol for s in module.symbol_refs}
         self.assertTrue(expected.issubset(globals_found), f"missing .global symbols: {expected - globals_found}")
+
+    def test_tmpo_has_four_positions_matching_the_formatter(self):
+        module = load_manifest().MODULE
+        pokes = {p.addr: p.write for p in module.pokes}
+        self.assertEqual(pokes[0x400D3716], bytes.fromhex("00000004"), "slot A count")
+        self.assertEqual(pokes[0x400D3776], (0x40046C28).to_bytes(4, "big"), "slot A widget: 3/4-position switch")
+        self.assertEqual(pokes[0x400D37F2][0] >> 4, 0, "slot A default: 4/4 (stock)")
+
+        doc = json.loads(MODULE_JSON.read_text(encoding="utf-8"))
+        tmpo = next(c for c in doc["controls"] if c["name"] == "TMPO")
+        self.assertEqual(tmpo["count"], 4)
+        self.assertEqual(tmpo["default"], 0)
+
+        asm = ASM_FILE.read_text(encoding="utf-8")
+        words_block = asm[asm.index(".l_words:"):]
+        words = re.findall(r'\.asciz\s+"([^"]*)"', words_block)
+        self.assertEqual(words, tmpo["labels"], "tmpo_fmt words must match the TMPO labels, in stored order")
+        for word in words:
+            self.assertEqual(len(word) + 1, 4, f"tmpo_fmt indexes 4-byte words: {word!r}")
+        off = re.search(r"\.equ\s+TMPO_OFF,\s*(\d+)", asm)
+        self.assertIsNotNone(off)
+        self.assertEqual(tmpo["labels"][int(off.group(1))], "OFF")
 
     @unittest.skipUnless(shutil.which("m68k-elf-as"), "m68k-elf-as not on PATH")
     def test_coldfire_isa_and_assembly(self):
