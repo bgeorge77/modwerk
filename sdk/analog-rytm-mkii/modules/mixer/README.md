@@ -34,6 +34,7 @@ Every row shows and writes the kit's own value. Nothing is copied or stored by t
 
 - A pair shows two small faders side by side, one a track, whatever the knob is set to move. With a pair on both, a turn moves both tracks by the same amount, and each stops at its own end. On PAN the marker is the track the knob moves, the tick under the line the other.
 - LEV and AMP show a small meter at each fader's right, from the pad glow.
+- A track that gets a trig but makes no sound, such as one turned all the way down, blinks a dot at the foot of its meter. It follows the pad's own trig flash.
 - A pushed knob may slip up to `CLICK_SLACK` counts and still be one click; past that it is a turn.
 - Menus and windows cover the page; it comes back when they close.
 - FUNC, YES or NO held with PLAY MODE keeps stock's pad play modes.

@@ -10,6 +10,7 @@ Checked on two sets: send-bus base with four send effects, LFO RND and Roll Repe
 - LEV calls the routine stock's LEVEL knob calls (0x400a7b12).
 - Pair press: both, first only, second only; labels CH/OH, CH/--, --/OH. One click is one step, also when the knob slips 3 counts during the push; a push with a 24-count turn turns and does not step.
 - Pairs draw two small faders with the two tracks' own values.
+- Trig blink: stock's pad flash counts (3, 2, 1 after a trig) were read while a pattern played, and with the meter forced to 0 in a test build the dot showed on the trigged tracks only. A really silent track could not be made in the emulator.
 - Linked with Roll Repeat RR09: both boot and play; the mixer draws rows 9 to 54 only, so RR09's header is not drawn over. The page-loop mark itself was not brought up in these runs.
 - PLAY MODE, a page key and FX close the page. GLOBAL hides it and NO brings it back.
 - No send effect: five rows, five dots, LEVEL stops at REV, no SEND read or write.

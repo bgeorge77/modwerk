@@ -151,6 +151,20 @@ static int meter(int track)
     return h < 0 ? 0 : h > FADER_STEPS ? FADER_STEPS : h;
 }
 
+// A track's meter column, 0..FADER_STEPS, or -1 for the blink: nothing heard, but the pad
+// is in its trig flash (a track turned all the way down that still gets trigs).
+static int level(int track)
+{
+    int h = meter(track);
+    char *flash = *(char *volatile *)PAD_FLASH_AT;
+#ifdef MIXER_TEST_BLINK
+    h = 0;
+#endif
+    if (!h && flash && *(volatile int *)(flash + PAD_FLASH_COUNTS + 4 * track) > 0)
+        return -1;
+    return h;
+}
+
 // ---------------------------------------------------------------- is the page in sight
 
 // Stock's views over a parameter page that leave it drawn (the machine guide's list), and
@@ -315,7 +329,7 @@ static unsigned shown(void)
             if (slot_track[s][i] >= 0) {
                 h = h * 131 + (unsigned)value(row, slot_track[s][i]);
                 if (row <= ROW_AMP)
-                    h = h * 11 + (unsigned)meter(slot_track[s][i]);
+                    h = h * 11 + (unsigned)(level(slot_track[s][i]) + 1);
             }
     }
     return h;
@@ -338,7 +352,8 @@ void mixer_tick(char *ctrl)
     DBG[0] = 0x4d495831;
     DBG[1] = (unsigned)open << 24 | (unsigned)row << 16 | (unsigned)have_send() << 8 | (unsigned)in_sight();
     DBG[2] = (unsigned)mode[2] << 24 | (unsigned)mode[3] << 16 | (unsigned)mode[6] << 8 | mode[7];
-    { int t; for (t = 0; t < TRACKS; t++) { DBG[16 + t] = (unsigned)value(row, t); DBG[32 + t] = ((volatile unsigned *)PAD_GLOW_AT)[t]; } }
+    { int t; for (t = 0; t < TRACKS; t++) { DBG[16 + t] = (unsigned)value(row, t); DBG[32 + t] = ((volatile unsigned *)PAD_GLOW_AT)[t]; DBG[48 + t] = (unsigned)level(t); }
+    { char *f = *(char *volatile *)PAD_FLASH_AT; int t; DBG[60] = (unsigned)f; for (t = 0; f && t < TRACKS; t++) DBG[64 + t] = *(volatile unsigned *)(f + PAD_FLASH_COUNTS + 4 * t); } }
 #endif
 }
 
@@ -407,6 +422,8 @@ static void fader(int x, int top, int v, int other, int level)
     }
     if (level > 0)
         rect(x + 10, top + 11 - level, x + 11, top + 10, 1);
+    else if (level < 0)                 // the blink
+        rect(x + 10, top + 9, x + 11, top + 10, 1);
 }
 
 // A pair's fader, 7 x 13: two side by side, one a track, with a 1-pixel meter each.
@@ -428,6 +445,8 @@ static void mini(int x, int top, int v, int level)
     }
     if (level > 0)
         rect(x + 8, top + 11 - level, x + 8, top + 10, 1);
+    else if (level < 0)
+        rect(x + 8, top + 9, x + 8, top + 10, 1);
 }
 
 // Stock's PAN picture, 17 x 11: the marker where the track sits, a tick under the line
@@ -465,10 +484,10 @@ static void draw_page(void *bmp)
         if (r == ROW_PAN)
             pan(32 * col + 8, top + 1, value(r, m == SECOND ? c : a), m == BOTH ? value(r, c) : -1);
         else if (c >= 0) {              // a pair always shows both; the label says which the knob moves
-            mini(32 * col + 7, top, value(r, a), r <= ROW_AMP ? meter(a) : 0);
-            mini(32 * col + 20, top, value(r, c), r <= ROW_AMP ? meter(c) : 0);
+            mini(32 * col + 7, top, value(r, a), r <= ROW_AMP ? level(a) : 0);
+            mini(32 * col + 20, top, value(r, c), r <= ROW_AMP ? level(c) : 0);
         } else
-            fader(32 * col + 12, top, value(r, a), -1, r <= ROW_AMP ? meter(a) : 0);
+            fader(32 * col + 12, top, value(r, a), -1, r <= ROW_AMP ? level(a) : 0);
         // A pair's label keeps its place: CH/OH, CH/--, --/OH.
         if (m == SECOND) { *p++ = '-'; *p++ = '-'; }
         else { *p++ = track_name[a][0]; *p++ = track_name[a][1]; }

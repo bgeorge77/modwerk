@@ -67,3 +67,9 @@
     0x401e1798, 0x401cc92c, 0x401ccdec, 0x401e20d4,             /* under every page; the page holder */ \
     0x401e2bbc, 0x401e1394, 0x401e305c, 0x401e26c4,             /* MUTE, CHRO, SCNE, PERF modes */ \
     0x40234f80, 0x401e39a0                                      /* PLAY MODE held, TRK held */
+
+// The pads' trig flash: stock's pad light loop (0x400c98b6) adds it to the glow. A singleton,
+// made on first use (pointer at PAD_FLASH_AT, 0 before); a count a track at +32, above 0
+// from a trig until the flash has run out.
+#define PAD_FLASH_AT 0x419f2928
+#define PAD_FLASH_COUNTS 32
