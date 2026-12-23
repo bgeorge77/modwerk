@@ -1,21 +1,21 @@
 {
   "schema": 1,
   "module": "pickup-free-loop",
-  "version": "0.1.0-experimental",
-  "sourceSha256": "d06ac4427da8381c73ffabb4aa2b31a39e8ed69f35f5e2ff8965acb713828c99",
+  "version": "0.2.0-experimental",
+  "sourceSha256": "9bf528286d99d3e7d057af4da8ae67589f4f0937094db9069f23966863ef79a9",
   "kind": "coldfire",
   "trigger": "key",
   "cycles": {
     "unit": "cycles/event",
     "static": null,
-    "measured": 8269940,
+    "measured": 190655,
     "budget": 26600000,
-    "method": "Timed on Ben's MKII (OS 1.40C, development twin 117eb07f2ebc8040 of base 0.8.5 ddb56b72d1ac0b60, RAM-booted), shipped package e9a1acc9a32d3333 (`Pickup FreeLoop`) in rolled-back trials over USB, bank B pattern B01 Part 1 with Track 1 on PICKUP SRC SETUP (Page 2), stopped. Remeasured 2026-12-09 on source commit 58be7e90a (package byte-identical): eight matched 2-token pairs of `encB+1 screen` (152.90-165.57 ms) then `encA+8 screen` toggling TMPO GRAB->OFF (138.44-144.91 ms, screenshots confirm the toggle, reset between pairs); every toggle answered faster than its baseline (deltas -11.39 to -23.21 ms), so the press is below USB jitter, bounded at 23.21 ms x 266 MHz = 6,173,860 cycles. The recorded worst case keeps the larger bound of the first run (2026-12-08, commit 89cfce277: deltas 0.00-31.09 ms, median 1.38 ms; 31.09 ms x 266 MHz = 8,269,940 cycles, including USB round-trip jitter)."
+    "method": "Executed instructions between the base's call sites and their returns, read with ot_emu's watch/hits (octabam f7d72906, Modwerk's adapted build, --interactive, pace on, MKII panel, no card, no DSP cores, frame interrupt switched on after PICKUP was assigned) on development twin 117eb07f2ebc8040 of base 0.8.5 (MAIN SHA-256 276500fc...), package 13a0a195 in a timed RAM test, Track 1 on PICKUP SRC SETUP, 22 December 2026. Sites: key 0x40061dc8 to 0x40061dce, encoder 0x40061e00 to 0x40061e06, UI tick 0x40061e94 to 0x40061e9a, screen draw 0x40013cae to 0x40013cb4. The dearest call of the run is a UI tick while playing, 190,655; the dearest TMPO turn (encoder A) 49,026 while playing and 41,170 stopped, median 32,019 and 22,799; screen draw at most 18,766; UI tick median 1,846. Every count includes the stock code and interrupts that ran inside the call, so the module's own share is smaller. Instructions, not cycles, in the emulator, not on a unit: the dearest is under 1 % of the budget. The tempo code that runs once when a recording ends is not a key press and is not in these counts."
   },
   "stress": {
-    "events": 20,
+    "events": 24,
     "playing": true,
     "hangs": 0,
-    "method": "The same MKII, RAM-booted twin, and shipped package e9a1acc9a32d3333 in a rolled-back 110 s trial, remeasured 2026-12-09 on source commit 58be7e90a: 20 cycles while playing (`PLAY w400 FUNC+SRC encA+8 encE-12 w150 encA-8 encE+12 NO w100 gap STOP w150 part2 w200 part1 w150`) on B01 Part 1 (Track 1 on PICKUP), 64.4 s. Every cycle answered (3,184-3,254 ms each); frame gaps read `391-430 us`; `health` before -> after: `errors: 0 -> 0`, `stalls: 0 -> 0`, `crash: 0 -> 0`, `stall: 1 -> 1` (0 new), ticks advancing `36,557 -> 40,422`, frames `1,689,546 -> 1,867,105`; the package was still installed after the last cycle. Rolled back cleanly, inventory `[]`. The first run (2026-12-08, commit 89cfce277) read gaps `389-416 us`, 0 new stalls."
+    "method": "ot_emu, the same build, twin, package and test: 24 TMPO turns on encoder A while playing (transport byte 0x800065b8 = 1), with STOP, PLAY, a change to Part 2 and back to Part 1 after the first 12. The stored TMPO byte changed on every one of the 24 turns. health before and after: ticks 11,655 to 12,295, frames 451,467 to 480,878, stalls 1 to 1, errors 1 to 1, crash 0 to 0; the one stall and error were there before the run and come from switching the frame interrupt on in a session without DSP cores. The test then rolled back with no crash, stall, freeze or skipped track logged."
   }
 }

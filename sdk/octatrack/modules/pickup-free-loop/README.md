@@ -40,7 +40,7 @@ Existing Pickup tracks keep stock defaults (`TMPO = 4/4`, `TSTR = AUTO`), so pro
 - **What changes:** Adds `TMPO` (`4/4`/`3/4`/`2/4`/`3/8`/`OFF`, default `4/4`, drawn with stock's 5-position select, the twin of the one `TSTR` uses) on PICKUP Page 2 (`SRC SETUP`) slot A, and lowers slot E `TSTR` minimum from `1` (`AUTO`) to `0` (`OFF`) so PICKUP Page 2 offers `OFF`, `AUTO`, `NORM`, and `BEAT`.
 - **Why:** Lets Pickup grab 3/4, slow 3/4 and half-time loops at their felt tempo, record and loop independently of the project tempo (`TMPO = OFF`), and play unstretched (`TSTR = OFF`).
 - **Scope:** All UI pokes and runtime detours apply only while Pickup Free-Loop is installed; defaults remain `TMPO = 4/4` and `TSTR = AUTO` (including short `<= 0.71 s` buffers under `TSTR = AUTO`), leaving stock flows untouched until a track changes them.
-- **Neighbouring flows checked:** Stock `TMPO = 4/4` / `TSTR = AUTO`, `NORM` / `BEAT`, `OP` (`ONE`, `ONE2`, `HOLD`), `LEN`, `DIR`, `GAIN`, `QREC` / `QPL`, `RLEN`, `PTCH`, and `AED:ATTR` `ORIGINAL TEMPO` (verified on 0.1.0; 0.2.0 not yet tested, see `TESTING.md`).
+- **Neighbouring flows checked:** Stock `TMPO = 4/4` / `TSTR = AUTO`, `NORM` / `BEAT`, `OP` (`ONE`, `ONE2`, `HOLD`), `LEN`, `DIR`, `GAIN`, `QREC` / `QPL`, `RLEN`, `PTCH`, and `AED:ATTR` `ORIGINAL TEMPO` (verified on the unit for 0.1.0; what has run for 0.2.0 is in `TESTING.md`).
 
 ## Saved Parts
 
@@ -68,11 +68,11 @@ Original ColdFire assembly, manifest, and documentation written by `bgeorge77` (
 
 ## Screens and audio
 
-Captures below are from 0.1.0, when TMPO read `GRAB` / `OFF`.
+![SRC SETUP with PICKUP selected, TMPO on 4/4 in slot A and TSTR on AUTO in slot E.](media/ot-location.png)
 
-![PICKUP SRC SETUP showing TMPO on GRAB in slot A and TSTR on AUTO in slot E.](media/ot-location.png)
+![SRC SETUP of a Pickup track with TMPO on 3/4 in slot A and TSTR on AUTO in slot E.](media/ot-controls.png)
 
-![PICKUP SRC SETUP with TMPO switched to OFF in slot A and TSTR switched to OFF in slot E.](media/ot-controls.png)
+![SRC SETUP of a Pickup track with TMPO on OFF in slot A and TSTR on OFF in slot E.](media/ot-off.png)
 
 These are actual headless `ot_emu` LCD captures (2x monochrome greyscale), not hardware results. See [TESTING.md](TESTING.md), [capture provenance](media/capture.json), and [media rights](media/LICENSE.md).
 

@@ -2,22 +2,61 @@
 
 Record only observed results with exact build, machine, and test conditions.
 
-## On the unit
+## 0.2.0-experimental (TMPO `4/4` / `3/4` / `2/4` / `3/8` / `OFF`)
 
-- **0.2.0-experimental (TMPO `4/4` / `3/4` / `2/4` / `3/8` / `OFF`), source on branch `module/pickup-free-loop-tmpo-meter`:** The current build (package `13a0a195a585e202`, below, which adds `3/8`) is not tested on the unit or in the emulator. Host checks only: `test_pickup_free_loop.py` passes (a host model of the bar count and tempo, not the unit), and `coldfire_isa.py --strict` assembles `pickup_free_loop.s` for the MCF54455. Everything below the 0.2.0 entries is evidence for 0.1.0 (`GRAB` / `OFF`).
-  - **Hands-on RAM trial of the first 0.2.0 build, reported by bgeorge77 (2026-12-19):** package `7c7e6a5d0ade88ab`, 20-minute trial on the author's MKII, twin `117eb07f2ebc8040` of base `0.8.5`, rolled back afterwards. Trial verdict: no crash, stall, freeze or skipped track logged. That build multiplied the tempo stock grabbed by 3/4 or 1/2. Reported by the author, playing by hand:
-    - `TMPO = 3/4`: a single-bar loop at 120 BPM grabbed 60 BPM; two bars of 3/4 at 120 grabbed 120.
-    - `TMPO = 2/4`: correct the first time; after grabbing a loop in `3/4` and switching back to `2/4`, a 63 BPM loop was grabbed at 88.
-  - **Rewritten after that report (second build).** `3/4` and `2/4` now take the tempo from the loop's length alone (1, 2, 4 … bars of three beats; half the beats stock counts), through stock's own routine. Read from stock's code, not measured: a bar of three at 120 BPM is 66150 samples, 1 % above the length (65536) below which a 4/4 grab counts two beats instead of four, so a bar ended slightly early was read at about 81 BPM and scaled to about 60. The `2/4` report has no confirmed cause: half of a 4/4 grab cannot exceed about 81 BPM, so 88 did not come from that path with a fresh grab. The first build did scale the project tempo itself when a loop was 0.71 s or shorter; the new one leaves such a loop to stock.
-  - **Hands-on RAM trial of the second 0.2.0 build, reported by bgeorge77 (2026-12-19):** package `015c6200bb774152` (`Pickup FreeLoop`, module `9b8547d4`, 448 bytes of code and data, 1042 bytes, SHA-256 `015c6200bb7741526c9bf3d7cdf8cdbadb50fe05c3eb83c1dd6c9666bd4c6128`; `TMPO` `4/4` / `3/4` / `2/4` / `OFF`), 20-minute trial on the author's MKII, twin `117eb07f2ebc8040` of base `0.8.5`. Trial verdict from the unit's log: no crash, stall, freeze or skipped track logged in 1,200 s, 0 refusals; rolled back, inventory empty afterwards. Reported by the author, playing by hand: "Seems to work ok".
-    - `TMPO = 3/4`: one bar at 120 BPM grabbed correctly.
-    - `TMPO = 2/4` after a `3/4` grab grabbed correctly.
-    - A really slow loop in three with `TMPO = 3/4` grabbed at double speed. This is the build's rule, not a fault: `3/4` keeps stock's range of about 81 to 161 BPM.
-  - **`3/8` added after that report (third build); not yet tested on the unit or in the emulator.** `TMPO` gains `3/8` (`3/4` at half time) between `2/4` and `OFF`, so `OFF` is now stored as `4`, the position count is 5 and slot A is drawn by stock's 5-position select (`0x40046AB4`). Read from stock's code, not seen on a screen: that select is the 4-position one's twin, with the same arguments and drawing, a limit of 4 instead of 3 and its own table of five icons. Not checked: that a Part with slot A at `4` survives a save, a reload and a power cycle.
-  - Package built 2026-12-19 in the pinned `modwerk-source-tools` image (binutils 2.47, GCC 16.2.0): `Pickup FreeLoop`, module `9b8547d4`, 468 bytes of code and data, 11 stock-code sites, 1062 bytes, SHA-256 `13a0a195a585e2027e2841ef1667549e529efb58e387bf8b3539e9bbdf20d750`.
-  - **Hands-on RAM trial of `13a0a195a585e202`, reported by bgeorge77 (2026-12-19):** about 15 minutes on twin `117eb07f2ebc8040` of base `0.8.5`, ended by the author's power cycle; the unit's log showed 0 refusals and no crash, stall or freeze while the twin ran. Reported by the author: "Still some odd things going on, but … this is the basic setup I want though, and it works." The odd things are not described yet; more bug testing to follow.
-  - **Kept on the author's flashed base `0.8.6` (`e05aee5b4101d345`), 2026-12-19:** `npm run device -- try … --seconds 20 --accept` replaced the kept `0.1.0` (same module `9b8547d4`) with `13a0a195a585e202`: verdict clean, accepted, kept on the card; card set 7, 6 modules saved, 6 live, the other five kept modules (`DirectJmp Kyoti`, `Quick Fill Trig`, `RLEN PLEN`, `Bounce In Place`, `tiempos`) unchanged. `Mini Verb` `0.2.3` (`eea25e6c`) was then kept beside it the same way: 7 saved, 7 live. Persistence: after a physical power cycle the author reported the `3/8` build still in place (bgeorge77, 2026-12-19).
-  - To check on MKII: the 5-position select draws `4/4`, `3/4`, `2/4`, `3/8`, `OFF` in slot A with an icon for each, and the encoder stops at both ends; `4/4` matches stock; one bar and two bars of 3/4 at 120 BPM with `TMPO = 3/4` each set 120 and `AED:ATTR` `ORIGINAL TEMPO` 120, also when ended a little early or late; one bar and two bars of three at 60 BPM set 60 with `3/8` (120 with `3/4`); a loop stock grabs at 156 sets 78 with `TMPO = 2/4`; a 63 BPM loop with `2/4` sets 63 right after a `3/4` grab; a loop under 0.71 s with `3/4`, `2/4` or `3/8` leaves the project tempo alone; with `TSTR = AUTO` the loop plays at its recorded speed; a second Pickup recorded with `3/4` while another Pickup holds the tempo leaves the project tempo alone; `OFF` behaves as 0.1.0's `OFF`, and a Part saved with `OFF` reloads and survives a power cycle as `OFF`; Part switches and a sync (`pickup_sync_tempo`) after recording keep the grabbed tempo.
+Package `13a0a195a585e202` (`Pickup FreeLoop`, module `9b8547d4`, 468 bytes of code and data, 11 stock-code sites, 1062 bytes, SHA-256 `13a0a195a585e2027e2841ef1667549e529efb58e387bf8b3539e9bbdf20d750`). Everything under "0.1.0" further down is evidence for 0.1.0 (`GRAB` / `OFF`) only.
+
+- **Rebuilt from a clean commit, 2026-12-22:** `scripts/build-modules-isolated.sh` in the pinned `modwerk-source-tools` image on commit `19c3de220524`, merged with `main` at `c6ce27805`, then `modules:import` and `octatrack:module-packages`. The package is byte for byte the one bgeorge77 has tried and kept on the MKII since 2026-12-19, so those reports are about the package this version ships.
+- **Not yet run on the unit for 0.2.0:** `npm run test:procedure -- pickup-free-loop` with its unit steps, and `npm run device:price`. Until they have, `resources.cpuPrice` and `tests.qualification` still hold 0.1.0's record.
+
+### In the emulator, 2026-12-22 (not hardware evidence)
+
+Adapted `ot_emu` (octabam `f7d72906`), MKII panel, development twin `117eb07f2ebc8040` of base `0.8.5`, package `13a0a195` in timed RAM tests. The performance and screenshot runs ended with a clean rollback and no crash, stall, freeze or skipped track logged; the tempo run's session was closed before its test ended, so it has no verdict.
+
+- **Slot A:** `4/4`, `3/4`, `2/4`, `3/8` and `OFF` each draw with their own icon, and the encoder stops at `4/4` and at `OFF`. TSTR shows `OFF`, `AUTO`, `NORM`, `BEAT`.
+- **Saved Part:** a Part saved (Part menu, SAVE) with `TMPO = OFF` (stored `4`) and `TSTR = OFF` (`0`), then changed to `4/4` and `BEAT`, came back as `4` and `0` after RELOAD, and stayed so after a change to Part 2 and back. No project save, card or power cycle was involved.
+- **Grabbed tempo:** stock's `recorder_finish_tempo` (`0x40095ee0`), with the module installed, called for recorder 1 with each loop length written to its sample settings and the project tempo at 100 BPM. No audio was recorded. The project tempo and the loop's own tempo agreed in every case; the table gives that BPM.
+
+| Loop | 4/4 | 3/4 | 2/4 | 3/8 | OFF |
+|---|---|---|---|---|---|
+| 4 beats at 156 | 156.0 | 117.0 | 78.0 | 117.0 | 100.0 |
+| 2 bars of 3 at 120 | 160.0 | 120.0 | 80.0 | 60.0 | 100.0 |
+| 1 bar of 3 at 120 | 160.0 | 120.0 | 80.0 | 120.0 | 100.0 |
+| 1 bar of 3 at 120, 2% short | 81.62 | 122.46 | 40.83 | 122.46 | 100.0 |
+| 1 bar of 3 at 90 | 120.0 | 90.0 | 60.0 | 90.0 | 100.0 |
+| 1 bar of 3 at 60 | 160.0 | 120.0 | 80.0 | 60.0 | 100.0 |
+| 2 bars of 3 at 60 | 160.0 | 120.0 | 80.0 | 60.0 | 100.0 |
+| 4 bars of 3 at 60 | 160.0 | 120.0 | 80.0 | 60.0 | 100.0 |
+| 1 bar of 3 at 50 | 133.33 | 100.0 | 66.67 | 50.0 | 100.0 |
+| 1 bar of 3 at 42 | 112.0 | 84.0 | 56.0 | 42.0 | 100.0 |
+| 2 bars of 3 at 42 | 112.0 | 84.0 | 56.0 | 42.0 | 100.0 |
+| 4 beats at 63 | 126.0 | 94.5 | 63.0 | 47.25 | 100.0 |
+| 0.70 s | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 |
+
+### On the unit, reported by bgeorge77
+
+- **Hands-on RAM trial of the first 0.2.0 build, reported by bgeorge77 (2026-12-19):** package `7c7e6a5d0ade88ab`, 20-minute trial on the author's MKII, twin `117eb07f2ebc8040` of base `0.8.5`, rolled back afterwards. Trial verdict: no crash, stall, freeze or skipped track logged. That build multiplied the tempo stock grabbed by 3/4 or 1/2. Reported by the author, playing by hand:
+  - `TMPO = 3/4`: a single-bar loop at 120 BPM grabbed 60 BPM; two bars of 3/4 at 120 grabbed 120.
+  - `TMPO = 2/4`: correct the first time; after grabbing a loop in `3/4` and switching back to `2/4`, a 63 BPM loop was grabbed at 88.
+- **Rewritten after that report (second build).** `3/4` and `2/4` now take the tempo from the loop's length alone (1, 2, 4 … bars of three beats; half the beats stock counts), through stock's own routine. Read from stock's code, not measured: a bar of three at 120 BPM is 66150 samples, 1 % above the length (65536) below which a 4/4 grab counts two beats instead of four, so a bar ended slightly early was read at about 81 BPM and scaled to about 60. The `2/4` report has no confirmed cause: half of a 4/4 grab cannot exceed about 81 BPM, so 88 did not come from that path with a fresh grab. The first build did scale the project tempo itself when a loop was 0.71 s or shorter; the new one leaves such a loop to stock.
+- **Hands-on RAM trial of the second 0.2.0 build, reported by bgeorge77 (2026-12-19):** package `015c6200bb774152` (`Pickup FreeLoop`, module `9b8547d4`, 448 bytes of code and data, 1042 bytes, SHA-256 `015c6200bb7741526c9bf3d7cdf8cdbadb50fe05c3eb83c1dd6c9666bd4c6128`; `TMPO` `4/4` / `3/4` / `2/4` / `OFF`), 20-minute trial on the author's MKII, twin `117eb07f2ebc8040` of base `0.8.5`. Trial verdict from the unit's log: no crash, stall, freeze or skipped track logged in 1,200 s, 0 refusals; rolled back, inventory empty afterwards. Reported by the author, playing by hand: "Seems to work ok".
+  - `TMPO = 3/4`: one bar at 120 BPM grabbed correctly.
+  - `TMPO = 2/4` after a `3/4` grab grabbed correctly.
+  - A really slow loop in three with `TMPO = 3/4` grabbed at double speed. This is the build's rule, not a fault: `3/4` keeps stock's range of about 81 to 161 BPM.
+- **`3/8` added after that report (third build, `13a0a195`).** `TMPO` gains `3/8` (`3/4` at half time) between `2/4` and `OFF`, so `OFF` is now stored as `4`, the position count is 5 and slot A is drawn by stock's 5-position select (`0x40046AB4`). The emulator's screen shows all five (above). From stock's code: that select is the 4-position one's twin, with the same arguments and drawing, a limit of 4 instead of 3 and its own table of five icons.
+- **Hands-on RAM trial of `13a0a195a585e202`, reported by bgeorge77 (2026-12-19):** about 15 minutes on twin `117eb07f2ebc8040` of base `0.8.5`, ended by the author's power cycle; the unit's log showed 0 refusals and no crash, stall or freeze while the twin ran. Reported by the author: "Still some odd things going on, but … this is the basic setup I want though, and it works." The odd things are not described yet; more bug testing to follow.
+- **Kept on the author's flashed base `0.8.6` (`e05aee5b4101d345`), 2026-12-19:** `npm run device -- try … --seconds 20 --accept` replaced the kept `0.1.0` (same module `9b8547d4`) with `13a0a195a585e202`: verdict clean, accepted, kept on the card; card set 7, 6 modules saved, 6 live, the other five kept modules (`DirectJmp Kyoti`, `Quick Fill Trig`, `RLEN PLEN`, `Bounce In Place`, `tiempos`) unchanged. `Mini Verb` `0.2.3` (`eea25e6c`) was then kept beside it the same way: 7 saved, 7 live. Persistence: after a physical power cycle the author reported the `3/8` build still in place (bgeorge77, 2026-12-19).
+- **Still to check on the MKII:**
+  - One bar and two bars of three at 60 BPM with `TMPO = 3/8` set 60; the same with a loop around 45 BPM.
+  - A Part saved with `TMPO = OFF` reloads as `OFF`, also after a project save and a power cycle.
+  - One and two bars of 3/4 at 120 BPM with `3/4` set 120, ended a little early and a little late, and `AED:ATTR` `ORIGINAL TEMPO` reads 120.
+  - With `TSTR = AUTO`, a loop grabbed in `3/4`, `2/4` or `3/8` plays at its recorded speed.
+  - A second Pickup recorded in `3/4` while another Pickup holds the tempo leaves the project tempo alone.
+  - `4/4` behaves as stock, and `OFF` as 0.1.0's `OFF`.
+  - What the "odd things" of 2026-12-19 were.
+
+## 0.1.0-experimental on the unit
+
 - **Shipped USB package verification (`public/octatrack-modules/pickup-free-loop/0.1.0-experimental.mwrm`, `Pickup FreeLoop`, module `9b8547d4`, SHA-256 `e9a1acc9a32d33333e065a13fad0268602d03fa29fae02fa9fec99542776953d`, MKII OS `1.40C`, twin `117eb07f2ebc8040` of base `0.8.5` `ddb56b72d1ac0b60`, commit `9e1bd63a75c1` / `89cfce277`, 2026-12-08 / 2026-12-09):**
   - `npm run test:procedure -- pickup-free-loop --package public/octatrack-modules/pickup-free-loop/0.1.0-experimental.mwrm ...` (`/tmp/pickup-free-loop-v2-hw-proc`, 394 s): passed steps `1`, `2`, `3`, `4`, `5` (adapted `ot_emu` rehearsal, 12/12 Part switches), `6` (read unit B01 Part 1), `7` (`device:test`: `selftest passed; modules 1/1 intact, 0 with DSP effects; longest frame 376 us`, CPU `400`, T1-4 peak `357`, T5-8 peak `466`, 12/12 Part switches), `8` (MIDI soak: `2,400` operations in `122 s`, `19.7 ops/s`, health median `12 ms`, p95 `13 ms`, max `27 ms`, CPU max `40.9%`, `0` crashes/stalls/freezes), `9` (`device:price --write`: `+0` frame interrupt, `-0.2` CPU, `+0` DSP), and `10` (put back: inventory `[]`, Part 1 `working = saved`).
   - `hw_perf.py` matched 2-token USB timing pairs (`encB+1 screen` `160.53–189.20 ms` vs `encA+8 screen` `168.67–191.62 ms` toggling `TMPO GRAB -> OFF`, resetting between pairs): deltas `0.00–31.09 ms` (median `1.38 ms`), conservatively bounded at `31.09 ms * 266 MHz = 8,269,940` cycles (`31%` of `26,600,000` cycle budget).
@@ -35,13 +74,26 @@ Record only observed results with exact build, machine, and test conditions.
   - **Octatrack MKI:** Not tested.
   - **Automated MAIN/CUE USB audio capture (`rec`):** Not run (live musical audio was listened to by `bgeorge77` on MKII hardware).
 
-## Stock flows
+## Stock flows (0.1.0)
 
 Compared on MKII against stock Pickup behaviour (`TMPO = GRAB`, `TSTR = AUTO`):
 
 - Recording, overdub, `PLAY`/`STOP`, `LEN`, `DIR`, `GAIN`, `QREC`, `QPL`, `RLEN`, `OP` (`ONE`, `ONE2`, `HOLD`), and `TSTR = AUTO` (including short recordings under `TSTR = AUTO`) match stock behaviour when `TMPO = GRAB`.
 
 ## Performance
+
+### 0.2.0, in the emulator, 2026-12-22
+
+`npm run perf:audit -- check sdk/octatrack/modules/pickup-free-loop/evidence/performance.json --stamp`; how it was counted is in that file. Instructions in `ot_emu`, stock code included, not time on a unit. A TMPO turn itself took at most 49,026.
+
+| Check | Result | Detail |
+|---|---|---|
+| `record` | `✓` | key-press coldfire record for `pickup-free-loop@0.2.0-experimental` |
+| `cycles` | `✓` | worst event `190655` of `26600000` cycles (`1%`) |
+| `stock benchmark` | `✓` | none: a key-press module adds nothing to the frame interrupt |
+| `stress` | `✓` | `24` TMPO turns while playing, with a STOP and a Part change, no hang |
+
+### 0.1.0, on the unit
 
 - **Static ColdFire footprint (`pickup_free_loop.s`):** `352` bytes code/data, `0` bytes `.bss`, `0` relocations, `0` hooks, `11` stock-code sites.
 - **At-rest unit cost (`npm run device:price -- --write` on `e9a1acc9a32d3333`):**

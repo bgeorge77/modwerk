@@ -1,22 +1,30 @@
 {
   "firmware": "1.40C",
+  "moduleVersion": "0.2.0-experimental",
+  "capturedOn": "2026-12-22",
   "baseIdentity": "117eb07f2ebc8040",
-  "packageSha256": "6096ae94b44f885cacde63aa1d05f3be97fe42d989fa4537694a0ec379b59419",
+  "packageSha256": "13a0a195a585e2027e2841ef1667549e529efb58e387bf8b3539e9bbdf20d750",
   "imageSha256": "276500fc89dae26719b9caf53a353f68c1b7c44e6879adaac4a268417956af49",
-  "setup": "Headless adapted ot_emu (--mkii, stopped transport, empty scratch card) running development twin 117eb07f2ebc8040 of base 1.40C with pickup-free-loop 0.1.0-experimental loaded in a rolled-back RAM trial; Track 1 switched to PICKUP via FUNC+SRC, DOWN*4, YES.",
-  "method": "scripts/device-emulator.mjs driving scripts/device-send.py with png:FILE over dev socket: unmodified 256x128 greyscale PNG (2x integer scale of the 128x64 LCD).",
+  "setup": "Headless adapted ot_emu (MKII panel, stopped transport, no card, no DSP cores) on development twin 117eb07f2ebc8040 of base 0.8.5, with pickup-free-loop 0.2.0-experimental in a timed RAM test that rolled back; Track 1 on PICKUP.",
+  "method": "scripts/device-send.py with png:FILE over the emulator session: unmodified 256x128 greyscale PNG (2x integer scale of the 128x64 LCD).",
   "screens": [
     {
       "path": "media/ot-location.png",
-      "sha256": "c5c8073e73d61b94440f60c782a240dbe9ec9d308ab7f8b5199cce66b61050aa",
-      "keys": "T1, FUNC+SRC, DOWN*4, YES",
-      "shows": "PICKUP SRC SETUP (Page 2): MACHINE>> on PICKUP, TMPO on GRAB (slot A), TSTR on AUTO (slot E), TSNS (slot F)"
+      "sha256": "a3929227a617ba34d9c677a7edece11f362bc8d89166d9f7fad1cfeb03f38cce",
+      "keys": "T1, FUNC+SRC, PICKUP chosen with DOWN and YES",
+      "shows": "SRC SETUP: PICKUP selected, TMPO on 4/4 (slot A), TSTR on AUTO (slot E)"
     },
     {
       "path": "media/ot-controls.png",
-      "sha256": "b63e106a477695849b82002b03ef1611919e01ad8f523d1fb516b2e63e24c3f7",
-      "keys": "encA+8, encE-12",
-      "shows": "PICKUP SRC SETUP (Page 2): TMPO set to OFF (slot A) and TSTR set to OFF (slot E)"
+      "sha256": "8d25f00a2e1744a10fa43ca42ba592dae6f61c623d37e4428f4775e07187d7d3",
+      "keys": "encA+4",
+      "shows": "SRC SETUP: TMPO on 3/4 (slot A), TSTR on AUTO (slot E)"
+    },
+    {
+      "path": "media/ot-off.png",
+      "sha256": "6e2b1c742717bf7926e28a92dbd12b1419a8d48636a2192a2b010ce3fa8b76fb",
+      "keys": "encE-127, encA+127",
+      "shows": "SRC SETUP: TMPO on OFF (slot A), TSTR on OFF (slot E)"
     }
   ]
 }

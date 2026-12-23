@@ -72,10 +72,10 @@
     "effectId": null
   },
   "resources": {
-    "recorded": "2026-12-09",
+    "recorded": "2026-12-22",
     "storage": {
       "label": "ColdFire code",
-      "display": "352 bytes",
+      "display": "468 bytes",
       "value": null,
       "unit": "see display",
       "method": "static",
@@ -84,11 +84,11 @@
     },
     "processing": {
       "label": "ColdFire worst event",
-      "display": "8269940 cycles/event",
+      "display": "190655 instructions/event",
       "value": null,
       "unit": "see display",
-      "method": "hardware",
-      "conditions": "MKII USB matched 2-token pair timing on PICKUP SRC SETUP on e9a1acc9a32d3333 (deltas 0.00-31.09 ms, median 1.38 ms; max delta 31.09 ms x 266 MHz = 8,269,940 cycles vs 26,600,000-cycle budget); frame-interrupt delta at rest measured +0 via device:price.",
+      "method": "emulator",
+      "conditions": "Dearest UI call while playing, stock code included, counted in ot_emu on package 13a0a195a585e202 (a TMPO turn itself: at most 49,026), against a budget of 26,600,000 cycles. Not measured on a unit for 0.2.0.",
       "source": "evidence/performance.json"
     },
     "cpuPrice": {
@@ -117,14 +117,14 @@
       "memory": {
         "level": "minimal",
         "basis": "source-estimate",
-        "rationale": "352 bytes shared ColdFire code/data (0 bytes .bss, 0 per-instance allocation) from the linked ABI 7 package header.",
+        "rationale": "468 bytes shared ColdFire code/data (0 bytes .bss, 0 per-instance allocation) from the linked ABI 7 package header.",
         "source": "TESTING.md"
       }
     }
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "MKII hardware test:procedure passed steps 1-10 on shipped package e9a1acc9a32d3333 on development twin 117eb07f2ebc8040 (0 crashes/stalls/refusals, +0 frame delta at rest, 2,400 MIDI operations soak), matched UI toggle timing passed within 31% of budget, and bgeorge77 verified AED:ATTR ORIGINAL TEMPO, TSTR=AUTO parity, OP=ONE/ONE2/HOLD, PTCH!=0 guard, Saved Parts (removed module and official 1.40C), and Keep + power cycle on base 34fe3dd966ef8c41.",
+    "summary": "0.1.0-experimental: MKII hardware test:procedure passed steps 1-10 on shipped package e9a1acc9a32d3333 on development twin 117eb07f2ebc8040 (0 crashes/stalls/refusals, +0 frame delta at rest, 2,400 MIDI operations soak), matched UI toggle timing passed within 31% of budget, and bgeorge77 verified AED:ATTR ORIGINAL TEMPO, TSTR=AUTO parity, OP=ONE/ONE2/HOLD, PTCH!=0 guard, Saved Parts (removed module and official 1.40C), and Keep + power cycle on base 34fe3dd966ef8c41.",
     "hardwareStatus": "reported",
     "evidenceRevision": "9e1bd63a75c171c83497edb304342c4774868e56",
     "gates": [
@@ -201,7 +201,8 @@
         },
         "screenshots": [
           "media/ot-location.png",
-          "media/ot-controls.png"
+          "media/ot-controls.png",
+          "media/ot-off.png"
         ],
         "screenshotStyle": "black-and-white"
       }
@@ -217,7 +218,7 @@
       "path": "media/ot-location.png",
       "captureType": "emulator",
       "caption": "Hold FUNC and press SRC on a Pickup track.",
-      "alt": "Octatrack MKII PICKUP SRC SETUP monochrome LCD screen showing MACHINE PICKUP selected on the left, TMPO set to GRAB with a 2-position switch in slot A, TSTR set to AUTO in slot E, and TSNS in slot F.",
+      "alt": "Octatrack MKII SRC SETUP screen with PICKUP selected in the machine list, TMPO on 4/4 in slot A, TSTR on AUTO in slot E and TSNS in slot F.",
       "credit": "bgeorge77",
       "license": "MIT",
       "source": "original",
@@ -225,16 +226,16 @@
         "page": "PICKUP SRC SETUP",
         "shows": "location",
         "firmware": "1.40C",
-        "moduleVersion": "0.1.0-experimental",
+        "moduleVersion": "0.2.0-experimental",
         "imageSha256": "276500fc89dae26719b9caf53a353f68c1b7c44e6879adaac4a268417956af49",
-        "setup": "Headless ot_emu, MKII panel, stopped transport, RAM trial of package 6096ae94b44f885c; actual 128x64 LCD pixels at 2x scale."
+        "setup": "Headless ot_emu, MKII panel, stopped transport, timed RAM test of package 13a0a195a585e202; actual 128x64 LCD pixels at 2x scale."
       }
     },
     {
       "path": "media/ot-controls.png",
       "captureType": "emulator",
-      "caption": "Turn A for TMPO, E for TSTR.",
-      "alt": "Octatrack MKII PICKUP SRC SETUP monochrome LCD screen showing TMPO switched to OFF in slot A and TSTR switched to OFF in slot E.",
+      "caption": "Turn A to 3/4 before you record a waltz, or to 3/8 for a slow one.",
+      "alt": "Octatrack MKII SRC SETUP screen of a Pickup track with TMPO on 3/4 in slot A and TSTR on AUTO in slot E.",
       "credit": "bgeorge77",
       "license": "MIT",
       "source": "original",
@@ -242,9 +243,26 @@
         "page": "PICKUP SRC SETUP",
         "shows": "controls",
         "firmware": "1.40C",
-        "moduleVersion": "0.1.0-experimental",
+        "moduleVersion": "0.2.0-experimental",
         "imageSha256": "276500fc89dae26719b9caf53a353f68c1b7c44e6879adaac4a268417956af49",
-        "setup": "Headless ot_emu, MKII panel, stopped transport, RAM trial of package 6096ae94b44f885c; actual 128x64 LCD pixels at 2x scale."
+        "setup": "Headless ot_emu, MKII panel, stopped transport, timed RAM test of package 13a0a195a585e202; actual 128x64 LCD pixels at 2x scale."
+      }
+    },
+    {
+      "path": "media/ot-off.png",
+      "captureType": "emulator",
+      "caption": "Turn A and E to OFF to loop free of the project tempo.",
+      "alt": "Octatrack MKII SRC SETUP screen of a Pickup track with TMPO on OFF in slot A and TSTR on OFF in slot E.",
+      "credit": "bgeorge77",
+      "license": "MIT",
+      "source": "original",
+      "otUi": {
+        "page": "PICKUP SRC SETUP",
+        "shows": "controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.2.0-experimental",
+        "imageSha256": "276500fc89dae26719b9caf53a353f68c1b7c44e6879adaac4a268417956af49",
+        "setup": "Headless ot_emu, MKII panel, stopped transport, timed RAM test of package 13a0a195a585e202; actual 128x64 LCD pixels at 2x scale."
       }
     }
   ],
@@ -258,7 +276,8 @@
     ],
     "screenshots": [
       "media/ot-location.png",
-      "media/ot-controls.png"
+      "media/ot-controls.png",
+      "media/ot-off.png"
     ]
   }
 }

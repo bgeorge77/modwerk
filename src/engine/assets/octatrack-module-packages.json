@@ -1499,8 +1499,8 @@
       "id": "pickup-free-loop",
       "octabam": true,
       "unitName": "Pickup FreeLoop",
-      "version": "0.1.0-experimental",
-      "path": "octatrack-modules/pickup-free-loop/0.1.0-experimental.mwrm",
+      "version": "0.2.0-experimental",
+      "path": "octatrack-modules/pickup-free-loop/0.2.0-experimental.mwrm",
       "abi": 7,
       "features": 1,
       "sites": 11,
@@ -1508,8 +1508,8 @@
       "fills": 0,
       "name": "Pickup FreeLoop",
       "module": "9b8547d4",
-      "bytes": 946,
-      "sha256": "e9a1acc9a32d33333e065a13fad0268602d03fa29fae02fa9fec99542776953d"
+      "bytes": 1062,
+      "sha256": "13a0a195a585e2027e2841ef1667549e529efb58e387bf8b3539e9bbdf20d750"
     },
     {
       "id": "lfo-view",
