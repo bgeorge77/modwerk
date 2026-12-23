@@ -86,3 +86,17 @@ Emulator only, with the four send effects and LFO RND. "Pressed at" is the sound
 ## Block work moved to ev_render_out (RR08, 23 December 2026)
 
 On a unit, rolls and range loops clicked on each 16th in everything fed from the voices' digital copy (delay, send effects), not in the dry sound, and not in stock page loops. `ev_render_in` runs before stock reads the receive DMA's position (0x4011fb8e), which stands on a slot boundary at the interrupt. More than one frame (20.8 us) later stock takes the slot still being filled. With 0.1 us charged per cache miss (an assumed cost) in rytm-emu, the old build took a wrong slot at steps in a roll (12 jumps in 3.75 s, up to 37 us) and on nearly every step of a range loop (46 jumps), none without a roll; this build none (up to 1.9 us). Steps, pass and loop counts equal the same source on `ev_render_in` in nine scenarios (8,674 steps), 300 BPM included. Not run on a unit.
+
+## Page loops in the header (RR09, 23 December 2026)
+
+Emulator only, in the RR08 set.
+
+| Check | Result |
+|---|---|
+| PAGE held, no loop, playing | No banner; stock header |
+| PAGE + TRIG 1, held and after letting go | No banner; loop mark and 1 after the tempo |
+| Pages 1, 2 and 4 | 1 2 and 4 in their places, 3 blank |
+| First frame after PAGE goes down | No banner |
+| FILTER page with page 1 looping | Same header |
+| Stopped with a page loop | Stock header with the stop square |
+| Rolls, FUNC loop, conditions, fills (all earlier cases) | Same output as RR08 |

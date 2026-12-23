@@ -26,6 +26,11 @@
       "event": "ev_project",
       "fn": "roll_repeat_project",
       "order": 50
+    },
+    {
+      "event": "ev_draw",
+      "fn": "roll_repeat_draw",
+      "order": 50
     }
   ],
   "contribute": [],

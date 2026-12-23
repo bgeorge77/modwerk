@@ -139,15 +139,10 @@ static void set_value(int r, int track, int v)
 
 // A voice's level for the meter, 0..FADER_STEPS: stock's own pad light, the running mean of
 // the voice's square, by its size in bits.
-static int meter(int slot)
+static int meter(int track)
 {
-    unsigned v = 0, bits = 0;
-    int i, h;
-    for (i = 0; i < 2; i++) {
-        int t = slot_track[slot][i];
-        if (t >= 0 && ((volatile unsigned *)PAD_GLOW_AT)[t] > v)
-            v = ((volatile unsigned *)PAD_GLOW_AT)[t];
-    }
+    unsigned v = ((volatile unsigned *)PAD_GLOW_AT)[track], bits = 0;
+    int h;
     while (v) {
         bits++;
         v >>= 1;
@@ -317,10 +312,11 @@ static unsigned shown(void)
     for (s = 0; s < SLOTS; s++) {
         h = h * 31 + mode[s];
         for (i = 0; i < 2; i++)
-            if (slot_track[s][i] >= 0)
+            if (slot_track[s][i] >= 0) {
                 h = h * 131 + (unsigned)value(row, slot_track[s][i]);
-        if (row <= ROW_AMP)
-            h = h * 11 + (unsigned)meter(s);
+                if (row <= ROW_AMP)
+                    h = h * 11 + (unsigned)meter(slot_track[s][i]);
+            }
     }
     return h;
 }
@@ -413,6 +409,27 @@ static void fader(int x, int top, int v, int other, int level)
         rect(x + 10, top + 11 - level, x + 11, top + 10, 1);
 }
 
+// A pair's fader, 7 x 13: two side by side, one a track, with a 1-pixel meter each.
+static void mini(int x, int top, int v, int level)
+{
+    int n = (v * FADER_STEPS + 63) / 127, k;
+    rect(x, top, x + 6, top, 1);
+    rect(x, top + 12, x + 6, top + 12, 1);
+    rect(x, top, x, top + 12, 1);
+    rect(x + 6, top, x + 6, top + 12, 1);
+    for (k = 0; k < FADER_STEPS; k++) {
+        int y = top + 10 - k;
+        if (k < n)
+            rect(x + 2, y, x + 4, y, 1);
+        else if (!(k & 1)) {
+            px(x + 2, y, 1);
+            px(x + 4, y, 1);
+        }
+    }
+    if (level > 0)
+        rect(x + 8, top + 11 - level, x + 8, top + 10, 1);
+}
+
 // Stock's PAN picture, 17 x 11: the marker where the track sits, a tick under the line
 // for a pair's other track.
 static void pan(int x, int top, int v, int other)
@@ -444,12 +461,14 @@ static void draw_page(void *bmp)
     for (s = 0; s < SLOTS; s++) {
         int col = s & 3, top = s < 4 ? 11 : 33, label = s < 4 ? 30 : 52;
         int a = slot_track[s][0], c = slot_track[s][1], m = c < 0 ? FIRST : mode[s];
-        int v = value(r, m == SECOND ? c : a), other = m == BOTH ? value(r, c) : -1;
         char *p = name;
         if (r == ROW_PAN)
-            pan(32 * col + 8, top + 1, v, other);
-        else
-            fader(32 * col + 12, top, v, other, r <= ROW_AMP ? meter(s) : 0);
+            pan(32 * col + 8, top + 1, value(r, m == SECOND ? c : a), m == BOTH ? value(r, c) : -1);
+        else if (c >= 0) {              // a pair always shows both; the label says which the knob moves
+            mini(32 * col + 7, top, value(r, a), r <= ROW_AMP ? meter(a) : 0);
+            mini(32 * col + 20, top, value(r, c), r <= ROW_AMP ? meter(c) : 0);
+        } else
+            fader(32 * col + 12, top, value(r, a), -1, r <= ROW_AMP ? meter(a) : 0);
         // A pair's label keeps its place: CH/OH, CH/--, --/OH.
         if (m == SECOND) { *p++ = '-'; *p++ = '-'; }
         else { *p++ = track_name[a][0]; *p++ = track_name[a][1]; }

@@ -640,13 +640,30 @@ int roll_repeat_key(void *brain, void *event)
     return 1;
 }
 
+// Stock's PAGE screen draws a banner over the page. The header shows the same
+// (roll_repeat_draw), so its view gets a copy of its class's table whose draw
+// does nothing: the keys, the lights and the view's life stay stock's.
+#define VTABLE_HEAD 2               // offset to top and type, before the table
+#define VTABLE_SLOTS 18
+#define VTABLE_DRAW 4
+static unsigned quiet[VTABLE_HEAD + VTABLE_SLOTS];
+static void no_draw(void *view, void *bmp) { (void)view; (void)bmp; }
+#define QUIET_VTABLE ((unsigned)&quiet[VTABLE_HEAD])
+
 static int page_view_open(void)
 {
     unsigned node = views ? U32(views + MANAGER_TOP) : 0;
     int depth;
     for (depth = 0; node && depth < 16; depth++, node = U32(node + NODE_BELOW)) {
         unsigned view = U32(node + NODE_VIEW);
-        if (view && U32(view) == PAGE_VIEW_VTABLE)
+        if (view && U32(view) == PAGE_VIEW_VTABLE) {
+            int i;
+            for (i = 0; i < VTABLE_HEAD + VTABLE_SLOTS; i++)
+                quiet[i] = U32(PAGE_VIEW_VTABLE - 4 * VTABLE_HEAD + 4 * i);
+            quiet[VTABLE_HEAD + VTABLE_DRAW] = (unsigned)no_draw;
+            U32(view) = QUIET_VTABLE;
+        }
+        if (view && U32(view) == QUIET_VTABLE)
             return 1;
     }
     return 0;
@@ -681,7 +698,8 @@ void roll_repeat_tick(void *ctrl)
     watched = SELECTED_TRACK(PROJECT_SEQ(PROJECT()));
     if (watched >= TRACKS)
         watched = -1;
-    lights(IS_KEY_HELD(KEY_PAGE) && U32(PLAYING_AT) == 1 && page_view_open());
+    i = page_view_open();               // every tick: the banner goes before it is drawn
+    lights(IS_KEY_HELD(KEY_PAGE) && U32(PLAYING_AT) == 1 && i);
 }
 
 // A loaded project comes with empty lists.
@@ -697,4 +715,85 @@ void roll_repeat_project(int how, unsigned dropped)
     for (t = 0; t < TRACKS; t++)
         tracks[t].steps = 0;
     restore_interrupts(sr);
+}
+
+// The header in place of stock's banner: while pages loop, the play arrow is a
+// loop mark with the looping pages beside it, 1 to 4, each in its own place.
+// Rows count from the top here; the screen's own count up from the bottom.
+#define HEAD_ROWS 9
+#define TEXT_TOP 2                  // the header's text starts two rows down
+#define TEXT_ROWS 5
+#define BPM_FROM 72                 // stock's tempo text, to the column before the arrow's gap
+#define BPM_COLS 39
+#define DIVIDER 70
+#define ARROW 122
+#define NEW_DIVIDER 53
+#define NEW_BPM 55
+#define LOOP_MARK 97
+#define PAGE_MARKS 109
+
+typedef void (*fillrect_t)(void *bmp, int x0, int y0, int x1, int y1, int colour);
+#define FILLRECT ((fillrect_t)FILLRECT_AT)
+
+static int shown(void *bmp, int x, int row)
+{
+    int y = 63 - row;
+    unsigned *data = *(unsigned **)((char *)bmp + 16);
+    return data[x * *(int *)((char *)bmp + 12) + (y >> 5)] >> (31 - (y & 31)) & 1;
+}
+
+static void dot(void *bmp, int x, int row) { FILLRECT(bmp, x, 63 - row, x, 63 - row, 0); }
+
+static void mark(void *bmp, int x, const unsigned short *rows)
+{
+    int row, c;
+    for (row = 0; row < TEXT_ROWS; row++)
+        for (c = 0; c < 9; c++)
+            if (rows[row] >> (8 - c) & 1)
+                dot(bmp, x + c, TEXT_TOP + row);
+}
+
+void roll_repeat_draw(void *bmp, void *ctrl)
+{
+    static const unsigned char arrow[TEXT_ROWS] = { 0xc, 0xe, 0xf, 0xe, 0xc };
+    static const unsigned short loop[TEXT_ROWS] = { 0x0f8, 0x104, 0x11f, 0x10e, 0x0e4 };
+    static const unsigned short digit[4][TEXT_ROWS] = {
+        { 0x080, 0x180, 0x080, 0x080, 0x1c0 }, { 0x180, 0x040, 0x080, 0x100, 0x1c0 },
+        { 0x180, 0x040, 0x080, 0x040, 0x180 }, { 0x140, 0x140, 0x1c0, 0x040, 0x040 } };
+    unsigned char text[TEXT_ROWS][BPM_COLS];
+    unsigned mask;
+    int row, x;
+    (void)ctrl;
+    if (U32(PLAYING_AT) != 1)
+        return;
+    mask = U8(PROJECT() + CHOICES + CHOICES_BYTES * S8(PATTERN_PLAYING_AT) + CHOSEN_PAGES) & 15;
+    if (!mask)
+        return;
+    // Only stock's own header, with room in its title: the arrow, the divider, white between.
+    for (row = 0; row < HEAD_ROWS; row++) {
+        if (shown(bmp, DIVIDER, row) || !shown(bmp, DIVIDER + 1, row))
+            return;
+        for (x = NEW_DIVIDER - 1; x < DIVIDER; x++)
+            if (!shown(bmp, x, row))
+                return;
+        for (x = BPM_FROM + BPM_COLS; x < 128; x++) {
+            int black = row >= TEXT_TOP && row < TEXT_TOP + TEXT_ROWS && x >= ARROW && x < ARROW + 4
+                && (arrow[row - TEXT_TOP] >> (3 - (x - ARROW)) & 1);
+            if (shown(bmp, x, row) == black)
+                return;
+        }
+    }
+    for (row = 0; row < TEXT_ROWS; row++)
+        for (x = 0; x < BPM_COLS; x++)
+            text[row][x] = shown(bmp, BPM_FROM + x, TEXT_TOP + row);
+    FILLRECT(bmp, NEW_DIVIDER, 64 - HEAD_ROWS, 127, 63, 1);
+    FILLRECT(bmp, NEW_DIVIDER, 64 - HEAD_ROWS, NEW_DIVIDER, 63, 0);
+    for (row = 0; row < TEXT_ROWS; row++)
+        for (x = 0; x < BPM_COLS; x++)
+            if (!text[row][x])
+                dot(bmp, NEW_BPM + x, TEXT_TOP + row);
+    mark(bmp, LOOP_MARK, loop);
+    for (x = 0; x < 4; x++)
+        if (mask >> x & 1)
+            mark(bmp, PAGE_MARKS + 5 * x, digit[x]);
 }

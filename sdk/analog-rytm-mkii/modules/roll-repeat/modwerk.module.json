@@ -63,7 +63,8 @@
       "ev_key",
       "ev_tick",
       "ev_render_out",
-      "ev_project"
+      "ev_project",
+      "ev_draw"
     ],
     "claims": [
       "ui:PAGE + TRIG 13-16"

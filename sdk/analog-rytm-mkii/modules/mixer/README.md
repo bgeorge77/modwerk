@@ -32,8 +32,9 @@ Every row shows and writes the kit's own value. Nothing is copied or stored by t
 
 ## How it behaves
 
-- With a pair on both, a turn moves both tracks by the same amount, and each stops at its own end. The fader shows the first track, the mark at its left the second.
-- LEV and AMP show a small meter at the fader's right, from the pad glow.
+- A pair shows two small faders side by side, one a track, whatever the knob is set to move. With a pair on both, a turn moves both tracks by the same amount, and each stops at its own end. On PAN the marker is the track the knob moves, the tick under the line the other.
+- LEV and AMP show a small meter at each fader's right, from the pad glow.
+- A pushed knob may slip up to `CLICK_SLACK` counts and still be one click; past that it is a turn.
 - Menus and windows cover the page; it comes back when they close.
 - FUNC, YES or NO held with PLAY MODE keeps stock's pad play modes.
 - While the page shows, LEVEL picks the row and does not set the active track's level.

@@ -40,4 +40,5 @@
 #define MANAGER_TOP 24
 #define NODE_BELOW 4
 #define NODE_VIEW 8
-#define PAGE_VIEW_VTABLE 0x401cfb34     // the screen a PAGE hold opens
+#define PAGE_VIEW_VTABLE 0x401cfb34     // LoopPagesMenuView, the screen a PAGE hold opens; +16 its draw
+#define FILLRECT_AT 0x40070726          // (bitmap, x0, y0, x1, y1, colour), y up from the bottom row

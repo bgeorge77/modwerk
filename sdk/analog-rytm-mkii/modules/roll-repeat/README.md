@@ -45,3 +45,10 @@ Hold FUNC and two TRIG keys to loop the steps between them: FUNC + TRIG 5 + TRIG
 ## How it works
 
 Stock's page playback keeps a list of steps for each track and plays `list[step % count]` while the real step counter runs on. The mod writes a list of a few steps there. It patches no stock instruction.
+
+## Page loops in the header
+
+- Stock's banner over the page while PAGE is held (NORMAL PLAYBACK, PLAYING PAGES) is gone.
+- While the sequencer plays and pages loop, the play arrow in the header is a loop mark, with the looping pages beside it: 1 to 4, each in its own place, the others blank. The tempo box grows to the left to make room.
+- With no page loop, or stopped, the header is stock's. A long title, such as a parameter's name while its knob turns, keeps stock's header for that moment.
+- PAGE + NO still plays all pages; the hint for it went with the banner.
