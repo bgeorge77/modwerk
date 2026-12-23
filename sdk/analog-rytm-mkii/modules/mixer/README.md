@@ -1,0 +1,48 @@
+# Mixer
+
+A mixer page for the whole machine: every drum track's level on one screen, two rows of four like the knobs. Version 0.1.0-experimental, for the Analog Rytm MKII on OS 1.74. Tested in an emulator only; nothing has run on a unit yet.
+
+| Knob | Track | Knob | Track |
+| --- | --- | --- | --- |
+| A | BT | E | BD |
+| B | LT | F | SD |
+| C | CH/OH | G | RS/CP |
+| D | CY/CB | H | MT/HT |
+
+## Tutorial
+
+1. Press PLAY MODE (the key beside MUTE) twice, quickly. The MIXER page opens over whatever page was showing. The selected track does not change.
+2. Turn knobs A to H to set each track.
+3. Turn LEVEL to pick the row. The footer's left box shows the row and a dot for each row.
+4. Press a pair's knob to choose what it moves: both tracks (`CH/OH`), the first (`CH/--`), the second (`--/OH`).
+5. Press PLAY MODE once, or any page key or FX, to leave.
+
+## Rows
+
+| Row | What it sets |
+| --- | --- |
+| LEV | The track level, the value the LEVEL knob sets for the active track |
+| AMP | AMP page VOL |
+| PAN | AMP page PAN |
+| DEL | AMP page DEL, the delay send |
+| REV | AMP page REV, the reverb send |
+| SEND | The send effect's SND. Only shown when the set holds a send effect |
+
+Every row shows and writes the kit's own value. Nothing is copied or stored by the module, so the same value shows on the stock pages and saves with the kit.
+
+## How it behaves
+
+- With a pair on both, a turn moves both tracks by the same amount, and each stops at its own end. The fader shows the first track, the mark at its left the second.
+- LEV and AMP show a small meter at the fader's right, from the pad glow.
+- Menus and windows cover the page; it comes back when they close.
+- FUNC, YES or NO held with PLAY MODE keeps stock's pad play modes.
+- While the page shows, LEVEL picks the row and does not set the active track's level.
+- The page sets the kit's sound. Its behaviour in GRID RECORDING (parameter locks) is not tested.
+
+## Tuning
+
+In `src/main.c`: `COUNTS` is the encoder counts for one value step, `ROW_COUNTS` the LEVEL counts for one row.
+
+## Requirements
+
+Modwerk base for the Analog Rytm MKII, core 0.7. Works with or without a send effect in the set: `mw_send_send` is a weak import.

@@ -1,0 +1,109 @@
+{
+  "schemaVersion": 3,
+  "id": "mixer",
+  "name": "Mixer",
+  "version": "0.1.0-experimental",
+  "machine": "analog-rytm-mkii",
+  "category": "system",
+  "exclusive": false,
+  "author": {
+    "github": "bgeorge77",
+    "credits": [
+      "bgeorge77"
+    ]
+  },
+  "maintainers": [
+    "bgeorge77"
+  ],
+  "presentation": {
+    "label": "MIXER",
+    "family": "Mixing",
+    "summary": "Press PLAY MODE twice for a mixer page: all eight voices on the knobs, with LEVEL choosing level, AMP volume, pan, delay or reverb send.",
+    "overview": "Shows the eight voices at once, two rows of four under the knobs that move them, with a meter beside each. It selects no track and leaves the page underneath as it was.",
+    "highlights": [
+      "All eight voices on one page",
+      "LEVEL picks what the knobs set",
+      "Paired voices move together or one at a time"
+    ],
+    "usage": [
+      "Press PLAY MODE twice quickly.",
+      "Turn a knob to move its voice.",
+      "Turn LEVEL to pick LEV, AMP, PAN, DEL or REV.",
+      "Press a paired voice's knob to pick both tracks, the first or the second.",
+      "Press PLAY MODE to leave."
+    ]
+  },
+  "access": {
+    "location": "PLAY MODE pressed twice, from any sound or FX page.",
+    "steps": [
+      "Press PLAY MODE twice quickly.",
+      "Turn LEVEL to pick the row, a knob to move its voice.",
+      "Press PLAY MODE once to leave."
+    ],
+    "screenshots": []
+  },
+  "controls": [],
+  "compatibility": {
+    "releases": [
+      "1.74"
+    ],
+    "requires": [],
+    "conflicts": [],
+    "limitations": [
+      "While the page shows, LEVEL picks the row and does not set the active track's level.",
+      "A pair's both, first or second choice is not saved."
+    ]
+  },
+  "platform": {
+    "kind": "elemod",
+    "core": "0.7",
+    "build": "build.json",
+    "events": [
+      "ev_key",
+      "ev_enc",
+      "ev_tick",
+      "ev_draw"
+    ],
+    "claims": [
+      "ui:PLAY MODE pressed twice",
+      "ui:knobs A-H and their presses, LEVEL, while the MIXER page shows"
+    ]
+  },
+  "resources": {
+    "memoryBytes": 2924,
+    "fastBytes": 0,
+    "load": {
+      "display": "Not measured yet",
+      "method": "unmeasured",
+      "conditions": "Nothing in the audio block; reads the levels about 20 times a second while the page shows."
+    }
+  },
+  "evidence": {
+    "tier": "none",
+    "moduleVersion": "0.1.0-experimental",
+    "sourceSha256": null,
+    "reports": [],
+    "hardware": null,
+    "verifiedBy": null
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "Emulator only; not tested on a unit."
+  },
+  "license": {
+    "spdx": "GPL-3.0-or-later",
+    "file": "LICENSE",
+    "declaration": "Original work by the author."
+  },
+  "media": [
+    {
+      "path": "media/thumbnail.svg",
+      "kind": "thumbnail",
+      "caption": "Mixer thumbnail",
+      "alt": "Placeholder thumbnail for Mixer",
+      "credit": "bgeorge77",
+      "license": "GPL-3.0-or-later",
+      "source": "Original placeholder from the Modwerk SDK template; replace with your own artwork."
+    }
+  ]
+}
