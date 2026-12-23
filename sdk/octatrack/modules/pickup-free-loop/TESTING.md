@@ -33,6 +33,9 @@ Adapted `ot_emu` (octabam `f7d72906`), MKII panel, development twin `117eb07f2eb
 | 4 beats at 63 | 126.0 | 94.5 | 63.0 | 47.25 | 100.0 |
 | 0.70 s | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 |
 
+- **Procedure without the unit:** `npm run test:procedure -- pickup-free-loop --no-unit --package public/octatrack-modules/pickup-free-loop/0.2.0-experimental.mwrm --emulator … --twin …`, 115 s: steps 1 to 5 passed (software checks, beside every other module, name the build, cost model, emulator rehearsal). Steps 6 to 10 not run: no unit connected. Steps 11 and 12 still to do.
+- **Saved Parts from 0.1.0:** `TMPO = OFF` was stored as `1`, which this build reads as `3/4`. That changes what a saved project does, which [updates keep saved work](../../../../docs/MODULE_AUTHOR_UPDATES.md#updates-keep-saved-work) does not allow in an update. Open: the author decides how to resolve it before submission.
+
 ### On the unit, reported by bgeorge77
 
 - **Hands-on RAM trial of the first 0.2.0 build, reported by bgeorge77 (2026-12-19):** package `7c7e6a5d0ade88ab`, 20-minute trial on the author's MKII, twin `117eb07f2ebc8040` of base `0.8.5`, rolled back afterwards. Trial verdict: no crash, stall, freeze or skipped track logged. That build multiplied the tempo stock grabbed by 3/4 or 1/2. Reported by the author, playing by hand:
