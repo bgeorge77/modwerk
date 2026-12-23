@@ -43,7 +43,7 @@
   "releases": {
     "1.74": {
       "defsym": {},
-      "cflags": ["-DMIXER_DEBUG"],
+      "cflags": [],
       "sites": []
     }
   }
