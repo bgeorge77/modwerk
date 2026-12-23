@@ -1,0 +1,109 @@
+{
+  "schemaVersion": 3,
+  "id": "roll-repeat",
+  "name": "Roll Repeat",
+  "version": "0.1.0-experimental",
+  "machine": "analog-rytm-mkii",
+  "category": "playback",
+  "exclusive": false,
+  "author": {
+    "github": "bgeorge77",
+    "credits": [
+      "bgeorge77"
+    ]
+  },
+  "maintainers": [
+    "bgeorge77"
+  ],
+  "presentation": {
+    "label": "ROLL REPEAT",
+    "family": "Performance",
+    "summary": "Hold PAGE and TRIG 13 to 16 to repeat the last 1/16, 1/8, 1/4 or 1/2 of the whole pattern; let go and it carries on in time.",
+    "overview": "Turns page playback's hold into a roll strip. The repeated piece lines up with the beat, green pads and FX choose which tracks roll, and page playback, conditions and fills come back as if no roll had run.",
+    "highlights": [
+      "Repeats a single step, shorter than stock's two-step minimum",
+      "Four lengths under one hand, each inside the last",
+      "The pattern comes back in time"
+    ],
+    "usage": [
+      "Play a pattern, outside GRID and LIVE RECORDING.",
+      "Hold PAGE: TRIG 13 to 16 light dim purple.",
+      "Hold TRIG 13 for 1/16, 14 for 1/8, 15 for 1/4 or 16 for 1/2.",
+      "Press another of the four to change length without a gap.",
+      "Let go: the pattern is where it would have been."
+    ]
+  },
+  "access": {
+    "location": "PAGE held, then TRIG 13 to 16, while the sequencer plays.",
+    "steps": [
+      "Hold PAGE: TRIG 13 to 16 light dim purple.",
+      "Hold TRIG 13 for 1/16, 14 for 1/8, 15 for 1/4 or 16 for 1/2.",
+      "Press another of the four to change length without a gap."
+    ],
+    "screenshots": []
+  },
+  "controls": [],
+  "compatibility": {
+    "releases": [
+      "1.74"
+    ],
+    "requires": [],
+    "conflicts": [],
+    "limitations": [
+      "PAGE + TRIG 13 to 16 no longer end page playback; PAGE + TRIG 5 to 12 and PAGE + NO do.",
+      "A roll starts and ends one to two steps after the key, because the sequencer prepares steps early.",
+      "Off in GRID and LIVE RECORDING. STOP and a pattern change end a roll."
+    ]
+  },
+  "platform": {
+    "kind": "elemod",
+    "core": "0.7",
+    "build": "build.json",
+    "events": [
+      "ev_key",
+      "ev_tick",
+      "ev_render_out",
+      "ev_project"
+    ],
+    "claims": [
+      "ui:PAGE + TRIG 13-16"
+    ]
+  },
+  "resources": {
+    "memoryBytes": 2924,
+    "fastBytes": 0,
+    "load": {
+      "display": "Not measured yet",
+      "method": "unmeasured",
+      "conditions": "Runs once an audio block while a roll is held; a single test when none is."
+    }
+  },
+  "evidence": {
+    "tier": "none",
+    "moduleVersion": "0.1.0-experimental",
+    "sourceSha256": null,
+    "reports": [],
+    "hardware": null,
+    "verifiedBy": null
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "Emulator only; not tested on a unit."
+  },
+  "license": {
+    "spdx": "GPL-3.0-or-later",
+    "file": "LICENSE",
+    "declaration": "Original work by the author."
+  },
+  "media": [
+    {
+      "path": "media/thumbnail.svg",
+      "kind": "thumbnail",
+      "caption": "Roll Repeat thumbnail",
+      "alt": "Placeholder thumbnail for Roll Repeat",
+      "credit": "bgeorge77",
+      "license": "GPL-3.0-or-later",
+      "source": "Original placeholder from the Modwerk SDK template; replace with your own artwork."
+    }
+  ]
+}
