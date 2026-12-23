@@ -21,7 +21,7 @@ MODULE = Module(
     author="bgeorge77",
     author_url="https://github.com/bgeorge77",
     proof=Proof.HARDWARE,
-    proof_note="MKII hardware record for shipped package e9a1acc9a32d3333 (details in TESTING.md).",
+    proof_note="MKII hardware records, each naming its version and exact package, are in TESTING.md.",
     linked=(
         Linked("pickup_free_loop", "modules/pickup-free-loop/pickup_free_loop.s"),
     ),
