@@ -1,0 +1,116 @@
+{
+  "schemaVersion": 3,
+  "id": "grit",
+  "name": "Grit",
+  "version": "0.1.0-experimental",
+  "machine": "analog-rytm-mkii",
+  "category": "effects",
+  "exclusive": false,
+  "author": {
+    "github": "bgeorge77",
+    "credits": [
+      "bgeorge77"
+    ]
+  },
+  "maintainers": [
+    "bgeorge77"
+  ],
+  "presentation": {
+    "label": "GRIT",
+    "family": "Effects",
+    "summary": "A crush on the delay and reverb returns only, on knob F of the DISTORTION page. The drums stay clean.",
+    "overview": "GRIT lowers the bit depth and sample rate of the delay and reverb returns together. The crush follows each echo's level, so quiet repeats stay as gritty as loud ones.",
+    "highlights": [
+      "Echoes and tails crushed, drums clean",
+      "Follows the echo's level, so tails don't cut out",
+      "Step, scene and performance locks, and an LFO destination"
+    ],
+    "usage": [
+      "Press FX, then FLTR, and turn knob F (GRIT).",
+      "0 is clean. 32 is 12 bits at 26 kHz. 127 is 3 bits at 2 kHz.",
+      "Hold a trig on the FX track and turn F for a step lock."
+    ]
+  },
+  "access": {
+    "location": "FX track, DISTORTION page, knob F.",
+    "steps": [
+      "Press FX, then FLTR, and turn knob F (GRIT).",
+      "0 is clean. 32 is 12 bits at 26 kHz. 127 is 3 bits at 2 kHz.",
+      "Hold a trig on the FX track and turn F for a step lock."
+    ],
+    "screenshots": []
+  },
+  "controls": [
+    {
+      "name": "GRIT",
+      "default": 0,
+      "doc": "Knob F, DISTORTION page. 0 is off, 32 is 12 bits at 26 kHz, 127 is 3 bits at 2 kHz.",
+      "labels": null
+    }
+  ],
+  "compatibility": {
+    "releases": [
+      "1.74"
+    ],
+    "requires": [],
+    "conflicts": [
+      "audio-in-fx"
+    ],
+    "limitations": [
+      "Not beside Improved FX Routing, which uses the same knob and the same saved word: kits made with it load its AUDIO IN level as GRIT.",
+      "The send effects' returns are not crushed.",
+      "Emulator only so far; not heard on a unit."
+    ]
+  },
+  "platform": {
+    "kind": "elemod",
+    "core": "0.7",
+    "build": "build.json",
+    "events": [
+      "ev_project",
+      "ev_render_out"
+    ],
+    "claims": [
+      "ui:FX track DISTORTION page knob F",
+      "param:FX track word 29",
+      "audio:the delay and reverb returns (0x80007c44, 0x80007b44) at the block's end"
+    ]
+  },
+  "resources": {
+    "memoryBytes": 2048,
+    "fastBytes": 0,
+    "load": {
+      "display": "Not measured yet",
+      "method": "unmeasured",
+      "conditions": "Runs at the end of the audio block for each return that sounds while GRIT is above 0."
+    }
+  },
+  "evidence": {
+    "tier": "none",
+    "moduleVersion": "0.1.0-experimental",
+    "sourceSha256": null,
+    "reports": [],
+    "hardware": null,
+    "verifiedBy": null
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "Emulator only; not tested on a unit."
+  },
+  "license": {
+    "spdx": "GPL-3.0-or-later",
+    "file": "LICENSE",
+    "declaration": "Original work by the author."
+  },
+  "media": [
+    {
+      "path": "media/thumbnail.svg",
+      "kind": "thumbnail",
+      "caption": "Grit thumbnail",
+      "alt": "Placeholder thumbnail for Grit",
+      "credit": "bgeorge77",
+      "license": "GPL-3.0-or-later",
+      "source": "Original placeholder from the Modwerk SDK template; replace with your own artwork."
+    }
+  ]
+}
