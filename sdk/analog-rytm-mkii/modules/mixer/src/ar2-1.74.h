@@ -79,3 +79,10 @@
 // (the machine guide), so the page stands back while one is down.
 #define SCENE_VIEW 0x401e305c
 #define PERFORMANCE_VIEW 0x401e26c4
+
+// The view stock puts up while PAGE is held (LoopPagesMenuView): it draws a banner and
+// leaves the page as it is. Another module may give that view a copy of this table with
+// some routines of its own (Roll Repeat does), so it is known by its second routine too,
+// which belongs to this class alone.
+#define PAGE_HELD_VIEW 0x401cfb3c
+#define PAGE_HELD_SECOND 0x40184cd0

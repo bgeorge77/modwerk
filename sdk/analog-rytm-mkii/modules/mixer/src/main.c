@@ -199,8 +199,9 @@ static int in_sight(void)
         for (i = 0; i < (int)(sizeof through / sizeof *through); i++)
             if (through[i] == vt)
                 break;
-        if (i == (int)(sizeof through / sizeof *through))
-            return 0;
+        if (i == (int)(sizeof through / sizeof *through)
+            && vt != PAGE_HELD_VIEW && *(word_t *)(vt + 4) != PAGE_HELD_SECOND)
+            return 0;                   // PAGE held keeps the mixer: its knobs ride a roll
     }
 #ifdef MIXER_DEBUG
     DBG[3] = (unsigned)k;

@@ -9,6 +9,8 @@ A mixer page for the whole machine: every drum track's level on one screen, two 
 | C | CH/OH | G | RS/CP |
 | D | CY/CB | H | MT/HT |
 
+While PAGE is held the page stays and its knobs keep working, so levels can be ridden during a page loop or a roll. A page key pressed then closes the mixer and opens that page, as without PAGE.
+
 ## Tutorial
 
 1. Press PLAY MODE (the key beside MUTE) twice, quickly. The MIXER page opens over whatever page was showing. The selected track does not change.
