@@ -14,6 +14,8 @@
 #define PLAYED_STEP_AT 0x405c8cea   // [index] the step before the one built last
 #define NEXT_LOOP_REST_AT 0x40099756 // stock's start of a track's loop, past the 8 bytes replaced
 
+#define GRID_TRIG_REST_AT 0x4003d718 // stock's TRIG press, after it has noted what the release does
+
 #define IS_KEY_HELD_AT 0x40081c28    // (key)
 #define KEY_FILL 0xb2
 #define KEY_FUNC 0x80

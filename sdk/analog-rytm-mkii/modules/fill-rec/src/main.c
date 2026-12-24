@@ -83,15 +83,23 @@ __asm__(
     "    jmp fill_rec_grid_pulse\n"
     // A TRIG press on a step that has a trig, or a lock trig. Stock pushes what
     // the key's release will do (1 takes the trig off, 2 makes the lock trig a
-    // trig, 0 nothing) and then the step, d4. d5 is the track.
+    // trig, 0 nothing), the step, d4, and its view, and calls a3. d5 is the track.
+    // The trig's site is that call, not the push of 1: stock's FUNC + TRIG code
+    // pushes its own value and jumps to just after that push.
     ".globl fill_rec_grid_trig\n"
     "fill_rec_grid_trig:\n"
-    "    moveq #1,%d0\n"
-    "    bra.s 1f\n"
+    "    move.l %sp@(8),%sp@-\n"
+    "    move.l %d4,%sp@-\n"
+    "    move.l %d5,%sp@-\n"
+    "    jsr fill_rec_grid_old\n"
+    "    lea %sp@(12),%sp\n"
+    "    move.l %d0,%sp@(8)\n"
+    "    move.l %a2@(108),%sp@\n"   // over the return address: stock's third argument
+    "    jsr %a3@\n"
+    "    jmp " ADDRESS(GRID_TRIG_REST_AT) "\n"
     ".globl fill_rec_grid_lock\n"
     "fill_rec_grid_lock:\n"
-    "    moveq #2,%d0\n"
-    "1:  move.l %d0,%sp@-\n"
+    "    pea 2\n"
     "    move.l %d4,%sp@-\n"
     "    move.l %d5,%sp@-\n"
     "    jsr fill_rec_grid_old\n"

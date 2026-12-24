@@ -1,6 +1,6 @@
 # Fill Rec
 
-Trigs you play in LIVE RECORDING while a fill is on are recorded with the FILL condition, so they play in fills only. In GRID RECORDING, hold FILL and tap a TRIG key to make a FILL trig. Version 0.2.0-experimental, for the Analog Rytm MKII on OS 1.74. The live recording part runs on a unit; the grid part is emulator only.
+Trigs you play in LIVE RECORDING while a fill is on are recorded with the FILL condition, so they play in fills only. In GRID RECORDING, hold FILL and tap a TRIG key to make a FILL trig. Version 0.2.1-experimental, for the Analog Rytm MKII on OS 1.74. The live recording part runs on a unit; the grid part is emulator only.
 
 ## Tutorial
 
@@ -41,7 +41,7 @@ For LIVE RECORDING the mod replaces one call in stock's live recorder (`0x400b46
 
 Stock turns a one-loop fill on and off a step early, while the last step of the loop before still plays. So a second site, at the start of each track's loop (`0x4009974e`), keeps the fill state and last step of the loop that is ending, and a hit on that step goes by them. That is about 16 instructions a track a loop. Nothing extra is saved with projects.
 
-For the grid, five sites in the TRIG key's code (`0x4003d5ca`, `0x4003d5f2`, `0x4003d642`, `0x4003d6f6`, `0x4003d70c`) ask whether FILL is down, once a key press.
+For the grid, five sites in the TRIG key's code (`0x4003d5ca`, `0x4003d5f2`, `0x4003d642`, `0x4003d6f6`, `0x4003d712`) ask whether FILL is down, once a key press.
 
 ## Known limit
 

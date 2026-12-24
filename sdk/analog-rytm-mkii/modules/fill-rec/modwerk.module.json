@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "id": "fill-rec",
   "name": "Fill Rec",
-  "version": "0.2.0-experimental",
+  "version": "0.2.1-experimental",
   "machine": "analog-rytm-mkii",
   "category": "playback",
   "exclusive": false,
@@ -81,7 +81,7 @@
   },
   "evidence": {
     "tier": "none",
-    "moduleVersion": "0.2.0-experimental",
+    "moduleVersion": "0.2.1-experimental",
     "sourceSha256": null,
     "reports": [],
     "hardware": null,
@@ -89,7 +89,7 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "0.1.2 used on a unit by the author; 0.2.0's grid part is emulator only."
+    "summary": "0.1.2 used on a unit by the author; the grid part is emulator only."
   },
   "license": {
     "spdx": "GPL-3.0-or-later",

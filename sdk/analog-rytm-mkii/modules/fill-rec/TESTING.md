@@ -1,5 +1,11 @@
 # Fill Rec testing
 
+## 0.2.1-experimental, 24 December 2026
+
+Fixes a freeze in 0.2.0: FUNC held + a TRIG key that already has a trig, in GRID RECORDING, stopped the machine. Stock's FUNC + TRIG code jumps to `0x4003d710`, which was inside the six bytes 0.2.0 replaced at `0x4003d70c`. The site is now `0x4003d712`. No other site of this module, or of the modules it was linked with, has a stock branch into it.
+
+rytm-emu, builds PF07 (test) and FR05 (`4be46717...`): FUNC + TRIG on trigs, lock trigs, empty steps, two keys at once and with FILL held, stopped and playing: every track the same as on stock 1.74. The grid and live recording checks give the same trigs and conditions as FR04. Random key runs (14 s each, RECORD included): 12 on PF07, 6 on FR05, no CPU exception; seed 4 froze 0.2.0.
+
 ## 0.2.0-experimental, 24 December 2026
 
 rytm-emu, build FR04 (`5e7895b5...`): the 0.1.2 set below plus Quick Trig Conditions 0.2.0. GRID RECORDING, trigs and conditions read from the pattern in memory.
