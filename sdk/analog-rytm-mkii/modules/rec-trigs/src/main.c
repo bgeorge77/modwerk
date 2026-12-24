@@ -154,9 +154,13 @@ static void place(int32_t slot, int32_t length)
 // FADE frames, so it meets silence without a step and a drum on the first step keeps its attack. The sixteen
 // high bits do; near silence it is left out. In the audio interrupt, so the fade's square is summed up, not
 // worked out: with f = value * k * k, the next one down is f - value * (2k - 1).
+// The block in which a step fires is the dearest there is, so neither fade starts there: the start's follows
+// HEAD_WAIT frames behind the recording, the end's begins TAIL_WAIT blocks after the take ended.
 #define FADE 256
+#define HEAD_WAIT (16 * BLOCK)
+#define TAIL_WAIT 26
 #define QUIET 12                              // of 32768
-static int32_t head_value, tail_value, tail_at, tail_end;
+static int32_t head_value, tail_value, tail_at, tail_end, tail_slot, tail_wait;
 
 // A block's frames from `at`, where the fade's k is `k` and goes down (way -1) or up (way 1).
 static void take_off(int32_t at, int32_t value, int32_t k, int32_t way)
@@ -181,7 +185,8 @@ static int loud(int32_t v)
 static void head(int32_t at)                  // the block just written, from its place in the take
 {
     int32_t start = takes[now].start;
-    if (at >= FADE)
+    at -= HEAD_WAIT;
+    if (at < 0 || at >= FADE)
         return;
     if (at == 0)
         head_value = ((volatile int16_t *)REC_HIGH)[start];
@@ -199,6 +204,23 @@ static void ended(int32_t slot)
         return;
     tail_end = k->start + k->length;
     tail_at = tail_end - FADE;
+    tail_slot = slot;
+    tail_wait = TAIL_WAIT;
+}
+
+// A block of the end's fade. Given up when the take's end has moved meanwhile: recorded again, or its place
+// given to another.
+static void tail(void)
+{
+    const struct take *k = &takes[tail_slot];
+    if (!made || REC_STATE == NORMALIZING || !k->size || k->start + k->length != tail_end) {
+        tail_at = tail_end;
+    } else if (tail_wait) {
+        tail_wait--;
+    } else {
+        take_off(tail_at, tail_value, FADE - (tail_end - tail_at) + 1, 1);
+        tail_at += BLOCK;
+    }
 }
 
 static void begin(int32_t t)
@@ -243,13 +265,8 @@ void rec_trigs_block(const int32_t *in, const int32_t *usb)
     }
     if (ours && REC_STATE != RECORDING)       // stopped or cancelled by hand
         ours = 0;
-    if (tail_at < tail_end) {
-        if (made && REC_STATE != NORMALIZING) {
-            take_off(tail_at, tail_value, FADE - (tail_end - tail_at) + 1, 1);
-            tail_at += BLOCK;
-        } else
-            tail_at = tail_end;
-    }
+    if (tail_at < tail_end)
+        tail();
     if (!ours) {
         if (made && REC_STATE == RECORDING)   // a take by hand has the memory now
             made = 0;

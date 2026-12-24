@@ -1,5 +1,21 @@
 # Testing
 
+## 0.4.0-experimental, 24 December 2026
+
+rytm-emu, build RE05: the fades at a take's start and end run later, out of the block in which a step fires. The build also has a new base (`c97cb067`: a change of sends waits two blocks before it takes the bus's longer path) and a finer Phaser. 0.3.0's parts on 0.2.0's successor base (RE04) ran on a unit (bgeorge77): the CPU sign still blinks with Flanger, a little crackle.
+
+| Check | Result |
+| --- | --- |
+| Dearest block in 1 s, Flanger, a rec trig on every step (cache model, not a unit) | 77.3 % of a block; RE04 81.1 % |
+| The same, no rec trigs | 76.3 %; RE04 79.2 % |
+| Take cut at -175 at its start | Starts at 0, largest step inside 5, the same sound from sample 256 on |
+| Take cut at -183 at its end (LEN 1) | Ends on 0, largest step in the fade 5, the same sound before it (within 1) |
+| Two slots with a player each; a slot no longer recorded; 112 slots swept; LEN 128 on several slots; SAMPLING page; a take by hand | As in 0.3.0; no takes overlap |
+| Power off and on | REC, LEN, SLOT and SMP kept, records and plays |
+| Random keys with RECORD, 16 s each | 20 runs (8 with Flanger or Phaser playing), no crash. 4 end silent: two known from 0.2.0, two that RE04 ends silent on with the same keys |
+
+Not tested: 0.4.0 on a unit; FILL, MUTE mode, 30 BPM and the comparison with a build without the module were not run again.
+
 ## 0.3.0-experimental, 24 December 2026
 
 rytm-emu, build RE03. New: SRC and SLOT as values, takes in all 127 slots, a lighter fade at the cuts. 0.2.0 ran on a unit (bgeorge77): locks on SRC and SLOT work; load up to 87 / 98, highest block 100; once a harsh noise with a trig and a rec trig on one step, gone after a power cycle. **Not reproduced** in the emulator on 0.2.0 or 0.3.0 (rec trig and player on every step with SLOT turning, 16 s; player at full level, MAIN, up to eight loops): no noise in the player or in any take.
