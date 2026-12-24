@@ -49,7 +49,8 @@
       "../base/link.c",
       "../base/link.s",
       "../base/load.c",
-      "../base/diag.c"
+      "../base/diag.c",
+      "../base/levels.c"
     ],
     "sites": [
       {
@@ -369,7 +370,19 @@
       "-DCORE_NAMES_AT=0x401bf254u",
       "-DCORE_AVAIL_AT=0x401bf42cu",
       "-DCORE_ENGINES_AT=0x402906dcu",
-      "-DCORE_RECORDS_AT=0x401bfbc8u"
+      "-DCORE_RECORDS_AT=0x401bfbc8u",
+      "-DLV_PROJECT_SINGLETON_AT=0x4017fa0a",
+      "-DLV_TRACK_INDEX_OF_AT=0x400b693e",
+      "-DLV_KIT_TRACK_SOUND_AT=0x400a67ca",
+      "-DLV_SOUND_MACHINE_AT=0x400bcadc",
+      "-DLV_MACHINE_PAGE_AT=0x400ff606",
+      "-DLV_TEXT_FONT_AT=0x40071be8",
+      "-DLV_TEXT_CTX_AT=0x417e389c",
+      "-DLV_TEXT_WIDTH_AT=0x40071da2",
+      "-DLV_TEXT_PLAIN_AT=0x400712d8",
+      "-DLV_PARAM_TABLE_AT=0x401bfbc8",
+      "-DLV_LOCK_GUARD_AT=0x4018a6da",
+      "-DLV_UNLOCK_GUARD_AT=0x4017f536"
     ],
     "defsym": {
       "LE_VERIFY": "0",
@@ -471,6 +484,39 @@
         "event": "ev_key",
         "fn": "mw_diag_key",
         "order": 0
+      },
+      {
+        "event": "ev_draw",
+        "fn": "mw_levels_draw",
+        "order": 50
+      }
+    ],
+    "contribute": [
+      {
+        "to": "core_page_fns",
+        "order": 18,
+        "data": "00000000",
+        "relocs": [
+          [
+            0,
+            "abs32",
+            "sym:mw_levels_page",
+            0
+          ]
+        ]
+      },
+      {
+        "to": "core_view_pages",
+        "order": 30,
+        "data": "00000000",
+        "relocs": [
+          [
+            0,
+            "abs32",
+            "sym:mw_levels_view_amp",
+            0
+          ]
+        ]
       }
     ],
     "collections": {
@@ -572,6 +618,7 @@
       "-DUNLOCK_GUARD_AT=0x4017f536",
       "-DFOOTER_DRAW_AT=0x4003f59e",
       "-DTITLE_DRAW_AT=0x40037300",
+      "-DRETRIG_DRAW_AT=0x400e2f8c",
       "-DMCLOCK_AT=0x8000fe54",
       "-DSEQ_PULSE_AT=0x405c8b20",
       "-DSEQ_STEP_AT=0x405c8c94",
@@ -592,7 +639,14 @@
       "-DSTRING_FROM_CSTR_AT=0x401bcff0",
       "-DSTRING_DTOR_AT=0x401bb540",
       "-DSHOW_HEADER_AT=0x40035fe8",
-      "-DPARAM_INFO_AT=0x419a4888"
+      "-DPARAM_INFO_AT=0x419a4888",
+      "-DTEXT_WIDTH_AT=0x40071da2",
+      "-DHIDE_HEADER_AT=0x40036040",
+      "-DBLIT_AT=0x400716e0",
+      "-DDIAL_AT=0x400fb3d4",
+      "-DFADER_AT=0x400fece2",
+      "-DFILTER_BOX_AT=0x4003919e",
+      "-DNONE_PICTURE_AT=0x419f18a0"
     ],
     "defsym": {
       "mw_send_resume": "0x4010ee6c"
@@ -656,7 +710,7 @@
     ],
     "contribute": [
       {
-        "to": "core_pages",
+        "to": "core_page_fns",
         "order": 17,
         "data": "00000000",
         "relocs": [
@@ -664,19 +718,6 @@
             0,
             "abs32",
             "sym:mw_send_page_fx",
-            0
-          ]
-        ]
-      },
-      {
-        "to": "core_pages",
-        "order": 18,
-        "data": "00000000",
-        "relocs": [
-          [
-            0,
-            "abs32",
-            "sym:mw_send_page_send",
             0
           ]
         ]
@@ -703,19 +744,6 @@
             0,
             "abs32",
             "sym:mw_send_view_fx",
-            0
-          ]
-        ]
-      },
-      {
-        "to": "core_view_pages",
-        "order": 30,
-        "data": "00000000",
-        "relocs": [
-          [
-            0,
-            "abs32",
-            "sym:mw_send_view_send",
             0
           ]
         ]

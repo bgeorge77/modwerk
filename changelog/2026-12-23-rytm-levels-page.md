@@ -1,0 +1,1 @@
+New: Analog Rytm MKII sets get a LEVELS page behind AMP with every volume control of the track on one screen: source, sample, overdrive, amp, pan, the effect send, delay and reverb. Send effects' pages now look like the Rytm's own pages, with its dials, faders and filter box, and name the control in the header while you turn it.

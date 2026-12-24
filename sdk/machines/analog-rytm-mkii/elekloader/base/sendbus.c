@@ -2,14 +2,15 @@
 // Modwerk's Analog Rytm MKII base: the send bus and its effects' list, from Send FX (the same author's module,
 // whose effects now come one per module).
 //
-// Each sound track has a send (the SEND page, behind AMP), kept in the sound. Every audio block the eight
+// Each sound track has a send (knob F, SND, of the LEVELS page behind AMP: levels.c), kept in the sound. Every audio block the eight
 // voices, as the codec brings them back (the signal the delay and reverb sends take), are summed by their
 // tracks' sends; the effect the kit names (an mw_fx record, modwerk/fx.h) turns that mono signal into a stereo
 // return, which LEV scales and adds to the PRE FX return: it reaches the analog mixer with the delay and the
 // reverb, before the distortion and the compressor (sendbus.s).
 //
-// The FX page (FX track, DELAY pressed again) shows the effect: FUNC + A chooses it among the build's records,
-// FUNC + E sets LEV, A-H its eight controls. The effect and its controls are kept in the kit, LEV in the project.
+// The FX page (FX track, DELAY pressed again) shows the effect between stock's header and footer, drawn with
+// stock's own dial, fader, filter box and font: FUNC + A chooses it among the build's records, FUNC + E sets LEV
+// (shown as VOL while FUNC is held), A-H its eight controls. The effect and its controls are kept in the kit, LEV in the project.
 // SRC (the DELAY page key) held + YES sets A-H at random, + NO brings back the values before, once.
 // The pages sit in the page keys' lists core-ar2 keeps. A-H take parameter locks as stock's own do (a step held
 // in grid recording, or live recording), in stock's lock table on the FX track, which the base saves (locks.c).
@@ -119,10 +120,11 @@ typedef void (*add_lock_trig_t)(void *tp, int step, int on);
 #define COUNTS 2                   // encoder counts per step
 #define TYPE_COUNTS 8              // encoder counts per effect step
 #define SYNC_COUNTS 4              // encoder counts per note division
-#define SHOW_TICKS 25              // about 1.2 s of the ~20 Hz tick
+#define SHOW_TICKS 42              // about 2.1 s of the ~20 Hz tick: as long as stock shows a turned knob's value
 #define SHOWN_LEV 8                // shown_knob: LEV
 #define PAGE_SHOWN_FX 1            // page: the FX page
-#define PAGE_SHOWN_SEND 2          // the SEND page
+#define PAGE_SHOWN_SEND 2          // LEVELS (levels.c), whose knob F is the send
+#define KNOB_SND 5                 // that knob
 
 #define MODS_END 0x47f00000        // the end of the mods' RAM for base 0.7.1 on (the Rytm's coreDdr, src/engine/elektron/devices.ts), where the work area ends
 #define CLEAR_STEP 1024            // work area words cleared a block, the effect silent until it is clean
@@ -230,11 +232,17 @@ _Static_assert(__builtin_offsetof(__typeof__(blk), nv) == 448 && __builtin_offse
 _Static_assert(sizeof blk == 512, "lockw shares the meter's cache line");
 static int run_type = -1, idle;
 
+// levels.c, in every variant of the base: the LEVELS page behind AMP.
+extern int (*mw_levels_send)(void);    // the id of its knob F, or 0 for none: set here (mw_send_project)
+extern char *mw_levels_view;           // the view that last stepped onto it
+int mw_levels_up(void);                // whether that view still has it selected
+void mw_levels_text(void *bmp, int cx, int y, const char *text);   // a text centred on cx, as stock's labels
+
 // UI state.
 static int page;                   // the page up, as the last frame drawn told: 0 none, or PAGE_SHOWN_*
 static volatile int drawn;         // the pages whose ids stock asked since the last frame, 1 << PAGE_SHOWN_*
 static int acc_enc = -1, acc_cnt, acc_func;
-static int shown_knob = -1, show_ticks, title_ticks;
+static int shown_knob = -1, show_ticks;
 static int random_ticks, undo_type = -1;   // SRC + YES's notice; the effect SRC + NO can bring back
 static unsigned char undo_knob[8];
 static unsigned urnd;
@@ -245,16 +253,6 @@ static char *g_ctrl;               // the view controller ev_tick last had: +0x2
 #define SIG_MAX 65535
 
 static int clamp(int v, int lim) { return v > lim ? lim : v < -lim ? -lim : v; }
-
-// A triangle LFO bent towards a sine: phase -> -32768..32768, a cosine (the
-// page draws an LFO's shape with it).
-static int lfo(unsigned ph)
-{
-    int t = (int)(ph >> 15) - 65536;
-    int tri = (t < 0 ? -t : t) - 32768;
-    int a = tri < 0 ? -tri : tri;
-    return (tri * (98304 - a)) >> 16;
-}
 
 // A clean state for the effect that starts: the work area is cleared a step a block (mw_send_block), the
 // effect's own state at once.
@@ -758,10 +756,13 @@ static unsigned last_shown = ~0u;
 
 static int sending(void);
 static int page_up(int p);
+static void header_keep(void);
+static void header_send(void);
+static void header_end(void);
 
 static unsigned shown_state(void)
 {
-    unsigned h = (unsigned)page * 31u + fx_type * 131u + lev * 7u + (unsigned)(shown_knob + 1) * 977u + (title_ticks != 0) * 5u + (random_ticks != 0) * 11u;
+    unsigned h = (unsigned)page * 31u + fx_type * 131u + lev * 7u + (unsigned)(shown_knob + 1) * 977u + (random_ticks != 0) * 11u;
     int k, sel = selected_track();
     view_values();
     for (k = 0; k < 8; k++) h = h * 33u + disp[k];
@@ -785,8 +786,10 @@ void mw_send_tick(char *ctrl)
         send[track] = (unsigned char)(live ? core_store_get(STORE(mw_send_send), live, 0) & 127 : 0);
     }
     load_kit();
-    if (show_ticks && !--show_ticks) shown_knob = -1;
-    if (title_ticks) title_ticks--;
+    if (show_ticks && !--show_ticks) {
+        if (page == PAGE_SHOWN_SEND) header_end();   // the send's name leaves the header with its value
+        shown_knob = -1;
+    }
     if (random_ticks) random_ticks--;
     if (page) {
         int sel = selected_track();
@@ -796,9 +799,30 @@ void mw_send_tick(char *ctrl)
             page = 0;
             ctrl[0x20] = 1;
         }
+        if (page == PAGE_SHOWN_FX) header_keep();
         if (page && shown_state() != last_shown)  // redraw only on a change, as stock's pages do
             ctrl[0x20] = 1;
     }
+}
+
+// Stock's window for the held steps' retrig locks (RETRIG pressed with steps
+// held in grid recording) is over the page: it stays up until the steps are
+// let go, whether RETRIG is still held or not, and takes every knob turn and
+// push while it is, knobs A, D, E and H setting its four values. So the mod's
+// pages must not take them first. The window is known by its draw routine in
+// the view controller's ring, as the last frame of the page found it
+// (draw_popups); the steps let go close it before the next frame. (RETRIG
+// held first, the track's retrig menu, leaves the knobs with the page on
+// stock, and so here.)
+#define RETRIG_KNOB(k) ((k) == 0 || (k) == 3 || (k) == 4 || (k) == 7)
+static unsigned char retrig_up;    // the window was in the ring at the last frame
+static int retrig_window(void)
+{
+    unsigned lo, hi;
+    if (!retrig_up)
+        return 0;
+    held_steps(&lo, &hi);
+    return (lo | hi) != 0;
 }
 
 // SRC + YES on the FX page: A-H at random, a feedback (FDBK) kept below its
@@ -832,7 +856,9 @@ static void random_knobs(int roll)
 // ev_key: the page keys step through core-ar2's lists, so a page key, a menu
 // key or any other key but FUNC, TRK, the trigs, the pads and the transport
 // leaves the mod's page as far as this mod knows; the next frame that draws
-// one of its pages tells it again (mw_send_draw).
+// one of its pages tells it again (mw_send_draw), and that frame is asked for
+// here, so a key that changes nothing on the screen does not leave the page
+// unknown until something else draws it.
 int mw_send_key(void *brain, char *ev)
 {
     int key = *(int *)(ev + 12), flags = *(int *)(ev + 16);
@@ -848,25 +874,35 @@ int mw_send_key(void *brain, char *ev)
         random_knobs(key == KEY_YES);
         return 1;
     }
+    if (page && key >= KEY_PUSH_FIRST && key <= KEY_PUSH_LAST && retrig_window())
+        return !RETRIG_KNOB(key - KEY_PUSH_FIRST);   // as the turns: the window's four go to stock, the others do nothing
     if (page && key >= KEY_PUSH_FIRST && key <= KEY_PUSH_LAST) {
-        if (page == PAGE_SHOWN_FX)
-            lock_clear(key - KEY_PUSH_FIRST);    // with steps held: their locks of that control
-        return 1;                                // an encoder pressed on a mod page: nothing else, the page stays
+        if (page == PAGE_SHOWN_SEND)             // LEVELS: the send's encoder pressed does nothing; the others are stock's own
+            return key == KEY_PUSH_FIRST + KNOB_SND;
+        lock_clear(key - KEY_PUSH_FIRST);        // with steps held: their locks of that control
+        return 1;                                // an encoder pressed on the FX page: nothing else, the page stays
     }
+    if (page && g_ctrl)
+        g_ctrl[0x20] = 1;                        // the frame that tells which page is up after this key
     page = 0;
     drawn = 0;                                   // what stock asked before the key is the page left
     return 0;
 }
 
-// ev_enc: while a page is up, A-H set its controls; on the FX page FUNC + A
-// chooses the effect and FUNC + E sets LEV.
+// ev_enc: on the FX page A-H set its controls, FUNC + A chooses the effect
+// and FUNC + E sets LEV; on LEVELS knob F sets the track's send and the other
+// knobs are left to stock.
 int mw_send_enc(void *brain, char *ev)
 {
     int enc = *(int *)(ev + 12), delta = *(int *)(ev + 16), steps, func, per;
     (void)brain;
     if (!ready || !page || enc < 0 || enc > 7)
         return 0;
-    func = IS_KEY_HELD(KEY_FUNC) != 0;
+    if (retrig_window())                         // stock's: A, D, E and H are the window's, the others do nothing
+        return !RETRIG_KNOB(enc);
+    if (page == PAGE_SHOWN_SEND && enc != KNOB_SND)
+        return 0;
+    func = page == PAGE_SHOWN_FX && IS_KEY_HELD(KEY_FUNC) != 0;
     if (enc != acc_enc || func != acc_func) { acc_enc = enc; acc_func = func; acc_cnt = 0; }
     per = func && enc == 0 ? TYPE_COUNTS : !func && page == PAGE_SHOWN_FX && cur()->c[enc].icon == MW_IC_SYNC ? SYNC_COUNTS : COUNTS;
     acc_cnt += delta;
@@ -874,6 +910,7 @@ int mw_send_enc(void *brain, char *ev)
     acc_cnt -= steps * per;
     shown_knob = func ? (enc == 4 ? SHOWN_LEV : -1) : enc;
     show_ticks = SHOW_TICKS;
+    if (page == PAGE_SHOWN_SEND) header_send();
     if (g_ctrl)
         g_ctrl[0x20] = 1;                        // redraw now, not at the next tick
     if (!steps)
@@ -897,7 +934,7 @@ int mw_send_enc(void *brain, char *ev)
         knob[enc] = (unsigned char)(v < 0 ? 0 : v > top_of(cur(), enc) ? top_of(cur(), enc) : v);
         knobs_moved();
         save_kit();
-    } else if (enc == 0) {
+    } else {
         int sel = selected_track(), v;
         void *acc, *live;
         if (sel < 0 || sel >= SOUND_TRACKS)
@@ -915,6 +952,8 @@ int mw_send_enc(void *brain, char *ev)
     return 1;
 }
 
+static int levels_send(void);
+
 // ev_project: a loaded or new project starts clean. Until the first one the
 // kit is not built, so nothing runs.
 void mw_send_project(int how, unsigned dropped)
@@ -924,19 +963,23 @@ void mw_send_project(int how, unsigned dropped)
     page = 0;
     if (n_fx < 0) build_list();
     idle = IDLE_BLOCKS;                          // cleared at once, then silent until a send
+    mw_levels_send = levels_send;
     ready = 1;
 }
 
 // ---------------------------------------------------------------- pages
 // core-ar2 0.4 lists the pages behind the page keys: DELAY on the FX track
-// steps DELAY, then the FX page; AMP on a sound track steps AMP, then SEND.
-// Page ids 12-15 are rytm2_mods' and the AE ports'. Each page carries a
-// parameter id that core hands this mod first (core_params): stock asks its
-// value and text while it draws the page, which tells mw_send_draw which page
-// is up, and the mod draws its own page over stock's. The ids are records of
-// the hidden TEST machines, which no machine uses; build.json points their
-// sound index nowhere (-1), so stock maps them to no word.
+// steps DELAY, then the FX page; AMP on a sound track steps AMP, then LEVELS
+// (levels.c, in every variant), whose knob F is this bus's send while an
+// effect is installed. Page ids 12-15 are rytm2_mods' and the AE ports'. Each
+// page carries a parameter id that core hands this mod first (core_params):
+// stock asks its value and text while it draws the page, which tells
+// mw_send_draw which page is up, and the mod draws its own controls over
+// stock's. The ids are records of the hidden TEST machines, which no machine
+// uses; build.json points their sound index nowhere (-1), so stock maps them
+// to no word.
 struct core_page { int page; const char *name; int ids[8]; };
+struct core_page_fn { int page; const struct core_page *(*info)(int page); };
 struct core_view_page { int view; int page; int (*shown)(void *view); };
 struct core_text { void *obj; int id; int value; char *buf; };
 struct core_param {
@@ -947,11 +990,9 @@ struct core_param {
 };
 
 #define PAGE_FX 17
-#define PAGE_SEND 18
-#define VIEW_AMP 3                 // core-ar2's CORE_VIEW_AMP, a sound track's
 #define VIEW_DELAY 5               // CORE_VIEW_DELAY, the FX track's
 #define ID_FX 430                  // knob A of the FX page
-#define ID_SEND 431                // knob A of the SEND page
+#define ID_SEND 431                // knob F of LEVELS
 #define VIEW_PAGES 124             // a view: its page list (core's copy)
 #define VIEW_SEL 140               // and the selected index in it
 
@@ -959,23 +1000,34 @@ struct core_param {
 // view: kept, it tells which page that view has selected. A frame can ask
 // this mod's ids just before the key steps off its page (mw_send_key), so a
 // page whose view has stepped on is not up, whatever stock last asked. With
-// no send effect installed the key steps over both pages, as on stock.
-static char *page_view[3];         // by PAGE_SHOWN_*
+// no send effect installed the key steps over the FX page, as on stock, and
+// LEVELS has no send.
+static char *fx_view;
 
-static int shown_fx(void *view) { page_view[PAGE_SHOWN_FX] = view; return n_fx > 0; }
-static int shown_send(void *view) { page_view[PAGE_SHOWN_SEND] = view; return n_fx > 0; }
+static int shown_fx(void *view) { fx_view = view; return n_fx > 0; }
+static int levels_send(void) { return n_fx > 0 ? ID_SEND : 0; }
 
 static int page_up(int p)
 {
-    char *v = page_view[p];
-    return !v || (*(int **)(v + VIEW_PAGES))[*(int *)(v + VIEW_SEL)] == (p == PAGE_SHOWN_FX ? PAGE_FX : PAGE_SEND);
+    char *v = fx_view;
+    if (p == PAGE_SHOWN_SEND) return mw_levels_up();
+    return !v || (*(int **)(v + VIEW_PAGES))[*(int *)(v + VIEW_SEL)] == PAGE_FX;
 }
 
-const struct core_page mw_send_page_fx = { PAGE_FX, "SEND FX", { ID_FX } };
-const struct core_page mw_send_page_send = { PAGE_SEND, "SEND", { ID_SEND } };
-const struct core_view_page mw_send_view_fx = { VIEW_DELAY, PAGE_FX, shown_fx };
-const struct core_view_page mw_send_view_send = { VIEW_AMP, PAGE_SEND, shown_send };
+// The FX page's entry, asked each time: its title is the kit's effect.
+static struct core_page page_fx = { PAGE_FX, "SEND FX", { ID_FX } };
 
+static const char *fx_title(void);
+
+static const struct core_page *fx_info(int p)
+{
+    (void)p;
+    page_fx.name = ready ? fx_title() : "SEND FX";
+    return &page_fx;
+}
+
+const struct core_page_fn mw_send_page_fx = { PAGE_FX, fx_info };
+const struct core_view_page mw_send_view_fx = { VIEW_DELAY, PAGE_FX, shown_fx };
 
 static int mw_send_get(int id, int *value)
 {
@@ -1010,369 +1062,280 @@ static int mw_send_text(struct core_text *t)
 
 const struct core_param mw_send_params = { ID_FX, ID_SEND, mw_send_get, mw_send_delta, mw_send_text };
 
+// ---------------------------------------------------------------- the header
+// Stock's header shows a text for a while (a page's title after its key, a parameter's name while its knob
+// turns), then the kit's name again: SHOW_HEADER sets the text and starts its count, kept in the same object as
+// the recorder's state. On the FX page the effect's name stays up while the page is, and a turned control's name
+// takes its place while the value shows; on LEVELS the send's name shows with its value.
+typedef void (*show_header_t)(void *state, void *string);
+typedef void (*hide_header_t)(void *state);
+typedef void (*string_from_cstr_t)(void *string, const char *text, void *allocator);
+typedef void (*string_dtor_t)(void *string);
+typedef int (*text_width_t)(void *ctx, const char *const *text, int count);
+#define SHOW_HEADER ((show_header_t)SHOW_HEADER_AT)
+#define HIDE_HEADER ((hide_header_t)HIDE_HEADER_AT)
+#define TEXT_WIDTH ((text_width_t)TEXT_WIDTH_AT)
+#define HEADER_TEXT 72             // the state: the text shown (a String: its characters' pointer)
+#define HEADER_COUNT 76            // and what is left of its time, counted down to 0
+#define HEADER_FULL 70             // the count stock starts a text with
+#define HEADER_LOW 20              // the effect's name is given its full time again below this
+#define HEADER_WIDTH 66            // the columns a header text has
+#define HEADER_MAX 28
+
+// A control's names: its label as the effect gives it (up to five letters), the three letters a stock page has
+// room for, and its name in the header. A label not listed is cut to three letters and named by itself.
+static const struct { char label[5], abbr[4], name[10]; } names[] = {
+    { "SPD", "SPD", "SPEED" }, { "DEP", "DEP", "DEPTH" }, { "TIME", "TIM", "TIME" }, { "WDTH", "WID", "WIDTH" },
+    { "FDBK", "FDB", "FEEDBACK" }, { "HPF", "HPF", "HP FILTER" }, { "LPF", "LPF", "LP FILTER" },
+    { "TUNE", "TUN", "TUNE" }, { "SHP", "SHP", "SHAPE" }, { "SHPE", "SHP", "SHAPE" }, { "LAG", "LAG", "LAG" },
+    { "FREQ", "FRQ", "FREQUENCY" }, { "STG", "STG", "STAGES" }, { "FOLD", "FLD", "FOLD" },
+    { "SYMM", "SYM", "SYMMETRY" }, { "DYN", "DYN", "DYNAMICS" }, { "DRV", "DRV", "DRIVE" },
+    { "TONE", "TON", "TONE" }, { "BLND", "MIX", "BLEND" },
+};
+
+static int same(const char *a, const char *b)
+{
+    while (*a && *a == *b) { a++; b++; }
+    return *a == *b;
+}
+
+static int named(const char *label)
+{
+    unsigned i;
+    for (i = 0; i < sizeof names / sizeof names[0]; i++)
+        if (same(names[i].label, label)) return (int)i;
+    return -1;
+}
+
+// The label under a control: three letters.
+static const char *abbr(const char *label, char *buf)
+{
+    int i = named(label);
+    if (i >= 0) return names[i].abbr;
+    for (i = 0; i < 3 && label[i]; i++) buf[i] = label[i];
+    buf[i] = 0;
+    return buf;
+}
+
+static char *join(char *to, const char *a, const char *b)
+{
+    char *p = to, *end = to + HEADER_MAX - 1;
+    while (*a && p < end) *p++ = *a++;
+    if (*b && p < end) *p++ = ' ';
+    while (*b && p < end) *p++ = *b++;
+    *p = 0;
+    return to;
+}
+
+static int fits(const char *text) { return TEXT_WIDTH(TEXT_CTX, &text, -1) <= HEADER_WIDTH; }
+
+static void *header_state(void) { return (void *)REC_STATE(); }
+
+// The text the header shows now, or 0 once its time is over.
+static const char *header_now(void)
+{
+    char *state = header_state();
+    return *(int *)(state + HEADER_COUNT) > 0 ? *(const char **)(state + HEADER_TEXT) : 0;
+}
+
+static void header_show(const char *text)
+{
+    unsigned string[2];
+    char allocator;
+    ((string_from_cstr_t)STRING_FROM_CSTR_AT)(string, text, &allocator);
+    SHOW_HEADER(header_state(), string);
+    ((string_dtor_t)STRING_DTOR_AT)(string);
+}
+
+// What the FX page's header reads: RANDOM after SRC + YES, a turned control's name, else the effect's. The name
+// goes with the effect's where both fit ("CHORUS TIME"), then with the effect's and the control's own label
+// ("CHORUS FDBK"), else alone ("SYMMETRY").
+// The FX page's title: "SEND: CHORUS", so the page reads as the send bus's and not as a stock one. Where that is
+// too wide for the header the first of these that fits: "SEND:WAVEFOLDER", "SND: WAVEFOLDER", "SND:WAVEFOLDER",
+// and last the effect's name alone.
+static char *title(char *to, const char *name)
+{
+    static const char *const lead[] = { "SEND: ", "SEND:", "SND: ", "SND:", "" };
+    unsigned i;
+    for (i = 0; i < sizeof lead / sizeof lead[0]; i++) {
+        char *p = to, *end = to + HEADER_MAX - 1;
+        const char *a = lead[i], *n = name;
+        while (*a) *p++ = *a++;
+        while (*n && p < end) *p++ = *n++;
+        *p = 0;
+        if (fits(to)) break;
+    }
+    return to;
+}
+
+// The page's name as stock shows it when its key is pressed: the same title.
+static const char *fx_title(void)
+{
+    static char text[HEADER_MAX];
+    return title(text, cur()->name);
+}
+
+static char header_text[HEADER_MAX], header_last[HEADER_MAX];
+static int header_for = -1;        // what header_text was made for
+static int header_wait;            // ticks until a refused text is shown again
+#define HEADER_RETRY 10
+
+static void header_make(void)
+{
+    const struct mw_fx *fx = cur();
+    int k = shown_knob, what = random_ticks ? 1 << 16 : fx_type << 8 | (k + 1), i;
+    if (what == header_for)
+        return;
+    header_for = what;
+    if (random_ticks) join(header_text, "RANDOM", "");
+    else if (k == SHOWN_LEV) join(header_text, "FX VOLUME", "");
+    else if (k < 0 || k > 7 || fx->c[k].icon == MW_IC_EMPTY) title(header_text, fx->name);
+    else {
+        const char *label = fx->c[k].label, *name = (i = named(label)) >= 0 ? names[i].name : label;
+        if (!fits(join(header_text, fx->name, name)) && !fits(join(header_text, fx->name, label)))
+            join(header_text, name, "");
+    }
+}
+
+// Each tick while the FX page is up. The effect's name (or what stands for it) is shown when the header is free
+// or what this page last put there has changed, and given its full time again before it runs out; a text stock
+// put there itself is left its time.
+static void header_keep(void)
+{
+    const char *now;
+    header_make();
+    now = header_now();
+    if (now && same(now, header_text)) {
+        int *count = (int *)((char *)header_state() + HEADER_COUNT);
+        if (*count < HEADER_LOW) *count = HEADER_FULL;
+    } else if (!same(header_text, header_last) || (!now && !header_wait)) {
+        header_show(header_text);                // stock may refuse a text (a mode of its own holds the header):
+        header_wait = HEADER_RETRY;              // asked again only now and then
+    }
+    if (header_wait) header_wait--;
+    join(header_last, header_text, "");
+}
+
+// LEVELS: the send's name while its value shows, with the effect's where it is installed and both fit.
+static void header_send(void)
+{
+    char text[HEADER_MAX];
+    const char *now = header_now();
+    if (fx_type == MISSING || !fits(join(text, cur()->name, "SEND")))
+        join(text, "FX SEND", "");
+    if (!now || !same(now, text))
+        header_show(text);
+    else
+        *(int *)((char *)header_state() + HEADER_COUNT) = HEADER_FULL;
+    join(header_last, text, "");
+}
+
+static void header_end(void)
+{
+    const char *now = header_now();
+    if (now && same(now, header_last))
+        HIDE_HEADER(header_state());
+}
+
 // ---------------------------------------------------------------- drawing
-// In screen rows here: y counts down from the top (0) to the bottom (63).
+// The pages are drawn with stock's own routines, so every control looks as on a stock page: the dial, the fader
+// and the filter box are stock's pictures, a label is stock's text. Rows count up from the screen's bottom row
+// (0), as stock's routines take them. A page has four columns of 32 and two rows of knobs; stock draws a knob's
+// picture centred on (16 + 32 column, 46 or 24) and its label's bottom row at 33 or 11.
+
+typedef void (*blit_t)(void *bmp, void *picture, int x, int y, int centred);
+typedef void (*dial_t)(int value, void *bmp, int x, int y, int kind);
+typedef void (*fader_t)(void *functor, int value, void *bmp, int x, int y, int one);
+typedef void (*filter_box_t)(void *view, void *bmp, int x, int column, int row, int hpf, int lpf);
+#define BLIT ((blit_t)BLIT_AT)                   // a picture, centred on x, y
+#define DIAL ((dial_t)DIAL_AT)                   // a dial at an 8.8 value
+#define FADER ((fader_t)FADER_AT)                // a fader at an 8.8 value (the routine stock's records call)
+#define FILTER_BOX ((filter_box_t)FILTER_BOX_AT) // the DELAY page's box over two columns: x its left, 8.8 values
+#define NONE_PICTURE ((void *)NONE_PICTURE_AT)   // the dithered box of a knob without a parameter
+#define DIAL_PLAIN 17              // DIAL's kinds: from the left stop round to the right
+#define DIAL_BIPOLAR 8             // and from the middle, with its centre mark
+#define CELL_X(k) (16 + 32 * ((k) & 3))
+#define PICTURE_Y(k) ((k) < 4 ? 46 : 24)
+#define NONE_Y(k) ((k) < 4 ? 43 : 21)            // where stock centres the dithered box
+#define WORD_Y(k) ((k) < 4 ? 44 : 22)            // the bottom row of a word drawn in a picture's place
+#define LABEL_Y(k) ((k) < 4 ? 33 : 11)
+#define PAGE_BOTTOM 9              // the rows between stock's header and footer bars
+#define PAGE_TOP 54
 
 static void *g_bmp;
 
-// The bitmap as stock's fillrect (FILLRECT_AT, read for OS 1.74) addresses
-// it: +4 width, +8 height, +12 words a column, +16 the words. Each column is
-// a run of 32-bit words, the bitmap's row r at bit 31 - (r & 31) of word
-// r >> 5. A point is set here directly: through fillrect a page took some
-// 500 calls a frame and the screen lagged behind the knobs on the unit.
-static unsigned *g_words;
-static int g_w, g_h, g_stride;
+static void cell_label(int k, const char *t) { mw_levels_text(g_bmp, CELL_X(k), LABEL_Y(k), t); }
+static void cell_word(int k, const char *t) { mw_levels_text(g_bmp, CELL_X(k), WORD_Y(k), t); }
+static void cell_none(int k) { BLIT(g_bmp, NONE_PICTURE, CELL_X(k), NONE_Y(k), 1); }
+static void cell_dial(int k, int v, int kind) { DIAL(v << 8, g_bmp, CELL_X(k), PICTURE_Y(k), kind); }
+static void cell_fader(int k, int v) { FADER(0, v << 8, g_bmp, CELL_X(k), PICTURE_Y(k), 1); }
+// A control locked on the held step: its picture inverted, as stock inverts a locked knob's.
+static void cell_locked(int k) { FILLRECT(g_bmp, CELL_X(k) - 9, PICTURE_Y(k) - 7, CELL_X(k) + 9, PICTURE_Y(k) + 7, -1); }
 
-static void bitmap_open(void *bmp)
+// v in figures, at least digits of them; sign: + before a value above 0, as stock writes a bipolar one.
+static const char *number(char *buf, int v, int digits, int sign)
 {
-    char *b = (char *)bmp;
-    g_bmp = bmp;
-    g_w = *(int *)(b + 4);
-    g_h = *(int *)(b + 8);
-    g_stride = *(int *)(b + 12);
-    g_words = *(unsigned **)(b + 16);
-}
-
-static void px(int x, int y, int c)
-{
-    int r = 63 - y;
-    unsigned *w, bit;
-    if (x < 0 || x >= g_w || r < 0 || r >= g_h || x >= 128 || y < 0)
-        return;
-    w = g_words + x * g_stride + (r >> 5);
-    bit = 0x80000000u >> (r & 31);
-    if (c) *w |= bit;
-    else *w &= ~bit;
-}
-
-static void rect(int x0, int y0, int x1, int y1, int c) { FILLRECT(g_bmp, x0, 63 - y1, x1, 63 - y0, c); }
-
-// A box with its corners left out, as Elektron's widgets have them.
-static void box(int x0, int y0, int x1, int y1)
-{
-    rect(x0 + 1, y0, x1 - 1, y0, 1); rect(x0 + 1, y1, x1 - 1, y1, 1);
-    rect(x0, y0 + 1, x0, y1 - 1, 1); rect(x1, y0 + 1, x1, y1 - 1, 1);
-}
-
-static void line_to(int x0, int y0, int x1, int y1)
-{
-    int dx = x1 > x0 ? x1 - x0 : x0 - x1, dy = y1 > y0 ? y1 - y0 : y0 - y1;
-    int sx = x1 > x0 ? 1 : -1, sy = y1 > y0 ? 1 : -1, err = dx - dy, i;
-    for (i = 0; i < 160; i++) {                  // bounded: a draw handler must return
-        int e2 = 2 * err;
-        px(x0, y0, 1);
-        if (x0 == x1 && y0 == y1) break;
-        if (e2 > -dy) { err -= dy; x0 += sx; }
-        if (e2 < dx) { err += dx; y0 += sy; }
-    }
-}
-
-// 5 x 7 capitals and digits for the title bar, the effect number and SND.
-static const unsigned char big_font[26][7] = {
-    {14,17,17,31,17,17,17},{30,17,17,30,17,17,30},{14,17,16,16,16,17,14},{30,17,17,17,17,17,30},{31,16,16,30,16,16,31},
-    {31,16,16,30,16,16,16},{14,17,16,23,17,17,15},{17,17,17,31,17,17,17},{14,4,4,4,4,4,14},{7,2,2,2,2,18,12},
-    {17,18,20,24,20,18,17},{16,16,16,16,16,16,31},{17,27,21,21,17,17,17},{17,25,21,19,17,17,17},{14,17,17,17,17,17,14},
-    {30,17,17,30,16,16,16},{14,17,17,17,21,18,13},{30,17,17,30,20,18,17},{15,16,16,14,1,1,30},{31,4,4,4,4,4,4},
-    {17,17,17,17,17,17,14},{17,17,17,17,17,10,4},{17,17,17,21,21,21,10},{17,17,10,4,10,17,17},{17,17,10,4,4,4,4},
-    {31,1,2,4,8,16,31},
-};
-static const unsigned char big_digits[10][7] = {
-    {14,17,19,21,25,17,14},{4,12,4,4,4,4,14},{14,17,1,2,4,8,31},{30,1,1,14,1,1,30},{2,6,10,18,31,2,2},
-    {31,16,30,1,1,17,14},{6,8,16,30,17,17,14},{31,1,2,4,8,8,8},{14,17,17,14,17,17,14},{14,17,17,15,1,2,12},
-};
-
-static void big_text(const char *t, int x, int y, int c)
-{
-    for (; *t; t++, x += 6) {
-        const unsigned char *g = *t >= 'A' && *t <= 'Z' ? big_font[*t - 'A'] : *t >= '0' && *t <= '9' ? big_digits[*t - '0'] : 0;
-        int r, k;
-        if (!g) continue;
-        for (r = 0; r < 7; r++)
-            for (k = 0; k < 5; k++)
-                if (g[r] & (16 >> k)) px(x + k, y + r, c);
-    }
-}
-
-// v with digits figures (leading zeros), or as few as it needs (digits 0).
-static void big_number(int v, int digits, int x, int y)
-{
-    char t[4];
-    int n = digits ? digits : v >= 100 ? 3 : v >= 10 ? 2 : 1;
-    t[n] = 0;
-    while (n--) { t[n] = (char)('0' + v % 10); v /= 10; }
-    big_text(t, x, y, 1);
-}
-
-static void *font(void) { return (void *)TEXT_FONT(TEXT_CTX); }
-
-// A label in stock's font, centred on cx, its bottom row at screen row y.
-static void label(int cx, int y, const char *t) { TEXT_DRAW(g_bmp, font(), cx, 63 - y, 1, 0, t[0] && t[1] && t[2] && t[3] && t[4] ? "XXXXX" : "XXXX", "%s", t); }
-static void label_value(int cx, int y, int v) { TEXT_DRAW(g_bmp, font(), cx, 63 - y, 1, 0, "XXXX", "%d", v); }
-
-static void dial(int cx, int cy, int v)
-{
-    unsigned i;
-    for (i = 0; i < sizeof ring_dx; i++) px(cx + ring_dx[i], cy + ring_dy[i], 1);
-    line_to(cx, cy, cx + ptr_dx[v & 127], cy + ptr_dy[v & 127]);
-}
-
-static void circle5(int cx, int cy)
-{
-    unsigned i;
-    for (i = 0; i < sizeof c5_dx; i++) px(cx + c5_dx[i], cy + c5_dy[i], 1);
-}
-
-// kind MW_IC_LPF, MW_IC_HPF or MW_IC_BAND (a peak, res 0..127 tall).
-static void filter_curve(int x0, int y0, int x1, int y1, int kind, int v, int res)
-{
-    // the corner stays inside the box at both ends, so the slope always shows
-    int x, w = x1 - x0 - 12, fx = x0 + 6 + w * v / 127, top = y0 + 4, bot = y1 - 2, last = -1;
-    box(x0, y0, x1, y1);
-    for (x = x0 + 2; x <= x1 - 2; x++) {
-        int d = kind == MW_IC_LPF ? x - fx : kind == MW_IC_HPF ? fx - x : x > fx ? x - fx : fx - x;
-        int y = d <= 0 ? top : top + d * 2;
-        if (kind == MW_IC_BAND && d < 3) y -= res / 32 - d > 0 ? res / 32 - d : 0;
-        if (y > bot) y = bot;
-        if (last >= 0 && (y - last > 1 || last - y > 1)) line_to(x - 1, last, x, y);
-        else px(x, y, 1);
-        last = y;
-    }
-}
-
-static void tri_wave(int x0, int y, int w, int amp, int cycles, int dotted)
-{
-    int i, last = 0;
-    for (i = 0; i < w; i++) {
-        int p = i * cycles * 256 / w % 256, t = p < 64 ? p : p < 192 ? 128 - p : p - 256;   // -64..64
-        int yy = y - amp * t / 64;
-        if (dotted) { if (!(i & 1)) px(x0 + i, yy, 1); }
-        else if (i && (yy - last > 1 || last - yy > 1)) line_to(x0 + i - 1, last, x0 + i, yy);
-        else px(x0 + i, yy, 1);
-        last = yy;
-    }
-}
-
-// A sine-like wave (the LFO's shape), cycles across w pixels.
-static void sine_wave(int x0, int y, int w, int amp, int cycles)
-{
-    int i, last = 0;
-    unsigned step = 0xffffffffu / (unsigned)w * (unsigned)cycles;
-    for (i = 0; i < w; i++) {
-        int yy = y - ((amp * lfo(i * step + 0xc0000000u)) >> 15);
-        if (i && (yy - last > 1 || last - yy > 1)) line_to(x0 + i - 1, last, x0 + i, yy);
-        else px(x0 + i, yy, 1);
-        last = yy;
-    }
-}
-
-static void circle(int cx, int cy, int r)
-{
-    int x = r, y = 0, err = 1 - r, i;
-    for (i = 0; i <= r && y <= x; i++, y++) {    // bounded: an octant
-        px(cx + x, cy + y, 1); px(cx - x, cy + y, 1); px(cx + x, cy - y, 1); px(cx - x, cy - y, 1);
-        px(cx + y, cy + x, 1); px(cx - y, cy + x, 1); px(cx + y, cy - x, 1); px(cx - y, cy - x, 1);
-        if (err < 0) err += 2 * y + 3;
-        else { x--; err += 2 * (y - x) + 3; }
-    }
+    char t[8];
+    int n = 0, i = 0;
+    unsigned u = (unsigned)(v < 0 ? -v : v);
+    do { t[n++] = (char)('0' + u % 10); u /= 10; } while (u || n < digits);
+    if (v < 0) buf[i++] = '-';
+    else if (sign && v > 0) buf[i++] = '+';
+    while (n) buf[i++] = t[--n];
+    buf[i] = 0;
+    return buf;
 }
 
 static const char type8_name[8][5] = { "LP4", "LP2", "BP2", "HP2", "LPN", "NOT1", "NOT2", "OFF" };
-
-static void slider(int cx, int cy, int v)
-{
-    box(cx - 9, cy - 3, cx + 9, cy + 3);
-    rect(cx - 7, cy - 1, cx - 7 + v * 14 / 127, cy + 1, 1);
-}
-
-static void widget(int k, int cx, int cy, int v, int next)
-{
-    static const signed char star_x[6] = { 6, 5, 3, 0, -3, -5 }, star_y[6] = { 0, 3, 5, 6, 5, 3 };
-    static const signed char nz_x[10] = { -2, 1, -1, 2, 0, -2, 2, -3, 1, 3 }, nz_y[10] = { 3, 1, -1, 4, 5, -3, -5, 0, -3, 2 };
-    int i;
-    switch (cur()->c[k].icon) {
-    case MW_IC_NOISE:                               // a tall box, more grains the higher
-        box(cx - 5, cy - 9, cx + 5, cy + 8);
-        for (i = 0; i < 2 + v * 8 / 127; i++) px(cx + nz_x[i], cy + nz_y[i], 1);
-        break;
-    case MW_IC_SLIDE: slider(cx, cy, v); break;
-    case MW_IC_BITS: {                              // stairs: fewer, taller steps the fewer bits
-        int n = 2 + v * 5 / 127, x = cx - 9, y = cy + 6, sw = 18 / n, sh = 12 / n;
-        for (i = 0; i < n; i++) {
-            line_to(x, y, x + sw, y);
-            line_to(x + sw, y, x + sw, y - sh);
-            x += sw; y -= sh;
-        }
-        break;
-    }
-    case MW_IC_DRIVE: {                             // a dotted dial
-        unsigned j;
-        for (j = 0; j < sizeof ring_dx; j += 3) px(cx + ring_dx[j], cy + ring_dy[j], 1);
-        line_to(cx, cy, cx + ptr_dx[v & 127], cy + ptr_dy[v & 127]);
-        break;
-    }
-    case MW_IC_STAR: {
-        int r = 5 + v * 2 / 127;
-        for (i = 0; i < 6; i++)
-            line_to(cx - star_x[i] * r / 6, cy - star_y[i] * r / 6, cx + star_x[i] * r / 6, cy + star_y[i] * r / 6);
-        break;
-    }
-    case MW_IC_DROP:                                // a face, sadder past the middle
-        circle(cx, cy, 7);
-        px(cx - 3, cy - 2, 1); px(cx + 3, cy - 2, 1);
-        for (i = -3; i <= 3; i++) px(cx + i, v < 64 ? cy + 1 + (9 - i * i) / 3 : cy + 4 - (9 - i * i) / 3, 1);
-        break;
-    case MW_IC_BAND:                                // spans its column and the next
-        filter_curve(cx - 11, cy - 9, cx + 37, cy + 8, MW_IC_BAND, v, next);
-        break;
-    case MW_IC_TYPE:
-        filter_curve(cx - 10, cy - 9, cx + 10, cy + 8, v < 43 ? MW_IC_LPF : v < 86 ? MW_IC_BAND : MW_IC_HPF, 64, 0);
-        break;
-    case MW_IC_TILT:                                // signed: low-pass, flat, high-pass
-        if (v == 64) { box(cx - 10, cy - 9, cx + 10, cy + 8); rect(cx - 8, cy - 5, cx + 8, cy - 5, 1); }
-        else filter_curve(cx - 10, cy - 9, cx + 10, cy + 8, v < 64 ? MW_IC_LPF : MW_IC_HPF, v < 64 ? v * 2 : (v - 64) * 2, 0);
-        break;
-    case MW_IC_ENV: {                               // an ADSR, the attack as set
-        int xa = cx - 10 + v * 6 / 127, xd = xa + 4, xs = cx + 5;
-        line_to(cx - 11, cy + 7, xa, cy - 7); line_to(xa, cy - 7, xd, cy - 1);
-        line_to(xd, cy - 1, xs, cy - 1); line_to(xs, cy - 1, cx + 11, cy + 7);
-        rect(xa - 1, cy - 8, xa + 1, cy - 6, 1); rect(xd - 1, cy - 2, xd + 1, cy, 1); rect(xs - 1, cy - 2, xs + 1, cy, 1);
-        break;
-    }
-    case MW_IC_RECT: {                              // a sine, its lower half folded up as set
-        int last = 0;
-        unsigned step = 0xffffffffu / 21;
-        for (i = 0; i < 21; i++) {
-            int s = lfo(i * step + 0xc0000000u), yy;
-            if (s < 0) s += (-2 * s) * v / 127;
-            yy = cy + 2 - ((5 * s) >> 15);
-            if (i && (yy - last > 1 || last - yy > 1)) line_to(cx - 11 + i, last, cx - 10 + i, yy);
-            else px(cx - 10 + i, yy, 1);
-            last = yy;
-        }
-        for (i = cy - 7; i <= cy + 7; i += 2) px(cx + 3, i, 1);
-        break;
-    }
-    case MW_IC_T128: {                              // 128th notes: a note's name where one fits, over a slider
-        static const unsigned char n128[14] = { 1, 2, 3, 4, 6, 8, 12, 16, 24, 32, 48, 64, 96, 128 };
-        static const char name128[14][6] = { "1/128", "1/64", "1/64.", "1/32", "1/32.", "1/16", "1/16.", "1/8", "1/8.", "1/4", "1/4.", "1/2", "1/2.", "1" };
-        int j, shown = 0;
-        for (j = 0; j < 14; j++)
-            if (n128[j] == v + 1) { label(cx, cy - 1, name128[j]); shown = 1; }
-        if (!shown) label_value(cx, cy - 1, v + 1);
-        rect(cx - 9, cy + 3, cx + 9, cy + 3, 1);
-        i = cx - 9 + v * 18 / 127;
-        rect(i - 1, cy + 1, i + 1, cy + 5, 1);
-        break;
-    }
-    case MW_IC_SWITCH:                              // OFF / ON
-        box(cx - 10, cy - 7, cx + 10, cy + 5);
-        if (v) box(cx - 8, cy - 5, cx + 8, cy + 3);
-        TEXT_DRAW(g_bmp, font(), cx, 63 - (cy + 2), 1, 0, "OFF", v ? "ON" : "OFF");
-        break;
-    case MW_IC_VBAR:                                // a band's gain: a tall slider
-        box(cx - 4, cy - 9, cx + 4, cy + 8);
-        i = v * 15 / 127;
-        if (i) rect(cx - 2, cy + 6 - i, cx + 2, cy + 6, 1);
-        break;
-    case MW_IC_FOLD: {                              // a sine folded back on itself, more the higher
-        int last = 0, a = 4 + v / 12;
-        unsigned st = 0xffffffffu / 21;
-        for (i = 0; i < 21; i++) {
-            int y = (a * lfo(i * st + 0xc0000000u)) >> 15, yy;   // -a..a over a height of 6
-            while (y > 6 || y < -6) y = y > 0 ? 12 - y : -12 - y;
-            yy = cy - y;
-            if (i && (yy - last > 1 || last - yy > 1)) line_to(cx - 11 + i, last, cx - 10 + i, yy);
-            else px(cx - 10 + i, yy, 1);
-            last = yy;
-        }
-        break;
-    }
-    case MW_IC_TYPE8:
-        box(cx - 11, cy - 8, cx + 11, cy + 8);
-        label(cx, cy + 3, type8_name[v >> 4]);
-        break;
-    case MW_IC_SHIFT: {                             // three lines moved along by the shift
-        int o = (v - 64) / 16;
-        rect(cx - 10, cy + 6, cx + 10, cy + 6, 1);
-        for (i = -8; i <= 2; i += 5) line_to(cx + i + o, cy + 6, cx + i + o, cy - 2);
-        line_to(cx + 5, cy - 6, cx + 10, cy - 6);
-        if (v >= 64) { line_to(cx + 8, cy - 8, cx + 10, cy - 6); line_to(cx + 8, cy - 4, cx + 10, cy - 6); }
-        else { line_to(cx + 7, cy - 8, cx + 5, cy - 6); line_to(cx + 7, cy - 4, cx + 5, cy - 6); }
-        break;
-    }
-    case MW_IC_BLEND:                               // one sideband to the other
-        sine_wave(cx - 10, cy, 21, 5, 1);
-        tri_wave(cx - 10, cy, 21, 1 + v / 26, 1, 1);
-        break;
-    case MW_IC_SYNC:                                // the division over a slider
-        label(cx, cy - 1, div_name[v < DIVS ? v : DIVS - 1]);
-        rect(cx - 9, cy + 3, cx + 9, cy + 3, 1);
-        i = cx - 9 + v * 18 / (DIVS - 1);
-        rect(i - 1, cy + 1, i + 1, cy + 5, 1);
-        break;
-    case MW_IC_MOD:
-        sine_wave(cx - 10, cy - 3, 21, 1 + v / 43, 3);
-        tri_wave(cx - 10, cy + 4, 21, 1 + v / 43, 3, 0);
-        break;
-    case MW_IC_SKEW: {                              // one line forking in two, the longer side as set
-        int s = (v - 64) / 10;
-        line_to(cx - 9, cy, cx - 4, cy);
-        line_to(cx - 4, cy, cx + 4, cy - 5); line_to(cx + 4, cy - 5, cx + 9 - (s > 0 ? 0 : -s), cy - 5);
-        line_to(cx - 4, cy, cx + 4, cy + 5); line_to(cx + 4, cy + 5, cx + 9 - (s < 0 ? 0 : s), cy + 5);
-        break;
-    }
-    case MW_IC_DIAL: dial(cx, cy, v); break;
-    case MW_IC_BIP:                                 // a dial with - and + under it
-        dial(cx, cy, v);
-        rect(cx - 9, cy + 7, cx - 8, cy + 7, 1);
-        rect(cx + 7, cy + 7, cx + 9, cy + 7, 1); rect(cx + 8, cy + 6, cx + 8, cy + 8, 1);
-        break;
-    case MW_IC_DEPTH:
-        tri_wave(cx - 10, cy - 1, 21, 1 + v / 32, 1, 0);
-        tri_wave(cx - 10, cy + 3, 21, 1, 1, 1);
-        break;
-    case MW_IC_WIDTH: i = 1 + v * 5 / 127; circle5(cx - i, cy); circle5(cx + i, cy); break;
-    case MW_IC_FDBK: {
-        unsigned j;
-        for (j = 0; j < sizeof fb_dx; j++) px(cx + fb_dx[j], cy + fb_dy[j], 1);
-        line_to(cx + 5, cy - 5, cx + 8, cy - 2); line_to(cx + 5, cy - 5, cx + 2, cy - 5);
-        break;
-    }
-    case MW_IC_HPF: case MW_IC_LPF:
-        filter_curve(cx - 10, cy - 9, cx + 10, cy + 8, cur()->c[k].icon, v, 0);
-        break;
-    case MW_IC_STAGES: {
-        int n = 1 + v * 3 / 127;                 // one box per stage pair: 2, 4, 6 or 8 stages
-        for (i = 0; i < n; i++) box(cx - 11 + i * 4, cy - 6, cx - 9 + i * 4, cy + 6);
-        break;
-    }
-    case MW_IC_TUNE: {
-        int x;
-        for (x = cx - 9; x <= cx + 9; x++) {
-            int y;
-            for (y = cy - 8 + (x - cx + 9) / 2; y <= cy + 8; y++)
-                if (!((x + y) % 3)) px(x, y, 1);
-        }
-        x = cx - 9 + v * 18 / 127;
-        line_to(x, cy - 9, x, cy + 2); rect(x - 1, cy + 1, x + 1, cy + 3, 1);
-        break;
-    }
-    case MW_IC_COMB:                                // spans its column and the next
-        box(cx - 11, cy - 9, cx + 37, cy + 8);
-        tri_wave(cx - 9, cy, 45, 2 + (next > 64 ? next - 64 : 64 - next) / 16, 2 + v / 32, 0);
-        break;
-    case MW_IC_EMPTY:
-        for (i = -9; i <= 9; i += 2) { px(cx + i, cy - 8, 1); px(cx + i, cy + 8, 1); }
-        for (i = -8; i <= 8; i += 2) { px(cx - 9, cy + i, 1); px(cx + 9, cy + i, 1); }
-        break;
-    }
-}
 
 // A value shown by name, as the effect gives it (OFF, RAND, a ratio), or 0 for the number.
 static const char *special(int k)
 {
     const struct mw_fx *fx = cur();
     return fx->text ? fx->text(k, disp[k]) : 0;
+}
+
+// A stepped control: its picture is its value in words (a division, a count, ON or OFF), as on stock's COMPRESSOR.
+static int stepped(int icon)
+{
+    return icon == MW_IC_SYNC || icon == MW_IC_SWITCH || icon == MW_IC_TYPE8 || icon == MW_IC_STAGES
+        || icon == MW_IC_BITS || icon == MW_IC_T128 || icon == MW_IC_TYPE;
+}
+
+// Control k's value as text: the effect's own word, a stepped control's, else the number, signed from the middle
+// for a bipolar control.
+static const char *value_text(int k, char *buf)
+{
+    static const unsigned char n128[14] = { 1, 2, 3, 4, 6, 8, 12, 16, 24, 32, 48, 64, 96, 128 };
+    static const char name128[14][6] = { "1/128", "1/64", "1/64.", "1/32", "1/32.", "1/16", "1/16.", "1/8", "1/8.", "1/4", "1/4.", "1/2", "1/2.", "1" };
+    const struct mw_fx *fx = cur();
+    const char *word = special(k);
+    int v = disp[k], j;
+    if (word) return word;
+    switch (fx->c[k].icon) {
+    case MW_IC_SYNC: return div_name[v < DIVS ? v : DIVS - 1];
+    case MW_IC_SWITCH: return v ? "ON" : "OFF";
+    case MW_IC_TYPE8: return type8_name[v >> 4];
+    case MW_IC_TYPE: return v < 43 ? "LP" : v < 86 ? "BP" : "HP";
+    case MW_IC_STAGES: return number(buf, 2 + 2 * (v * 3 / 127), 0, 0);   // 2, 4, 6 or 8 stages
+    case MW_IC_BITS: return number(buf, 16 - v * 15 / 127, 0, 0);        // the bits left
+    case MW_IC_T128:
+        for (j = 0; j < 14; j++)
+            if (n128[j] == v + 1) return name128[j];
+        return number(buf, v + 1, 0, 0);
+    }
+    return bipolar(fx, k) ? number(buf, v - 64, 0, 1) : number(buf, v, 0, 0);
+}
+
+// The filter box that starts at control k: 1 an HPF with the LPF after it, the pair stock's DELAY page draws as one
+// box; 2 a filter alone with an unused knob after it in its row, drawn as the same box with the other side open,
+// over both; 0 none (a filter with a control after it is a dial).
+static int box_at(const struct mw_fx *fx, int k)
+{
+    int icon = fx->c[k].icon, next = (k & 3) < 3 ? fx->c[k + 1].icon : -1;
+    if (icon == MW_IC_HPF && next == MW_IC_LPF) return 1;
+    if (k & 3 && fx->c[k - 1].icon == MW_IC_HPF && icon == MW_IC_LPF) return 0;   // the pair's LPF
+    return (icon == MW_IC_HPF || icon == MW_IC_LPF) && next == MW_IC_EMPTY ? 2 : 0;
 }
 
 static int sending(void)
@@ -1382,64 +1345,73 @@ static int sending(void)
     return n;
 }
 
-static const char *const track_names[SOUND_TRACKS] = { "BD", "SD", "RS", "CP", "BT", "LT", "MT", "HT", "CH", "OH", "CY", "CB" };
+// The FX page while FUNC is held: what FUNC + a knob sets, and what the bus is doing. A the effect's number
+// (FUNC + A chooses it), B how many tracks send, D the audio block's share of the CPU, E the return's level
+// (FUNC + E).
+static void __attribute__((noinline)) draw_func(void)
+{
+    char buf[8];
+    int n = (cpu_shown + 5) / 10, i = 0;
+    cell_word(0, number(buf, (int)fx_id, 2, 0));
+    cell_label(0, "FX");
+    cell_word(1, number(buf, sending(), 0, 0));
+    cell_label(1, "SND");
+    cell_none(2);
+    number(buf, n > 99 ? 99 : n, 0, 0);
+    while (buf[i]) i++;
+    buf[i] = '%';
+    buf[i + 1] = 0;
+    cell_word(3, buf);
+    cell_label(3, "CPU");
+    cell_fader(4, lev);
+    cell_label(4, shown_knob == SHOWN_LEV ? number(buf, lev, 0, 0) : "VOL");
+    cell_none(5);
+    cell_none(6);
+    cell_none(7);
+}
 
-// The FX page: the effect's number and name over the top, SND (the tracks
-// that send) and LEV on the left, the eight controls in two rows.
+// The FX page, between stock's header and footer bars: the eight controls on stock's grid, each a stock picture
+// by its kind with a three-letter label, or its value while its knob turns or the held step locks it.
+// MW_IC_COMB, MW_IC_BAND and MW_IC_SKIP, which drew one picture over two columns, are a dial each.
 static void __attribute__((noinline)) draw_fx(void)
 {
-    static const unsigned char col[4] = { 33, 59, 85, 111 };
-    int k, n;
-    rect(0, 0, 127, 63, 0);
-    box(0, 0, 17, 10);
-    big_number((int)fx_id, 2, 3, 2);
-    rect(20, 0, 127, 10, 1);
-    big_text(random_ticks ? "RANDOM" : cur()->name, 23, 2, 0);
-    box(0, 13, 17, 36);
-    if (IS_KEY_HELD(KEY_FUNC)) {                 // the CPU meter, in percent
-        n = (cpu_shown + 5) / 10;
-        if (n > 99) n = 99;
-        label(9, 21, "CPU");
-    } else {
-        n = sending();
-        label(9, 21, "SND");
+    const struct mw_fx *fx = cur();
+    char buf[8];
+    int k;
+    FILLRECT(g_bmp, 0, PAGE_BOTTOM, 127, PAGE_TOP, 0);
+    if (IS_KEY_HELD(KEY_FUNC)) {
+        draw_func();
+        return;
     }
-    big_number(n, 0, n >= 10 ? 3 : 6, 26);
-    box(4, 39, 13, 56);
-    n = lev * 13 / 127;
-    if (n) rect(7, 54 - n, 10, 54, 1);
-    for (k = 41; k <= 55; k += 3) { rect(1, k, 2, k, 1); rect(15, k, 16, k, 1); }
-    if (shown_knob == SHOWN_LEV) label_value(9, 63, lev); else label(9, 63, "LEV");
     for (k = 0; k < 8; k++) {
-        const struct mw_fx_control *c = &cur()->c[k];
-        int cx = col[k & 3], cy = k < 4 ? 21 : 47, ly = k < 4 ? 35 : 63;
-        if (c->icon != MW_IC_SKIP)
-            widget(k, cx, cy, disp[k], k < 7 ? disp[k + 1] : 0);
-        if (c->icon == MW_IC_EMPTY)
+        const struct mw_fx_control *c = &fx->c[k];
+        int icon = c->icon, v = disp[k], box = box_at(fx, k), locked = disp_locked >> k & 1;
+        if (icon == MW_IC_EMPTY) {
+            if (!(k & 3) || box_at(fx, k - 1) != 2) cell_none(k);
             continue;
-        if (shown_knob == k && special(k)) label(cx, ly, special(k));
-        else if (shown_knob == k && c->icon == MW_IC_BITS) label_value(cx, ly, 16 - disp[k] * 15 / 127);   // the bits left
-        else if (shown_knob == k && c->icon != MW_IC_SYNC) label_value(cx, ly, bipolar(cur(), k) ? disp[k] - 64 : disp[k]);
-        else label(cx, ly, c->label);
-        if (disp_locked >> k & 1)                // locked on the step held: its label inverted, as stock's
-            rect(cx - 12, ly - 7, cx + 12, ly, -1);
+        }
+        if (box == 1) FILTER_BOX(0, g_bmp, CELL_X(k) - 10, 0, k >> 2, v << 8, disp[k + 1] << 8);
+        else if (box) FILTER_BOX(0, g_bmp, CELL_X(k) - 10, 0, k >> 2, icon == MW_IC_HPF ? v << 8 : 0, icon == MW_IC_HPF ? 127 << 8 : v << 8);
+        else if (icon == MW_IC_LPF && k & 3 && box_at(fx, k - 1) == 1) ;        // in the pair's box
+        else if (stepped(icon)) cell_word(k, value_text(k, buf));
+        else cell_dial(k, v, bipolar(fx, k) || icon == MW_IC_BIP ? DIAL_BIPOLAR : DIAL_PLAIN);
+        cell_label(k, shown_knob == k || locked ? value_text(k, buf) : abbr(c->label, buf));
+        if (locked) cell_locked(k);
     }
 }
 
-// The SEND page: one stock-style dial at A for the selected track's send,
-// between stock's own top and bottom bars.
+// LEVELS: knob F, the selected track's send, drawn over what stock drew for its id: stock's dial, as OVR's, so
+// it stands apart from the faders of SRC and SMP above it, and SND or the value while the knob turns. Stock
+// draws the page's other knobs.
 static void __attribute__((noinline)) draw_send(void)
 {
+    char buf[8];
     int sel = selected_track();
-    rect(0, 10, 127, 53, 0);
     if (sel < 0 || sel >= SOUND_TRACKS)
         return;
-    dial(16, 18, send[sel]);
-    if (shown_knob == 0) label_value(16, 30, send[sel]); else label(16, 30, "SND");
-    if (title_ticks) {
-        rect(0, 0, 70, 8, 0);
-        TEXT_DRAW(g_bmp, font(), 2, 56, 0, 0, "SEND FX BD", "SEND FX %s", track_names[sel]);
-    }
+    FILLRECT(g_bmp, CELL_X(KNOB_SND) - 16, LABEL_Y(KNOB_SND) - 1, CELL_X(KNOB_SND) + 15, PICTURE_Y(KNOB_SND) + 7, 0);
+    cell_dial(KNOB_SND, send[sel], DIAL_PLAIN);
+    cell_label(KNOB_SND, shown_knob == KNOB_SND ? number(buf, send[sel], 0, 0) : "SND");
 }
 
 // ev_draw, after stock composed the frame: a page of this mod's whose id
@@ -1450,8 +1422,8 @@ static void __attribute__((noinline)) draw_send(void)
 // PTN, the tempo) are windows the view controller draws over the page's
 // view, in drawAll (ring head ctrl + 20, under the lock at ctrl + 4): each
 // is added after stock's footer bar while it is up. ev_draw comes after
-// drawAll, so a page of this mod's covered them: they are drawn again over
-// it, but the title window, whose place the page takes.
+// drawAll, so what this mod draws covered them: they are drawn again over
+// it, but the title window, which stock drew itself and nothing here covers.
 struct win_node { struct win_node *next, *prev; void *win; };
 typedef void (*win_draw_t)(void *win, void *bmp);
 typedef void (*lock_guard_t)(void *guard, void *mutex);
@@ -1471,6 +1443,7 @@ static void __attribute__((noinline)) draw_popups(char *ctrl, void *bmp)
     LOCK_GUARD(&guard, ctrl + VC_MUTEX);
     for (n = head->next; n != head; n = n->next) {
         win_draw_t draw = *(win_draw_t *)(*(char **)n->win + WIN_DRAW);
+        if ((word_t)draw == RETRIG_DRAW_AT) retrig_up = 1;
         if ((word_t)draw == FOOTER_DRAW_AT) after = 1;
         else if (after && (word_t)draw != TITLE_DRAW_AT) draw(n->win, bmp);
     }
@@ -1480,24 +1453,27 @@ static void __attribute__((noinline)) draw_popups(char *ctrl, void *bmp)
 void mw_send_draw(void *bmp, void *ctrl)
 {
     int d = drawn, was = page;
+    char *view;
     drawn = 0;
+    retrig_up = 0;
     if (d & 1 << PAGE_SHOWN_FX) page = PAGE_SHOWN_FX;
     else if (d & 1 << PAGE_SHOWN_SEND) page = PAGE_SHOWN_SEND;
     if (page && !page_up(page))
         page = 0;
     // A full-screen menu over the page's view (the KIT menu, OS UPGRADE): stock's
     // alone, as its own pages are (the page was drawn under it, mixed with it).
-    if (page && page_view[page] && page_view[page][WIN_COVERED])
+    view = page == PAGE_SHOWN_FX ? fx_view : mw_levels_view;
+    if (page && view && view[WIN_COVERED])
         page = 0;
     if (!page)
         return;
     if (page != was) {                           // just opened
         acc_enc = -1;
         shown_knob = -1;
-        title_ticks = SHOW_TICKS;
+        show_ticks = 0;
     }
     last_shown = shown_state();
-    bitmap_open(bmp);
+    g_bmp = bmp;
     if (page == PAGE_SHOWN_FX) draw_fx(); else draw_send();
     draw_popups((char *)ctrl, bmp);
 }
