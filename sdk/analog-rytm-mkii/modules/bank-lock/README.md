@@ -1,6 +1,6 @@
 # Bank Lock
 
-Tap a BANK key twice and pattern select stays on, as if you were holding the key, until you press NO. Version 0.1.0-experimental, for the Analog Rytm MKII on OS 1.74. Emulator only so far.
+Tap a BANK key twice and pattern select stays on, as if you were holding the key, until you press NO. Version 0.2.0-experimental, for the Analog Rytm MKII on OS 1.74. Emulator only so far.
 
 ## Tutorial
 
@@ -32,18 +32,10 @@ In pattern select stock lists the TRIG keys that are down, and drops a key only 
 
 ## DIRECT START
 
-In DIRECT START stock restarts on the next 16th, counted from one pulse (1/24 of a quarter note, about 20 ms at 120 BPM) before a 16th sounds. A pick that close before a 16th, or any time after it, waits for the following one, so a tap on the beat that comes a little late restarts a whole 16th late.
-
-With this mod, a pick from one pulse before a 16th to two pulses after it counts for that 16th:
-
-- Before the 16th sounds: the new pattern's first step sounds on it, in place of the old pattern's.
-- After it: the new pattern's first step sounds at once (within a pulse) and the pattern runs as if it had started on that 16th, so its second step falls on the next 16th. Nothing drifts.
-- Later in the step, the pick is stock's: the restart is on the next 16th.
-
-MIDI clock out is not disturbed: the same number of clock bytes at the same times as stock. On an external clock, and for any other pattern mode, nothing changes. `LATE` in `src/main.c` sets the share of a step that counts for the 16th just passed (2 = the first half of the counter's step). This applies to every pick in pattern select while playing, locked or not.
+Until 0.1.0 this mod also changed when DIRECT START restarts. That is now its own mod, Improved DIRECT START (`direct-start`). Each works without the other, and they share no patched words.
 
 ## How it works
 
 Stock stays in pattern select while it takes a BANK key as held. The mod lets the second tap's press through and keeps every BANK release from stock while locked. It replaces two words of stock's data, both in PatternSelectionView's vtable: the key handler (`0x401cccbc`), to catch NO only when no window above took it, and the LED routine (`0x401cccc8`), so stock does not relight the flashing key in its dark half.
 
-For DIRECT START the key handler looks at the request stock has just made (`0x405c8d98`) and, inside the window, sets stock's own countdown (`0x405c8d94`) to one pulse. Stock then restarts by itself. For the few milliseconds after it, a routine at the end of the audio block (`ev_render_out`) gives the sequencer its next quarter pulses early, moving the sequencer's time on with them, until the pattern has made up the pulses it started late, and holds MIDI clock off for exactly those pulses. Outside those milliseconds the routine is one test. Nothing is saved with projects.
+Nothing runs in the audio interrupt and nothing is saved with projects.

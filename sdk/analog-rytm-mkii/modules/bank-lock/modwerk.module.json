@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "id": "bank-lock",
   "name": "Bank Lock",
-  "version": "0.1.0-experimental",
+  "version": "0.2.0-experimental",
   "machine": "analog-rytm-mkii",
   "category": "playback",
   "exclusive": false,
@@ -23,8 +23,7 @@
     "highlights": [
       "Pattern select without holding BANK",
       "Change bank with one press, no countdown",
-      "FUNC + BANK stays stock's",
-      "DIRECT START: a tap just after a 16th restarts at once, on the grid"
+      "FUNC + BANK stays stock's"
     ],
     "usage": [
       "Tap a BANK key twice, quickly: the TRIG keys stay lit for that bank and its key flashes.",
@@ -62,8 +61,7 @@
     "build": "build.json",
     "events": [
       "ev_key",
-      "ev_tick",
-      "ev_render_out"
+      "ev_tick"
     ],
     "claims": [
       "ui:BANK double tap"
@@ -80,7 +78,7 @@
   },
   "evidence": {
     "tier": "none",
-    "moduleVersion": "0.1.0-experimental",
+    "moduleVersion": "0.2.0-experimental",
     "sourceSha256": null,
     "reports": [],
     "hardware": null,
@@ -99,8 +97,8 @@
     {
       "path": "media/thumbnail.svg",
       "kind": "thumbnail",
-      "caption": "Roll Repeat thumbnail",
-      "alt": "Placeholder thumbnail for Roll Repeat",
+      "caption": "Bank Lock thumbnail",
+      "alt": "Placeholder thumbnail for Bank Lock",
       "credit": "bgeorge77",
       "license": "GPL-3.0-or-later",
       "source": "Original placeholder from the Modwerk SDK template; replace with your own artwork."

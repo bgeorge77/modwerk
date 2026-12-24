@@ -16,11 +16,6 @@
       "event": "ev_tick",
       "fn": "bank_lock_tick",
       "order": 50
-    },
-    {
-      "event": "ev_render_out",
-      "fn": "bank_lock_block",
-      "order": 50
     }
   ],
   "contribute": [],
