@@ -1,0 +1,101 @@
+{
+  "schemaVersion": 3,
+  "id": "shift-all-tracks",
+  "name": "Shift All Tracks",
+  "version": "0.1.0-experimental",
+  "machine": "analog-rytm-mkii",
+  "category": "playback",
+  "exclusive": false,
+  "author": {
+    "github": "bgeorge77",
+    "credits": [
+      "bgeorge77"
+    ]
+  },
+  "maintainers": [
+    "bgeorge77"
+  ],
+  "presentation": {
+    "label": "SHIFT ALL",
+    "family": "Sequencer",
+    "summary": "Shift the trigs of every track by a step at once with FUNC + UP and DOWN.",
+    "overview": "In GRID RECORDING stock's FUNC + LEFT and RIGHT shift the active track. FUNC + UP and DOWN do the same to all twelve tracks and the FX track, for a live recording that is a step off.",
+    "highlights": [
+      "The whole pattern moves together",
+      "Locks, conditions and micro timing come along",
+      "Euclidean pulses too"
+    ],
+    "usage": [
+      "Press RECORD for GRID RECORDING.",
+      "FUNC + UP moves every track one step later, FUNC + DOWN one step earlier.",
+      "The opposite key takes it back."
+    ]
+  },
+  "access": {
+    "location": "GRID RECORDING.",
+    "steps": [
+      "Press RECORD for GRID RECORDING.",
+      "FUNC + UP moves every track one step later, FUNC + DOWN one step earlier.",
+      "The opposite key takes it back."
+    ],
+    "screenshots": []
+  },
+  "controls": [],
+  "compatibility": {
+    "releases": [
+      "1.74"
+    ],
+    "requires": [],
+    "conflicts": [],
+    "limitations": [
+      "A track at another speed moves by one of its own steps.",
+      "Not in CHROMATIC mode, where UP and DOWN stay stock's."
+    ]
+  },
+  "platform": {
+    "kind": "elemod",
+    "core": "0.7",
+    "build": "build.json",
+    "events": [],
+    "claims": [
+      "ui:FUNC + UP and FUNC + DOWN in GRID RECORDING"
+    ]
+  },
+  "resources": {
+    "memoryBytes": 0,
+    "fastBytes": 0,
+    "load": {
+      "display": "None",
+      "method": "static",
+      "conditions": "Runs in the UI task when the keys are pressed; nothing in the audio interrupt."
+    }
+  },
+  "evidence": {
+    "tier": "none",
+    "moduleVersion": "0.3.0-experimental",
+    "sourceSha256": null,
+    "reports": [],
+    "hardware": null,
+    "verifiedBy": null
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "Emulator only."
+  },
+  "license": {
+    "spdx": "GPL-3.0-or-later",
+    "file": "LICENSE",
+    "declaration": "Original work by the author."
+  },
+  "media": [
+    {
+      "path": "media/thumbnail.svg",
+      "kind": "thumbnail",
+      "caption": "Shift All Tracks thumbnail",
+      "alt": "Placeholder thumbnail for Shift All Tracks",
+      "credit": "bgeorge77",
+      "license": "GPL-3.0-or-later",
+      "source": "Original placeholder from the Modwerk SDK template; replace with your own artwork."
+    }
+  ]
+}
