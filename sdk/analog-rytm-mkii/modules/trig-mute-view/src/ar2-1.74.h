@@ -9,12 +9,30 @@
 #define TRACK_STEPS_AT 0x400c0524           // (track) -> its steps: stock's setters touch none past them
 #define TRACK_FLAGS 40                      // track method: its 64 step words, 0 when there are none
 #define STEP_MUTE 4                         // the trig mute's bit in a step word
+#define HAS_TRIG_AT 0x400bff7e              // (track, step)
+#define PATTERNS 128                        // PATTERN_AT's sum: project + PATTERN_FIRST + PATTERN_SIZE * index
+#define PATTERN_FIRST 16092
+#define PATTERN_SIZE 1468
+#define PLAYING_PATTERN_AT 0x405c8d04       // a byte
+#define MUTE_MASK_AT 0x41318997             // MUTE mode's mutes, a bit a voice (not aligned)
+#define SOLO_MASK_AT 0x4131899b
 #define SET_MUTE_AT 0x400c28b0              // (track, step, on)
 
 // TrigMuteMenuView, the window FUNC + BANK E opens.
 #define WINDOW_VTABLE 0x401d5c90
+#define WINDOW_KEY_AT 0x40066aca            // (view, event) -> taken: slot 2
+#define WINDOW_LEDS_AT 0x40066e5a           // (view, &what is still to be lit): slot 5
+#define LEDS_PADS 2
 #define WINDOW_DRAW_AT 0x4006bc4e           // (view, bitmap): slot 4
 #define WINDOW_CLEAR_AT 0x4006bb7e          // (view): slot 14, FUNC + PLAY: the active track's mutes
+
+// A pad hit, and where KeyboardView and ChromPadsView take it (their second tables' words).
+#define KEYBOARD_PADS_AT 0x400c7b7a         // (the view's pad part, hit) -> taken
+#define CHROMATIC_PADS_AT 0x400c64c6
+#define HIT_KIND 16
+#define HIT_RELEASE 0
+#define HIT_PRESS 1
+#define HIT_TRACK 20
 
 // Stock's short message over a window: a shared object of kind MESSAGE_KIND with a text.
 #define MAKE_MESSAGE_AT 0x40185958          // (&shared.count, 0, 0, &scratch, text)
@@ -24,8 +42,22 @@
 #define SHARED_DROP_AT 0x40170bd8           // (&shared.count)
 
 #define IS_KEY_HELD_AT 0x40081c28
+#define EV_KEY 12
+#define EV_FLAGS 16
+#define FLAG_DOWN 1
+#define FLAG_FUNC 2
+#define FLAG_REPEAT 8
+#define KEY_FX 0x10
+#define KEY_MUTE 0x11
 #define KEY_PLAY 0x51
 #define KEY_FUNC 0x80
+#define KEY_TRK 0x86
+#define KEY_PAD 0x90                        // BD, to 0x9b for CB
+
+#define LED_MANAGER_AT 0x401822f6
+#define LED_THEME_AT 0x400faac4             // () -> twice the brightness step
+#define PAD_LED_AT 0x400a0690               // (manager, track, red, green, blue, blink)
+#define PAD_GREEN_AT 0x417e3688             // MUTE mode's green, three words a brightness step
 
 // The screen.
 #define FILLRECT_AT 0x40070726              // (bmp, x0, y0, x1, y1, colour), rows counted from the bottom

@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "id": "trig-mute-view",
   "name": "Trig Mute View",
-  "version": "0.1.0-experimental",
+  "version": "0.2.0-experimental",
   "machine": "analog-rytm-mkii",
   "category": "playback",
   "exclusive": false,
@@ -18,27 +18,29 @@
   "presentation": {
     "label": "TRIG MUTE",
     "family": "Sequencer",
-    "summary": "The TRIG MUTES window shows which tracks have trig mutes, and FUNC + PLAY held there clears them all.",
-    "overview": "A small pad grid in the window lights every track that has a trig mute in the current pattern. Clearing can be undone while the window is open.",
+    "summary": "See which tracks have trig mutes, switch them off and on per track, and get a footer mark while mutes are active.",
+    "overview": "A small pad grid in the TRIG MUTES window lights every track that has trig mutes. MUTE turns the pads into switches for them, FUNC + PLAY held clears them all, and the footer shows when mutes hold trigs back.",
     "highlights": [
-      "See every track's mutes at once",
-      "Clear all tracks in one gesture",
-      "Undo"
+      "Trig mutes on or off per track",
+      "A mark on screen while mutes are active",
+      "Clear all tracks at once, with undo"
     ],
     "usage": [
       "Open the window with FUNC + BANK E: tracks with trig mutes are lit in the pad grid.",
-      "FUNC + PLAY clears the active track's mutes, as on stock.",
-      "Keep FUNC + PLAY down for about a second to clear every track's.",
-      "Press FUNC + PLAY again to put back what was cleared."
+      "Press MUTE there, then pads: each press switches that track's trig mutes off or on. MUTE again to exit.",
+      "FUNC + PLAY clears the active track's mutes, as on stock; kept down for about a second it clears every track's.",
+      "Press FUNC + PLAY again to put back what was cleared.",
+      "The footer says TRIG MUTE, TRK MUTE or MUTES while something is muted."
     ]
   },
   "access": {
     "location": "FUNC + BANK E.",
     "steps": [
       "Open the window with FUNC + BANK E: tracks with trig mutes are lit in the pad grid.",
-      "FUNC + PLAY clears the active track's mutes, as on stock.",
-      "Keep FUNC + PLAY down for about a second to clear every track's.",
-      "Press FUNC + PLAY again to put back what was cleared."
+      "Press MUTE there, then pads: each press switches that track's trig mutes off or on. MUTE again to exit.",
+      "FUNC + PLAY clears the active track's mutes, as on stock; kept down for about a second it clears every track's.",
+      "Press FUNC + PLAY again to put back what was cleared.",
+      "The footer says TRIG MUTE, TRK MUTE or MUTES while something is muted."
     ],
     "screenshots": []
   },
@@ -60,10 +62,13 @@
     "core": "0.7",
     "build": "build.json",
     "events": [
-      "ev_tick"
+      "ev_tick",
+      "ev_draw"
     ],
     "claims": [
-      "ui:FUNC + PLAY held in the TRIG MUTES window"
+      "ui:FUNC + PLAY held in the TRIG MUTES window",
+      "ui:MUTE in the TRIG MUTES window",
+      "ui:the footer's right end"
     ]
   },
   "resources": {
@@ -72,7 +77,7 @@
     "load": {
       "display": "None",
       "method": "static",
-      "conditions": "Runs on the UI tick, only while the window is open; nothing in the audio interrupt."
+      "conditions": "A look at the playing pattern five times a second on the UI tick; a few instructions a step in the sequencer."
     }
   },
   "evidence": {
