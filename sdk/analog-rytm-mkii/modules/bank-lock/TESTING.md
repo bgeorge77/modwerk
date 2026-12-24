@@ -70,3 +70,14 @@ Build PF03 (24 December 2026, rytm-emu only), in one set with Roll Repeat RR18, 
 Builds PF04 (old base 9e3a63be) and PF05 (base 0a1bc0c4 with GAIN STAGES), 24 December 2026, rytm-emu only: the stale TRIG key fix (README).
 
 Random key runs of 20 s with PLAY and STOP among the keys had left the transport dead on BL04 (seeds 1, 2, 8), PF02 and PF03 (seed 2 from a playing pattern, seed 34 under DIRECT START): PatternSelectionView still in select mode, no BANK held, a bit left in its held TRIG list (view + 128), so PLAY never reached the transport's key routine (0x40041734: 0 visits). On PF04 and PF05 the same seeds (1, 2, 8, 3 playing; 34, 31, 32, 33 in DIRECT START) all end playing and answering. The PF03 table above was rerun on PF05 with the same results.
+
+Build BL05 (24 December 2026, rytm-emu only): the bank lock alone again, with the two changes above, linked with SF01's Chorus, Flanger and Phaser and SF02's WIDTH in place of the packaged effects (old bus, layout as RR08's).
+
+| Check | Result |
+|---|---|
+| The 100 key checks of BL04 | Same results |
+| Lock on, DIRECT START, playing: FUNC + TRIG 5, FUNC + TRIG 8, then TRIG 3 alone | The pattern stays, then goes to pattern 3 (BL04 went to 5, then 8) |
+| DIRECT START picks at 4 points of a step, MIDI clock on | Same positions as BL04, no clock byte lost |
+| SEND FX page, each of the five effects chosen, playing | CHORUS, FLANGER, PHASER, WIDTH, WAVEFOLDER show; no fault |
+
+The stale TRIG key was not reproduced on this build's own: random key runs written for it froze rytm-emu's UI on stock too (CLEAR PATTERN with this card image), so that change rests on the PF04 and PF05 runs above.
