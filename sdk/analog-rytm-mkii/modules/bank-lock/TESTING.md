@@ -66,3 +66,7 @@ Build PF03 (24 December 2026, rytm-emu only), in one set with Roll Repeat RR18, 
 | Lock on, FUNC + TRIG 5 + TRIG 8, in SEQUENTIAL, DIRECT START, DIRECT JUMP, TEMP JUMP | Steps 5 to 8 loop, the pattern stays (before this change DIRECT START and DIRECT JUMP went to pattern 5) |
 | TRIG 3 alone after it | Picks pattern 3 |
 | DIRECT START picks at 6 points of a step, bare, with a roll held, with a FUNC loop held | Same position as BL04 every time; the roll or loop ends with the old pattern |
+
+Builds PF04 (old base 9e3a63be) and PF05 (base 0a1bc0c4 with GAIN STAGES), 24 December 2026, rytm-emu only: the stale TRIG key fix (README).
+
+Random key runs of 20 s with PLAY and STOP among the keys had left the transport dead on BL04 (seeds 1, 2, 8), PF02 and PF03 (seed 2 from a playing pattern, seed 34 under DIRECT START): PatternSelectionView still in select mode, no BANK held, a bit left in its held TRIG list (view + 128), so PLAY never reached the transport's key routine (0x40041734: 0 visits). On PF04 and PF05 the same seeds (1, 2, 8, 3 playing; 34, 31, 32, 33 in DIRECT START) all end playing and answering. The PF03 table above was rerun on PF05 with the same results.

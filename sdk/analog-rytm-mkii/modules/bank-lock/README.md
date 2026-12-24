@@ -26,6 +26,10 @@ Tap a BANK key twice and pattern select stays on, as if you were holding the key
 
 While the lock is on and the sequencer plays, FUNC + TRIG never picks a pattern. Stock already ignores it in SEQUENTIAL and TEMP JUMP, but picks in DIRECT START and DIRECT JUMP, which would change the pattern when FUNC and two TRIG keys are meant to loop steps (Roll Repeat). A TRIG key alone picks as always. While stopped, FUNC + TRIG is stock's.
 
+## A TRIG key stock thinks is still held
+
+In pattern select stock lists the TRIG keys that are down, and drops a key only when its release reaches the pattern select screen. A release that goes elsewhere leaves the key listed: pattern select then never ends, and RECORD, PLAY and STOP stay copy, clear and paste, so the sequencer cannot be started or stopped until that TRIG key is pressed and released again. Stock can get there by itself; a lock keeps pattern select on long enough to make it likely (BL04 has it). From PF04 on, every UI tick this mod drops a listed TRIG key that is not physically down, and ends pattern select if that was the last thing keeping it on.
+
 ## DIRECT START
 
 In DIRECT START stock restarts on the next 16th, counted from one pulse (1/24 of a quarter note, about 20 ms at 120 BPM) before a 16th sounds. A pick that close before a 16th, or any time after it, waits for the following one, so a tap on the beat that comes a little late restarts a whole 16th late.

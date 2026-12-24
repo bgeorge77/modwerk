@@ -362,6 +362,35 @@ void bank_lock_view_leds(void *at, void *what)
         *mode = 0;
 }
 
+// Stock drops a TRIG key from its held list only when that key's release
+// reaches PatternSelectionView while pattern select is on. A release that goes
+// elsewhere leaves the key listed for good: pattern select then never ends, and
+// RECORD, PLAY and STOP stay copy, clear and paste, so the sequencer cannot be
+// started or stopped. Stock can get there alone; a lock keeps pattern select on
+// long enough to make it likely. So a listed key that is not down is dropped,
+// and with it gone the mode ends as it would have on that key's release.
+static void stale(void)
+{
+    unsigned held, now, key, ref;
+
+    if (!seen())
+        return;
+    held = U32(view + VIEW_TRIGS);
+    if (!held)
+        return;
+    now = held;
+    for (key = 0; key < TRIG_KEYS; key++)
+        if ((now >> key & 1) && !IS_KEY_HELD(key))
+            now &= ~(1u << key);
+    if (now == held)
+        return;
+    U32(view + VIEW_TRIGS) = now;
+    ref = U32(view + VIEW_WINDOW_REF);
+    if (!now && !U32(view + VIEW_BANKS) && !(ref && U32(ref + 4))
+        && U8(U32(view + VIEW_EDITOR) + EDITOR_SELECT))
+        SET_SELECT(U32(view + VIEW_EDITOR), 0);
+}
+
 // Stock can leave pattern select by itself (a screen that does not allow it):
 // the lock ends with it, and no BANK key stays held behind it.
 void bank_lock_tick(void *ctrl)
@@ -377,6 +406,7 @@ void bank_lock_tick(void *ctrl)
             U8(view + VIEW_TAP) = 0;
         }
     }
+    stale();
     if (locked || flashing)
         flash();                    // the bank can change under a lock
 }
