@@ -41,6 +41,7 @@ extern char core_zero[];
 static unsigned char open;              // the page is wanted
 static unsigned char row;               // what the knobs set
 static signed char slip[SLOTS];         // counts held back while a knob is pushed
+static short under[SLOTS][ROWS][2];     // a pair on both: its two values, below 0 when run out (turn_both)
 static unsigned char mode[SLOTS];       // a pair's knob: both tracks, the first, the second
 static unsigned char swallow;           // PLAY MODE's release belongs to a press taken here
 static unsigned char pushed;            // knob presses taken here, a bit each: their releases too
@@ -224,17 +225,44 @@ static int is_pair(int slot)
     return slot_track[slot][1] >= 0;
 }
 
+// A pair on both moves as one fader with the gap between its two tracks kept. Up, it stops
+// when the louder is full. Down, the quieter runs out first and the louder goes on to
+// nothing; `under` remembers how far below nothing each would be, so that turning back up
+// brings the louder in first and the quieter in at its gap. That memory holds only while
+// both tracks still read what this left them at: any other change to either starts afresh.
+// It is not saved. PAN has no nothing to run to: there the pair stops when either is at an end.
+static void turn_both(int slot, int steps)
+{
+    int a = slot_track[slot][0], b = slot_track[slot][1];
+    int now_a = value(row, a), now_b = value(row, b);
+    int va = under[slot][row][0], vb = under[slot][row][1], hi, lo;
+    if ((va < 0 ? 0 : va) != now_a || (vb < 0 ? 0 : vb) != now_b) {
+        va = now_a;
+        vb = now_b;
+    }
+    hi = va > vb ? va : vb;
+    lo = va > vb ? vb : va;
+    if (steps > 127 - hi)
+        steps = 127 - hi;
+    if (steps < -(row == ROW_PAN ? lo : hi))
+        steps = -(row == ROW_PAN ? lo : hi);
+    va += steps;
+    vb += steps;
+    under[slot][row][0] = (short)va;
+    under[slot][row][1] = (short)vb;
+    set_value(row, a, now_a, va);
+    set_value(row, b, now_b, vb);
+}
+
 static void turn(int slot, int steps)
 {
     int a = slot_track[slot][0], b = slot_track[slot][1], m = is_pair(slot) ? mode[slot] : FIRST;
     int v;
-    if (m != SECOND) {
-        v = value(row, a);
-        set_value(row, a, v, v + steps);
-    }
-    if (m != FIRST) {
-        v = value(row, b);
-        set_value(row, b, v, v + steps);
+    if (m == BOTH)
+        turn_both(slot, steps);
+    else {
+        v = value(row, m == SECOND ? b : a);
+        set_value(row, m == SECOND ? b : a, v, v + steps);
     }
     fresh = 0;
 }

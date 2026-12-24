@@ -52,3 +52,19 @@ Cost, instructions executed in 5 s of emulated time (1,000 M available), debug b
 | Page open, LEV, version before the audit | 274.8 M | 409.7 M |
 
 The open page adds about 0.2 % of the processor while playing (0.6 % before). The emulator counts instructions, not time: module code runs uncached on the unit, so the real figure is higher. Not measured on a unit.
+
+## A pair on both keeps its gap (24 December 2026)
+
+Emulator, CH 100 and OH 107 on LEV:
+
+| Check | Result |
+|---|---|
+| Down 160 | 0 and 0 |
+| Then up 10 | CH 3, OH 10 |
+| Then up to the end | CH 120, OH 127 |
+| Then down 12 | CH 108, OH 115 |
+| At 0 and 0, page closed and opened again, up 10 | CH 3, OH 10 |
+| At 0 and 0, CH alone set to 2, back to both, up 10 | CH 12, OH 10: the old gap is dropped |
+| PAN, both at 64: up to the end, down to the end | 127 and 127, then 0 and 0 |
+
+Not on a unit.

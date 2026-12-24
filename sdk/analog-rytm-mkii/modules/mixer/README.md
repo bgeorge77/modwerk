@@ -32,7 +32,7 @@ Every row shows and writes the kit's own value. Nothing is copied or stored by t
 
 ## How it behaves
 
-- A pair shows two small faders side by side, one a track, whatever the knob is set to move. With a pair on both, a turn moves both tracks by the same amount, and each stops at its own end. On PAN the marker is the track the knob moves, the tick under the line the pair's other track.
+- A pair shows two small faders side by side, one a track, whatever the knob is set to move. With a pair on both, the knob is one fader for the two and keeps the gap between them. Up, it stops when the louder track reaches 127, so the quieter stays its gap below. Down, the quieter reaches 0 first and the louder carries on to 0; turned back up, the louder comes in first and the quieter at its gap. The gap of a track waiting at 0 is remembered only until either track is changed some other way (its own knob, a kit load), and is lost at power off: the two then move together from where they are. Nothing is added to the kit. On PAN the pair stops when either track reaches an end. On PAN the marker is the track the knob moves, the tick under the line the pair's other track.
 - LEV and AMP show a small meter at each fader's right, from the pad glow.
 - A track that gets a trig but makes no sound, such as one turned all the way down, blinks a dot at the foot of its meter. It follows the pad's own trig flash.
 - A pushed knob may slip fewer than `CLICK_SLACK` counts and still be one click; from there on it is a turn.
