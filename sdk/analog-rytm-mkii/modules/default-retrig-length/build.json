@@ -12,8 +12,7 @@
   "copied": [],
   "regions": [],
   "claims": [
-    "ui:retrig LEN and RATE a new trig starts with",
-    "ui:retrig LEN when a trig's retrig is switched on"
+    "ui:LEN a trig's retrig starts with"
   ],
   "requires": [],
   "derive": null,
@@ -23,20 +22,11 @@
       "cflags": [],
       "sites": [
         {
-          "addr": "0x400c0b76",
-          "len": 4,
-          "stockSha256": "537bdef352ebfb2c62a053079c58c450392fa84a65f0cad59734073a76ad5e28",
-          "op": "bytes",
-          "new": "4878000e",
-          "kind": "code"
-        },
-        {
-          "addr": "0x400c0b82",
-          "len": 4,
-          "stockSha256": "03c5c71d43fb8a594172328716e79232ff365c6f129908dc540f085c86086aa5",
-          "op": "bytes",
-          "new": "4878000c",
-          "kind": "code"
+          "addr": "0x4003d37e",
+          "len": 6,
+          "stockSha256": "a91e933356745e35727349180b0a51d2b99e821da7b009bf393042d1ff943a81",
+          "op": "jsr",
+          "target": "retrig_length_open"
         },
         {
           "addr": "0x400e2f26",

@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "id": "default-retrig-length",
   "name": "Default RETRIG Length",
-  "version": "0.2.0-experimental",
+  "version": "0.3.0-experimental",
   "machine": "analog-rytm-mkii",
   "category": "playback",
   "exclusive": false,
@@ -18,24 +18,24 @@
   "presentation": {
     "label": "RTRG LEN",
     "family": "Performance",
-    "summary": "Switch a trig's retrig on and it lasts as long as the trig: LEN starts as the trig's own LEN, one step at the least, at RATE 1/32.",
-    "overview": "On stock every trig's retrig starts at LEN 1/4, RATE 1/16. With this module it starts at the trig's own LEN (its lock, or the TRIG page's LEN), and never shorter than one step. RATE starts at 1/32, two hits a step.",
+    "summary": "A trig's retrig LEN starts as the track's LEN in place of 1/4. Everything else is stock.",
+    "overview": "On stock every trig's retrig starts at LEN 1/4 (four steps). With this module it starts at the track's LEN from the TRIG page, or at the trig's own LEN lock. RATE, VEL and every control are stock's.",
     "highlights": [
-      "Retrig lasts as long as the trig",
-      "A retrig you have set up is left alone"
+      "The roll starts as long as the trig",
+      "Nothing else about retrigs changes"
     ],
     "usage": [
-      "Set the trig's LEN on the TRIG page if you want a longer roll.",
-      "Hold the trig in GRID RECORDING, tap RTRG and press UP or turn knob A.",
-      "Turn knob E for more hits, knob H to fade them."
+      "Hold a trig in GRID RECORDING and tap RTRG, or press UP or DOWN.",
+      "LEN shows the track's LEN. Press UP or turn knob A to switch retrig on.",
+      "Turn knob E up for more hits."
     ]
   },
   "access": {
     "location": "The RETRIG window of a trig in GRID RECORDING.",
     "steps": [
-      "Set the trig's LEN on the TRIG page if you want a longer roll.",
-      "Hold the trig in GRID RECORDING, tap RTRG and press UP or turn knob A.",
-      "Turn knob E for more hits, knob H to fade them."
+      "Hold a trig in GRID RECORDING and tap RTRG, or press UP or DOWN.",
+      "LEN shows the track's LEN. Press UP or turn knob A to switch retrig on.",
+      "Turn knob E up for more hits."
     ],
     "screenshots": []
   },
@@ -47,8 +47,7 @@
     "requires": [],
     "conflicts": [],
     "limitations": [
-      "A trig LEN shorter than 1/16 still gives a one-step roll.",
-      "Changing the trig's LEN after its retrig is on does not change the roll.",
+      "Changing the track's LEN afterwards does not change a retrig that has its LEN already.",
       "The RETRIG menu of a track (RTRG + pad) keeps its own settings."
     ]
   },
@@ -58,8 +57,7 @@
     "build": "build.json",
     "events": [],
     "claims": [
-      "ui:retrig LEN and RATE a new trig starts with",
-      "ui:retrig LEN when a trig's retrig is switched on"
+      "ui:LEN a trig's retrig starts with"
     ]
   },
   "resources": {
@@ -68,12 +66,12 @@
     "load": {
       "display": "None",
       "method": "static",
-      "conditions": "Runs in the UI task when a retrig is switched on; nothing in the audio interrupt."
+      "conditions": "Runs in the UI task when a trig's RETRIG window opens or retrig is switched on; nothing in the audio interrupt."
     }
   },
   "evidence": {
     "tier": "none",
-    "moduleVersion": "0.2.0-experimental",
+    "moduleVersion": "0.3.0-experimental",
     "sourceSha256": null,
     "reports": [],
     "hardware": null,
