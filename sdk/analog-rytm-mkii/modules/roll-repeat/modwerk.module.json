@@ -1,8 +1,8 @@
 {
   "schemaVersion": 3,
   "id": "roll-repeat",
-  "name": "Roll Repeat",
-  "version": "0.1.0-experimental",
+  "name": "Page, Roll, Catch Looping",
+  "version": "0.2.0-experimental",
   "machine": "analog-rytm-mkii",
   "category": "playback",
   "exclusive": false,
@@ -16,10 +16,10 @@
     "bgeorge77"
   ],
   "presentation": {
-    "label": "ROLL REPEAT",
+    "label": "PAGE, ROLL, CATCH LOOPING",
     "family": "Performance",
-    "summary": "Hold PAGE and TRIG 13 to 16 to repeat the last 1/16, 1/8, 1/4 or 1/2 of the whole pattern; let go and it carries on in time.",
-    "overview": "Turns page playback's hold into a roll strip. The repeated piece lines up with the beat, green pads and FX choose which tracks roll, and page playback, conditions and fills come back as if no roll had run.",
+    "summary": "Hold PAGE and TRIG 13 to 16 to roll the last 1/16 to 1/2 of the pattern, or hold FUNC and two TRIG keys to loop the steps between them; pads choose which tracks take part.",
+    "overview": "Three ways to loop a playing pattern, with one choice of tracks: stock's page loops, rolls under PAGE, and catch loops between two TRIG keys. Green pads and FX take part, a tap takes a track in or out, and the pattern comes back as if nothing had looped.",
     "highlights": [
       "Repeats a single step, shorter than stock's two-step minimum",
       "Four lengths under one hand, each inside the last",
@@ -30,15 +30,19 @@
       "Hold PAGE: TRIG 13 to 16 light dim purple.",
       "Hold TRIG 13 for 1/16, 14 for 1/8, 15 for 1/4 or 16 for 1/2.",
       "Press another of the four to change length without a gap.",
-      "Let go: the pattern is where it would have been."
+      "Let go: the pattern is where it would have been.",
+      "Hold FUNC while the pattern plays: all TRIG keys glow a low purple. Hold two of them to loop the steps between.",
+      "While PAGE is held or a catch loop is on, green pads take part. Tap a pad, or FX, to take its track in or out."
     ]
   },
   "access": {
-    "location": "PAGE held, then TRIG 13 to 16, while the sequencer plays.",
+    "location": "PAGE held, then TRIG 13 to 16; or FUNC held, then two TRIG keys, while the sequencer plays.",
     "steps": [
       "Hold PAGE: TRIG 13 to 16 light dim purple.",
       "Hold TRIG 13 for 1/16, 14 for 1/8, 15 for 1/4 or 16 for 1/2.",
-      "Press another of the four to change length without a gap."
+      "Press another of the four to change length without a gap.",
+      "Hold FUNC: the TRIG keys glow a low purple. Hold two of them to loop the steps between.",
+      "Tap a pad or FX to take its track in or out."
     ],
     "screenshots": []
   },
@@ -52,7 +56,9 @@
     "limitations": [
       "PAGE + TRIG 13 to 16 no longer end page playback; PAGE + TRIG 5 to 12 and PAGE + NO do.",
       "A roll starts and ends one to two steps after the key, because the sequencer prepares steps early.",
-      "Off in GRID and LIVE RECORDING. STOP and a pattern change end a roll."
+      "Off in GRID and LIVE RECORDING. STOP and a pattern change end a roll.",
+      "While a catch loop is on the pads and FX choose tracks and do not play, mute or pick a track; before it, FUNC + pad is stock's.",
+      "In the TRIG MUTES, ACCENT, SWING, SLIDE and SCALE windows FUNC + TRIG is stock's and there is no catch loop."
     ]
   },
   "platform": {
@@ -67,7 +73,9 @@
       "ev_draw"
     ],
     "claims": [
-      "ui:PAGE + TRIG 13-16"
+      "ui:PAGE + TRIG 13-16",
+      "ui:FUNC + two TRIG keys while playing",
+      "ui:pads and FX during a FUNC + two TRIG keys loop"
     ]
   },
   "resources": {
@@ -81,7 +89,7 @@
   },
   "evidence": {
     "tier": "none",
-    "moduleVersion": "0.1.0-experimental",
+    "moduleVersion": "0.2.0-experimental",
     "sourceSha256": null,
     "reports": [],
     "hardware": null,

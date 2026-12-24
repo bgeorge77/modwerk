@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Roll Repeat for the Analog Rytm MKII: hold PAGE, then hold TRIG 13 to 16 to
-// repeat the last 1, 2, 4 or 8 sixteenths of the whole pattern. Hold FUNC and
-// two or more TRIG keys to loop the steps from the first to the last of them.
+// Page, Roll, Catch Looping (Roll Repeat) for the Analog Rytm MKII: hold PAGE,
+// then hold TRIG 13 to 16 to repeat the last 1, 2, 4 or 8 sixteenths of the whole
+// pattern. Hold FUNC and two or more TRIG keys to loop the steps from the first to
+// the last of them. The pads and FX choose which tracks take part, in one choice
+// that stock's page loops, the rolls and the catch loops share.
 //
 // Stock's page playback keeps a list of steps per track and plays
 // list[step % count] while the real step counter runs on. A roll is a short
@@ -27,6 +29,10 @@
 #define TRACKS 13
 #define KEY_FUNC 0x80
 #define KEY_PAGE 0x84
+#define KEY_PAD 0x90                // BD, to 0x9b for CB
+#define KEY_FX 0x10
+#define PADS 12
+#define FX 12                       // its place after the pads, as a track too
 #define KEY_FIRST 12                // TRIG 13
 #define ROLL_KEYS 4
 #define FLAG_DOWN 1
@@ -45,6 +51,9 @@
 #define PAGE_LOOPS 0x1f             // and red, 0x0f); green once the page is in the loop
 #define RUNNING 0x65                // the running light, a dim white
 #define RUNNING_RANGE 0x6f          // stock's own white, over the keys of a range
+#define HINT 0x56                   // all 16 with FUNC held: two of them make a loop
+#define TAKES_PART 0x18             // a pad in the loop: the green stock's PAGE screen has
+#define LEFT_OUT 0x00
 
 #define U8(at) (*(volatile unsigned char *)(at))
 #define S8(at) (*(volatile signed char *)(at))
@@ -58,6 +67,9 @@ typedef unsigned char (*recording_t)(void *app);
 typedef unsigned (*seq_t)(unsigned project);
 typedef int (*selected_t)(unsigned seq);
 typedef void (*led_t)(int led, int palette);
+typedef unsigned (*chosen_t)(unsigned project);
+typedef void (*rebuild_t)(void);
+typedef unsigned (*pad_event_t)(void *brain, void *event);
 #define PROJECT ((singleton_t)PROJECT_SINGLETON_AT)
 #define APP ((singleton_t)APP_SINGLETON_AT)
 #define IS_KEY_HELD ((is_key_held_t)IS_KEY_HELD_AT)
@@ -66,6 +78,8 @@ typedef void (*led_t)(int led, int palette);
 #define LED ((led_t)LED_AT)
 #define PROJECT_SEQ ((seq_t)PROJECT_SEQ_AT)
 #define SELECTED_TRACK ((selected_t)SELECTED_TRACK_AT)
+#define EDITED_CHOICES ((chosen_t)EDITED_CHOICES_AT)
+#define REBUILD_LISTS ((rebuild_t)REBUILD_LISTS_AT)
 
 struct track {
     unsigned char steps;            // the window's length, 0 while not rolling
@@ -97,7 +111,8 @@ static int lit;
 // play in the same stretch of time, whatever their length and speed.
 static unsigned short span;         // TRIG keys pressed with FUNC held
 static unsigned short kept;         // those stock was not told of
-static int range_lit;
+static unsigned short pads;         // pads taken while a range is on, bit 12 for FX
+static unsigned short struck;       // pads whose strike stock was not told of
 static int caught;                  // `ranging` when the tracks last followed it
 static int range_track, range_from, range_to;   // steps
 static int ranging;                 // caught: the values below are set
@@ -155,11 +170,17 @@ static int page_list(int t, int len, int write)
     for (page = 0; page < 4 && page * PAGE_STEPS < len; page++)
         if (mask >> page & 1) {
             int end = (page + 1) * PAGE_STEPS < len ? (page + 1) * PAGE_STEPS : len;
-            if (write)
-                for (s = page * PAGE_STEPS; s < end; s++)
+            if (write) {            // four steps a store: this runs for all tracks in one block
+                unsigned four = 0x00010203 + 0x01010101 * page * PAGE_STEPS;
+                for (s = page * PAGE_STEPS; s + 4 <= end; s += 4, four += 0x04040404) {
+                    U32(list + count) = four;
+                    count += 4;
+                }
+                for (; s < end; s++)
                     list[count++] = s;
-            else
+            } else {
                 count += end - page * PAGE_STEPS;
+            }
         }
     return count;
 }
@@ -546,40 +567,82 @@ static int led_shown(int led)
     return 0;
 }
 
-// The keys of a range are purple, and the running light moves over them. The
-// other keys stay stock's but for its white running light, and a key gets back
-// what it showed before ours: in pattern select stock lights the keys once and
-// does not draw them again.
-static void range_lights(int on)
+// A key or pad lit in our colour for a while gets back what it showed before:
+// in pattern select stock lights the TRIG keys once and does not draw them again.
+// The pads keep their own palette entry, whose colour stock goes on changing with
+// each hit, so only the entry they show is swapped.
+#define LAMPS (PAGE_STEPS + PADS + 1)       // the TRIG keys, the pads, FX
+static unsigned ours;               // lamps that show our colour
+static signed char before[LAMPS], painted[LAMPS];
+
+static int lamp_led(int lamp)
 {
-    static unsigned short ours;         // keys that show our colour
-    static signed char before[PAGE_STEPS];
-    int i, key, to;
-    if (!on && !range_lit)
+    int pad = lamp - PAGE_STEPS;
+    return pad < 0 ? lamp : pad == FX ? LED_FX : LED_PADS + pad;
+}
+
+// Colour below 0: back to what it showed.
+static void paint(int lamp, int colour)
+{
+    int led = lamp_led(lamp), shown;
+    unsigned bit = 1u << lamp;
+    if (colour < 0 && !(ours & bit))
         return;
-    key = sounding[range_track] % PAGE_STEPS;
-    to = range_from + tracks[range_track].steps - 1;
-    if (!tracks[range_track].steps || to > range_to)
-        to = range_to;
-    for (i = 0; i < PAGE_STEPS; i++) {
-        int colour = !on ? 0 : i == key ? RUNNING_RANGE
-            : i >= range_from % PAGE_STEPS && i <= to % PAGE_STEPS ? DIM : 0;
-        if (colour) {
-            if (!(ours >> i & 1)) {
-                int shown = led_shown(i);
-                // stock's own running light is not a colour to give back
-                before[i] = shown < 0 || shown == RUNNING_RANGE ? 0 : shown;
-                ours |= 1 << i;
-            }
-            LED(i, colour);
-        } else if (ours >> i & 1) {
-            LED(i, before[i]);
-            ours &= ~(1 << i);
-        } else if (on && led_shown(i) == RUNNING_RANGE) {
-            LED(i, 0);              // stock's running light, left behind outside the range
-        }
+    shown = led_shown(led);
+    if (colour < 0) {
+        ours &= ~bit;               // unless stock has lit it anew since
+        if (shown == painted[lamp] || shown == RUNNING_RANGE)
+            LED(led, before[lamp]);
+        return;
     }
-    range_lit = on;
+    // stock's own running light is not a colour to give back
+    if (!(ours & bit))
+        before[lamp] = shown < 0 || shown == RUNNING_RANGE ? 0 : shown;
+    else if (shown != painted[lamp] && shown != RUNNING_RANGE)
+        before[lamp] = shown;
+    ours |= bit;
+    painted[lamp] = colour;
+    if (shown != colour)
+        LED(led, colour);
+}
+
+// The keys of a range are purple, and the running light moves over them. The
+// other keys stay stock's but for its white running light. With FUNC held and no
+// range yet all of them are a low purple, as a reminder.
+#define SHOW_NONE 0
+#define SHOW_RANGE 1
+#define SHOW_HINT 2
+static void range_lights(int show)
+{
+    int i, key = -1, to = 0;
+    if (!show && !(ours & ((1u << PAGE_STEPS) - 1)))
+        return;
+    if (show == SHOW_RANGE) {
+        key = sounding[range_track] % PAGE_STEPS;
+        to = range_from + tracks[range_track].steps - 1;
+        if (!tracks[range_track].steps || to > range_to)
+            to = range_to;
+    } else if (show == SHOW_HINT && watched >= 0 && known) {
+        key = sounding[watched] % PAGE_STEPS;
+    }
+    for (i = 0; i < PAGE_STEPS; i++) {
+        int colour = !show ? -1 : i == key ? RUNNING_RANGE : show == SHOW_HINT ? HINT
+            : i >= range_from % PAGE_STEPS && i <= to % PAGE_STEPS ? DIM : -1;
+        int was = ours >> i & 1;
+        paint(i, colour);
+        if (show && colour < 0 && !was && led_shown(i) == RUNNING_RANGE)
+            LED(i, 0);              // stock's running light, left behind outside the range
+    }
+}
+
+// The tracks that take part, as stock's PAGE screen shows them.
+static void pad_lights(int on)
+{
+    int i;
+    if (!on && !(ours >> PAGE_STEPS))
+        return;
+    for (i = 0; i <= FX; i++)
+        paint(PAGE_STEPS + i, !on ? -1 : U8(choices() + CHOSEN_TRACKS + i) ? TAKES_PART : LEFT_OUT);
 }
 
 static void lights(int on)
@@ -631,6 +694,47 @@ static void range(void)
     roll(RANGE);
 }
 
+// The top of stock's stack of windows.
+static unsigned top_view(void)
+{
+    unsigned node = views ? U32(views + MANAGER_TOP) : 0;
+    unsigned view = node ? U32(node + NODE_VIEW) : 0;
+    return view ? U32(view) : 0;
+}
+
+// TRIG MUTES, ACCENT, SWING, SLIDE and SCALE give FUNC + TRIG a job of their own.
+static int keys_taken(void)
+{
+    unsigned top = top_view();
+    return top == TRIG_MUTES_VTABLE || top == ACCENT_VTABLE || top == SWING_VTABLE
+        || top == SLIDE_VTABLE || top == SCALE_VTABLE;
+}
+
+// Pattern select is on: the TRIG keys show the bank's patterns.
+static int selecting(void)
+{
+    unsigned node = views ? U32(views + MANAGER_TOP) : 0;
+    int depth;
+    for (depth = 0; node && depth < 16; depth++, node = U32(node + NODE_BELOW)) {
+        unsigned view = U32(node + NODE_VIEW);
+        if (view && U32(view) == SELECT_VTABLE)
+            return U8(U32(view + SELECT_EDITOR) + EDITOR_SELECTING);
+    }
+    return 0;
+}
+
+// FUNC is held where two TRIG keys would make a loop and show nothing of their own:
+// a parameter page, alone or in MUTE, CHRO, SCNE or PERF mode.
+static int hinting(void)
+{
+    unsigned top;
+    if (want || taken || !IS_KEY_HELD(KEY_FUNC) || IS_KEY_HELD(KEY_PAGE) || U32(PLAYING_AT) != 1)
+        return 0;
+    top = top_view();
+    return (top == PAGES_VTABLE || top == MUTE_VTABLE || top == CHRO_VTABLE || top == SCNE_VTABLE
+        || top == PERF_VTABLE) && !recording() && !selecting();
+}
+
 static int range_key(int key, unsigned flags)
 {
     int bit = 1 << key;
@@ -648,7 +752,7 @@ static int range_key(int key, unsigned flags)
     if (kept & bit)
         return 1;
     if ((flags & FLAG_REPEAT) || (span & bit) || taken || !IS_KEY_HELD(KEY_FUNC)
-            || IS_KEY_HELD(KEY_PAGE) || U32(PLAYING_AT) != 1 || recording())
+            || IS_KEY_HELD(KEY_PAGE) || U32(PLAYING_AT) != 1 || keys_taken() || recording())
         return 0;
     span |= bit;
     if (!(span & (span - 1)))
@@ -657,6 +761,71 @@ static int range_key(int key, unsigned flags)
     project = PROJECT();
     range();
     return 1;
+}
+
+// With a range on, a pad or FX takes its track in or out, as under stock's PAGE
+// screen, and plays nothing. The choice is the pattern's own, the one stock keeps.
+static int pad_key(int key, unsigned flags)
+{
+    int track = key == KEY_FX ? FX : key - KEY_PAD, bit;
+    unsigned at;
+    if (track < 0 || track > FX || (track == FX && key != KEY_FX))
+        return 0;
+    bit = 1 << track;
+    if (!(flags & FLAG_DOWN)) {
+        if (!(pads & bit))
+            return 0;
+        pads &= ~bit;
+        return 1;
+    }
+    if (pads & bit)
+        return 1;
+    if ((flags & FLAG_REPEAT) || want != RANGE || IS_KEY_HELD(KEY_PAGE))
+        return 0;
+    pads |= bit;
+    at = choices();
+    U8(at + CHOSEN_TRACKS + track) ^= 1;
+    if (EDITED_CHOICES(project) == at)      // page loops: stock's lists follow the choice
+        REBUILD_LISTS();
+    pad_lights(1);
+    return 1;
+}
+
+// The panel tells of a pad twice: as a key (above), and as a strike with its force,
+// then its pressure, which play the sound and select the track. These three stand in
+// stock's message loop where it hands the second kind to its windows.
+static int struck_pad(void *event)
+{
+    unsigned pad = *(unsigned *)((char *)event + PAD_EVENT_PAD);
+    return pad < PADS ? 1 << pad : 0;
+}
+
+unsigned roll_repeat_strike(void *brain, void *event)
+{
+    int bit = struck_pad(event);
+    if (want == RANGE && !IS_KEY_HELD(KEY_PAGE)) {
+        struck |= bit;
+        return 1;
+    }
+    struck &= ~bit;
+    return ((pad_event_t)PAD_STRIKE_AT)(brain, event);
+}
+
+unsigned roll_repeat_lift(void *brain, void *event)
+{
+    int bit = struck_pad(event);
+    if (struck & bit) {
+        struck &= ~bit;
+        return 1;
+    }
+    return ((pad_event_t)PAD_STRIKE_AT)(brain, event);
+}
+
+unsigned roll_repeat_press(void *brain, void *event)
+{
+    if (struck & struck_pad(event))
+        return 1;
+    return ((pad_event_t)PAD_PRESS_AT)(brain, event);
 }
 
 // The rolling key went up: another one still held takes over.
@@ -675,11 +844,14 @@ int roll_repeat_key(void *brain, void *event)
     int i, bit;
     views = *(unsigned *)((char *)brain + 32);
     if (key == KEY_PAGE) {          // before stock draws the keys again
-        range_lights(0);
+        range_lights(SHOW_NONE);
+        pad_lights(0);
         if (!(flags & FLAG_DOWN))
             lights(0);
     }
     if (key >= 0 && key < PAGE_STEPS && range_key(key, flags))
+        return 1;
+    if (pad_key(key, flags))
         return 1;
     i = key - KEY_FIRST;
     if (i < 0 || i >= ROLL_KEYS)
@@ -796,10 +968,15 @@ void roll_repeat_tick(void *ctrl)
         else if (want == RANGE && span != was)
             range();
     }
-    range_lights(want == RANGE && (rolling || !ranging) && !IS_KEY_HELD(KEY_PAGE));
+    for (i = 0; pads && i <= FX; i++)       // and of a pad
+        if ((pads >> i & 1) && !IS_KEY_HELD(i == FX ? KEY_FX : KEY_PAD + i))
+            pads &= ~(1 << i);
     watched = SELECTED_TRACK(PROJECT_SEQ(PROJECT()));
     if (watched >= TRACKS)
         watched = -1;
+    i = want == RANGE && !IS_KEY_HELD(KEY_PAGE);
+    range_lights(i ? SHOW_RANGE : hinting() ? SHOW_HINT : SHOW_NONE);
+    pad_lights(i);
     i = page_view_open();               // every tick: the banner goes before it is drawn
     page_open = i;
     if (i)

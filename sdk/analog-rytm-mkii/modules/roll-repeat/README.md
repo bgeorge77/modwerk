@@ -1,6 +1,8 @@
-# Roll Repeat
+# Page, Roll, Catch Looping
 
-Hold PAGE and hold one of TRIG 13 to 16 to repeat a short piece of the pattern. Let go and the pattern carries on where it would have been. Version 0.1.0-experimental, for the Analog Rytm MKII on OS 1.74. An earlier build, without the range loop, has run on one unit.
+(Roll Repeat until 0.1.0; the id stays `roll-repeat`.)
+
+Hold PAGE and hold one of TRIG 13 to 16 to repeat a short piece of the pattern. Let go and the pattern carries on where it would have been. Version 0.2.0-experimental, for the Analog Rytm MKII on OS 1.74. An earlier build, without the range loop, has run on one unit.
 
 | Hold PAGE and | Repeats | At normal track speed |
 | --- | --- | --- |
@@ -10,6 +12,19 @@ Hold PAGE and hold one of TRIG 13 to 16 to repeat a short piece of the pattern. 
 | TRIG 16 | 1/2 | 8 steps |
 
 Hold FUNC and two TRIG keys to loop the steps between them: FUNC + TRIG 5 + TRIG 8 loops 5 6 7 8.
+
+## Which tracks take part
+
+One choice, the pattern's own, serves page loops, rolls and catch loops. A green pad takes part, an unlit one plays on underneath. Tap a pad, or FX, to take its track in or out:
+
+- while PAGE is held, as on stock, for page loops and rolls
+- while a catch loop is on, from the second TRIG key until fewer than two are held, FUNC held or not
+
+The choice stays after the loop, as stock's does. During a catch loop a tapped pad makes no sound and does not change the selected track. With FUNC held and no loop yet, pads are stock's: they play at the trig page's velocity, or preselect mutes in MUTE mode.
+
+## The reminder
+
+Hold FUNC while the pattern plays, outside the recording modes, and all 16 TRIG keys glow a low purple: any two of them make a catch loop. It shows over the parameter pages, also in MUTE, CHRO, SCNE and PERF mode. It stays away where the TRIG keys show something else: pattern select, menus, and the TRIG MUTES, ACCENT, SWING, SLIDE and SCALE windows. In those five windows FUNC + TRIG is stock's and no loop starts.
 
 ## Tutorial
 
@@ -46,7 +61,7 @@ Hold FUNC and two TRIG keys to loop the steps between them: FUNC + TRIG 5 + TRIG
 
 ## How it works
 
-Stock's page playback keeps a list of steps for each track and plays `list[step % count]` while the real step counter runs on. The mod writes a list of a few steps there. It patches no stock instruction.
+Stock's page playback keeps a list of steps for each track and plays `list[step % count]` while the real step counter runs on. The mod writes a list of a few steps there. Three calls in stock's message loop are replaced (`0x400a4784`, `0x400a47ce`, `0x400a4804`), where it hands a pad's pressure, strike and lift to its windows: a pad tapped during a catch loop stops there. The pads' lights are swapped to stock's green palette entry and back; stock's own colours for them keep running underneath.
 
 ## Page loops in the header
 

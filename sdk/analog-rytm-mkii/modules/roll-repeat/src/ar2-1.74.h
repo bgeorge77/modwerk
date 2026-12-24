@@ -45,3 +45,26 @@
 #define LED_ORDER_AT 0x42fb6e88       // per LED: the order of its four palette entries
 #define LED_ENTRIES_AT 0x42fb6f49     // per LED: four palette entries, -1 unused
 #define LED_NEXT_ORDER_AT 0x401d8960  // [order][entry]: the order once that entry is used (long, low byte)
+#define LED_FX 80
+#define LED_PADS 16                    // BD first
+#define EDITED_CHOICES_AT 0x400af0ac   // project -> the page and track choices of the pattern being edited
+#define REBUILD_LISTS_AT 0x4004cc70    // every track's step list from them, as a pad under PAGE does
+
+// What is on top of the stack of windows: over a page alone, and in the pad modes.
+#define PAGES_VTABLE 0x4023502c
+#define MUTE_VTABLE 0x401e2bbc
+#define CHRO_VTABLE 0x401e1394
+#define SCNE_VTABLE 0x401e305c
+#define PERF_VTABLE 0x401e26c4
+// Windows where FUNC + TRIG is stock's.
+#define TRIG_MUTES_VTABLE 0x401d5c90
+#define ACCENT_VTABLE 0x401ccea8
+#define SWING_VTABLE 0x401d4ad8
+#define SLIDE_VTABLE 0x401d014c
+#define SCALE_VTABLE 0x401d2124
+#define SELECT_VTABLE 0x401cccb4       // PatternSelectionView, always on the stack
+#define SELECT_EDITOR 108
+#define EDITOR_SELECTING 417
+#define PAD_STRIKE_AT 0x400a0398       // (brain, event): a pad's strike or lift to the windows
+#define PAD_PRESS_AT 0x400a03b4        // (brain, event): its pressure
+#define PAD_EVENT_PAD 20               // BD 0 to CB 11

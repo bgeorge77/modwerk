@@ -38,7 +38,9 @@
   "copied": [],
   "regions": [],
   "claims": [
-    "ui:PAGE + TRIG 13-16"
+    "ui:PAGE + TRIG 13-16",
+    "ui:FUNC + two TRIG keys while playing",
+    "ui:pads and FX during a FUNC + two TRIG keys loop"
   ],
   "requires": [],
   "derive": null,
@@ -46,7 +48,29 @@
     "1.74": {
       "defsym": {},
       "cflags": [],
-      "sites": []
+      "sites": [
+        {
+          "addr": "0x400a4784",
+          "len": 6,
+          "stockSha256": "971da25abfe144f7cf7d1f873ee7d864594f362c62b4026b5b96f3bf50163316",
+          "op": "jsr",
+          "target": "roll_repeat_press"
+        },
+        {
+          "addr": "0x400a47ce",
+          "len": 6,
+          "stockSha256": "6dc3ed51cf394eb08e24d431160b8ae7a535fa800ec9a7cbd8a065500b8a1b3c",
+          "op": "jsr",
+          "target": "roll_repeat_strike"
+        },
+        {
+          "addr": "0x400a4804",
+          "len": 6,
+          "stockSha256": "6dc3ed51cf394eb08e24d431160b8ae7a535fa800ec9a7cbd8a065500b8a1b3c",
+          "op": "jsr",
+          "target": "roll_repeat_lift"
+        }
+      ]
     }
   }
 }

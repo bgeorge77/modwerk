@@ -216,3 +216,20 @@ bg on the unit: with PAGE held on FLTR, SRC did not open SRC, it only left PAGE.
 | 1/4 roll held, SRC, LFO, a knob turned | Every track's steps the same as with no page key; pattern ends where it would have been |
 | Roll started after a page key; a page chosen after a page key | Rolls; the page key lights green |
 | Rolls, FUNC loop, catch, conditions, fills, range lights in pattern select | Same output as RR17 |
+
+## Reminder and tappable pads (RR19, 0.2.0, 24 December 2026)
+
+rytm-emu (`2ac0f1f`) only, on the send-bus base `0a1bc0c4` with bg's send effects and LFO RND, and in PF09's set. **Not run on a unit.** Lockfile identical to PF09's.
+
+| Check | Result |
+| --- | --- |
+| FUNC held: playing, stopped, GRID REC, MUTE mode, mixer open, a BANK key held, SWING and TRIG MUTES windows | Purple only while playing over a page; each key gets its colour back |
+| Catch loop: pads and FX tapped out and in, before and after FUNC is let go, in MUTE mode, under a held BANK key | Green and unlit follow; the track leaves and joins the loop; pads get stock's lights back |
+| FUNC + two TRIG keys in the TRIG MUTES, ACCENT, SWING, SLIDE and SCALE windows | Same screen and TRIG lights as stock, no loop |
+| Tapped pad: analog voices recorded, selected track | Sample for sample as without the tap; the selection stays. FUNC + pad alone is stock's |
+| Page loop on, catch loop waiting or running, a pad tapped out, back in, all out | Lists right during and after |
+| PAGE pressed during a catch loop | Stock's PAGE screen, the loop goes on, pads go on switching |
+| 15 roll, loop, page and STOP/RECORD/pattern change scenarios against RR18's source on the same base, at two times each | Same sequencer state and step lists |
+| Random keys with RECORD: 19 runs alone (13 of them loop-heavy) and 16 in PF09's set (13 loop-heavy) | No CPU exception; the unit goes on playing and answering, except where stock 1.74 in the emulator stops at the same keys (a pattern copy or paste box) |
+
+Includes the faster page list from the efficiency review.
