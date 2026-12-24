@@ -1,0 +1,98 @@
+{
+  "schemaVersion": 3,
+  "id": "cond-lights",
+  "name": "Condition Lights",
+  "version": "0.1.0-experimental",
+  "machine": "analog-rytm-mkii",
+  "category": "playback",
+  "exclusive": false,
+  "author": {
+    "github": "bgeorge77",
+    "credits": [
+      "bgeorge77"
+    ]
+  },
+  "maintainers": [
+    "bgeorge77"
+  ],
+  "presentation": {
+    "label": "COND LIGHTS",
+    "family": "Performance",
+    "summary": "In GRID RECORDING, trigs with a trig condition light amber instead of red.",
+    "overview": "A trig with any trig condition (FILL, 1:2, 33%, PRE, 1ST and so on) lights amber on the TRIG keys in GRID RECORDING, so it stands out from plain red trigs and yellow lock trigs. Trigs with locks still blink.",
+    "highlights": [
+      "See conditional trigs at a glance",
+      "Amber sits between stock's red trigs and yellow lock trigs"
+    ],
+    "usage": [
+      "Press RECORD for GRID RECORDING.",
+      "Trigs with a condition are amber; plain trigs are red."
+    ]
+  },
+  "access": {
+    "location": "The TRIG keys in GRID RECORDING.",
+    "steps": [
+      "Press RECORD for GRID RECORDING.",
+      "Trigs with a condition are amber; plain trigs are red."
+    ],
+    "screenshots": []
+  },
+  "controls": [],
+  "compatibility": {
+    "releases": [
+      "1.74"
+    ],
+    "requires": [],
+    "conflicts": [],
+    "limitations": [
+      "Lock trigs stay yellow and Euclidean pulses stay purple, with or without a condition.",
+      "A PRB (probability) lock is a lock, not a condition: the trig blinks, as on stock."
+    ]
+  },
+  "platform": {
+    "kind": "elemod",
+    "core": "0.7",
+    "build": "build.json",
+    "events": [],
+    "claims": [
+      "ui:color of conditional trigs in GRID RECORDING"
+    ]
+  },
+  "resources": {
+    "memoryBytes": 0,
+    "fastBytes": 0,
+    "load": {
+      "display": "None",
+      "method": "static",
+      "conditions": "Runs in the UI task when the TRIG key lights are redrawn; nothing in the audio interrupt."
+    }
+  },
+  "evidence": {
+    "tier": "none",
+    "moduleVersion": "0.1.0-experimental",
+    "sourceSha256": null,
+    "reports": [],
+    "hardware": null,
+    "verifiedBy": null
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "Emulator only."
+  },
+  "license": {
+    "spdx": "GPL-3.0-or-later",
+    "file": "LICENSE",
+    "declaration": "Original work by the author."
+  },
+  "media": [
+    {
+      "path": "media/thumbnail.svg",
+      "kind": "thumbnail",
+      "caption": "Condition Lights thumbnail",
+      "alt": "Placeholder thumbnail for Condition Lights",
+      "credit": "bgeorge77",
+      "license": "GPL-3.0-or-later",
+      "source": "Original placeholder from the Modwerk SDK template; replace with your own artwork."
+    }
+  ]
+}

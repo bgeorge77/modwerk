@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "sources": [
+    "src/main.c"
+  ],
+  "defsym": {},
+  "cflags": [],
+  "weak": [],
+  "subscribe": [],
+  "contribute": [],
+  "collections": {},
+  "copied": [],
+  "regions": [],
+  "claims": [
+    "ui:color of conditional trigs in GRID RECORDING"
+  ],
+  "requires": [],
+  "derive": null,
+  "releases": {
+    "1.74": {
+      "defsym": {},
+      "cflags": [],
+      "sites": [
+        {
+          "addr": "0x4003c4ee",
+          "len": 6,
+          "stockSha256": "4d70b2a396c34ca5d6f09c317fe03d6cf0ad5b1652ad7cc6841f3ea77387e8e4",
+          "op": "jsr",
+          "target": "cond_lights_color"
+        }
+      ]
+    }
+  }
+}
