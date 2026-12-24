@@ -1,0 +1,110 @@
+{
+  "schemaVersion": 3,
+  "id": "punch-env",
+  "name": "Punch Envelope",
+  "version": "0.1.0-experimental",
+  "machine": "analog-rytm-mkii",
+  "category": "playback",
+  "exclusive": false,
+  "author": {
+    "github": "bgeorge77",
+    "credits": [
+      "bgeorge77"
+    ]
+  },
+  "maintainers": [
+    "bgeorge77"
+  ],
+  "presentation": {
+    "label": "PUNCH ENV",
+    "family": "Sound",
+    "summary": "A switch a sound that makes the AMP and FILTER envelopes fall with a short exponential burst before the DEC tail, as an EXP one-shot LFO does.",
+    "overview": "Hold AMP or FLTR and press a knob to step PUNCH through OFF, 1, 2 and 3 for that envelope. The fall drops fast for the first few milliseconds, then carries on at DEC. Saved with the sound, and the LFO stays free.",
+    "highlights": [
+      "Three strengths: 6, 12 and 18 dB of punch",
+      "AMP and FILTER set apart",
+      "Costs nothing while off"
+    ],
+    "usage": [
+      "Hold AMP and press any knob: the header reads PUNCH 1, 2, 3 or OFF.",
+      "Hold FLTR and press any knob for the filter envelope.",
+      "Set DEC for the tail as before."
+    ]
+  },
+  "access": {
+    "location": "AMP or FLTR held, then a knob press.",
+    "steps": [
+      "Hold AMP and press any knob.",
+      "Hold FLTR and press any knob."
+    ],
+    "screenshots": []
+  },
+  "controls": [],
+  "compatibility": {
+    "releases": [
+      "1.74"
+    ],
+    "requires": [],
+    "conflicts": [],
+    "limitations": [
+      "Not for the FX track.",
+      "PUNCH cannot be locked on a step; a sound lock carries it.",
+      "Not tested with Improved AMP, Improved FLTR or Env Reset Amp."
+    ]
+  },
+  "platform": {
+    "kind": "elemod",
+    "core": "0.7",
+    "build": "build.json",
+    "events": [
+      "ev_amp_record",
+      "ev_sound_applied",
+      "ev_key",
+      "ev_tick",
+      "ev_draw"
+    ],
+    "claims": [
+      "ui:AMP held + knob press",
+      "ui:FLTR held + knob press",
+      "audio:amp envelope decay rate",
+      "audio:filter envelope decay rate"
+    ]
+  },
+  "resources": {
+    "memoryBytes": 2924,
+    "fastBytes": 0,
+    "load": {
+      "display": "Not measured yet",
+      "method": "unmeasured",
+      "conditions": "Two instructions a voice a block in each envelope routine while off everywhere; a short routine a voice a block for the 64 ms of a burst."
+    }
+  },
+  "evidence": {
+    "tier": "none",
+    "moduleVersion": "0.1.0-experimental",
+    "sourceSha256": null,
+    "reports": [],
+    "hardware": null,
+    "verifiedBy": null
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "Emulator only; not tested on a unit."
+  },
+  "license": {
+    "spdx": "GPL-3.0-or-later",
+    "file": "LICENSE",
+    "declaration": "Original work by the author."
+  },
+  "media": [
+    {
+      "path": "media/thumbnail.svg",
+      "kind": "thumbnail",
+      "caption": "Punch Envelope thumbnail",
+      "alt": "Placeholder thumbnail for Punch Envelope",
+      "credit": "bgeorge77",
+      "license": "GPL-3.0-or-later",
+      "source": "Original placeholder from the Modwerk SDK template; replace with your own artwork."
+    }
+  ]
+}
