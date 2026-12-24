@@ -14,8 +14,8 @@
 // With PUNCH off on every track the audio block pays two instructions a voice in each envelope's
 // routine; a track with it off pays a byte test more.
 //
-// Hold AMP or FLTR and press any knob: PUNCH steps OFF, 1, 2, 3 for that envelope of the selected
-// track's sound. The setting is the sound's (mod storage), saved with it.
+// Two rows in SOUND SETTINGS (FUNC + FLTR), right after stock's ENV RESET: AMP PUNCH and FILTER
+// PUNCH, OFF, 1, 2 or 3 for the selected track's sound. The setting is the sound's, saved with it.
 #include "ar2-1.74.h"
 #include "punch-table.h"
 #include <analog-rytm-mk2/store.h>
@@ -24,11 +24,11 @@ typedef unsigned word_t;
 typedef word_t (*fn0_t)(void);
 typedef word_t (*fn1_t)(word_t);
 typedef word_t (*fn2_t)(word_t, word_t);
-typedef void (*fillrect_t)(void *bmp, int x0, int y0, int x1, int y1, int colour);
-typedef void (*text_draw_t)(void *bmp, word_t font, int x, int y, int centred, int a5, const char *width, const char *fmt, ...);
+typedef void (*text_draw_t)(void *bmp, word_t font, int x, int y, int align, int a5, const char *width, const char *fmt, ...);
 
-STORE_FIELD(punch_env_amp_set);
-STORE_FIELD(punch_env_flt_set);
+extern void core_additem(void *menu, const void *row);
+extern void punch_env_amp_label(void);      // rows.s
+extern void punch_env_flt_label(void);
 
 #define TRACKS 12
 #define VOICES 8
@@ -41,8 +41,6 @@ unsigned char punch_env_amp_any;            // some track's is on: the entries' 
 unsigned char punch_env_flt_any;
 short punch_env_amp_clk[VOICES];            // blocks since the top: below 0 the attack, DONE no burst
 unsigned char punch_env_flt_clk[VOICES];    // blocks the filter's decay has run, up to PUNCH_BLOCKS
-
-static unsigned char dirty, swallow;
 
 // ---------------------------------------------------------------- the records (audio interrupt)
 
@@ -126,6 +124,8 @@ void punch_env_flt_voice(unsigned *rec, int p, int c)
 // every stored module field of a sound or kit saved here as zero. The base hands sound bits out
 // from the other end, so a later field reaches these four last.
 #define PUNCH_BYTE(sound) ((unsigned char *)(sound) + 0x7a)
+#define AMP_SHIFT 2
+#define FLT_SHIFT 0
 
 static word_t accessor(int track)
 {
@@ -149,11 +149,6 @@ static void notify(word_t acc)
 static int selected(void)
 {
     return (int)((fn1_t)SELECTED_TRACK_AT)(((fn1_t)PROJECT_SEQ_AT)(((fn0_t)PROJECT_SINGLETON_AT)()));
-}
-
-static int held(int key)
-{
-    return (int)(((fn1_t)IS_KEY_HELD_AT)((word_t)key) & 0xff);
 }
 
 static void any(void)
@@ -180,75 +175,94 @@ void punch_env_sound(void *sound, int track)
 // No ev_project handler: asking for the project there, at boot, left the unit without a kit
 // (rytm-emu). A kit load applies every track's sound, so punch_env_sound hears of each.
 
-// ev_key. With AMP or FLTR held, a knob's press steps that envelope's PUNCH.
-int punch_env_key(void *brain, char *ev)
-{
-    int key = *(int *)(ev + EV_KEY), down = *(int *)(ev + EV_FLAGS) & FLAG_DOWN;
-    (void)brain;
-    if (key == KEY_AMP || key == KEY_FLTR) {
-        dirty = 1;                          // the readout comes and goes with the key
-        return 0;
-    }
-    if (key < KEY_PUSH_A || key > KEY_PUSH_H)
-        return 0;
-    if (!down) {
-        int mine = swallow & (1 << (key - KEY_PUSH_A));
-        swallow &= (unsigned char)~mine;
-        return mine != 0;
-    }
-    {
-        int amp = held(KEY_AMP), flt = !amp && held(KEY_FLTR), track;
-        unsigned char *on;
-        word_t acc, sound;
-        unsigned v;
-        if (!amp && !flt)
-            return 0;
-        swallow |= (unsigned char)(1 << (key - KEY_PUSH_A));
-        track = selected();
-        if ((unsigned)track >= TRACKS)
-            return 1;
-        on = (amp ? punch_env_amp_on : punch_env_flt_on) + track;
-        v = (*on + 1u) & 3;
-        acc = accessor(track);
-        sound = live_sound(acc);
-        if (sound) {                        // none: no kit is loaded, the setting lasts until one is
-            unsigned char *b = PUNCH_BYTE(sound);
-            *b = (unsigned char)(amp ? (*b & ~0x0cu) | (v << 2) : (*b & ~0x03u) | v);
-            // A set of no bits: the base copies the sound's storage bytes to the stored copy
-            // (store.c write_through), so the setting lasts a power cycle as a declared field's.
-            core_store_set((unsigned)STORE_SOUND << 28, (void *)sound, 0, 0);
-            notify(acc);
-        }
-        *on = (unsigned char)v;
-        any();
-        dirty = 1;
-        return 1;
-    }
-}
+// ---------------------------------------------------------------- the rows in SOUND SETTINGS
 
-void punch_env_tick(char *ctrl)
-{
-    if (dirty) {
-        dirty = 0;
-        ctrl[0x20] = 1;
-    }
-}
+// core_additem builds a row from four callbacks (label, select, draw, change), each called as its
+// std::function's invoker: the first argument is the function's payload, which holds the menu for
+// select and change. The labels are in rows.s. The rows read the live sound each time, as ENV
+// RESET's does, so they follow the track.
 
-// ev_draw: while AMP or FLTR is held, the selected track's PUNCH in the middle of the header.
-void punch_env_draw(void *bmp, void *ctrl)
+static void row_draw(void *bmp, int x, int y, int shift)
 {
-    static const char names[4][10] = { "PUNCH OFF", "PUNCH 1", "PUNCH 2", "PUNCH 3" };
-    int amp = held(KEY_AMP), flt = !amp && held(KEY_FLTR), track;
-    word_t font;
+    static const char names[4][4] = { "OFF", "1", "2", "3" };
+    int track = selected();
+    word_t sound;
     const char *t;
-    (void)ctrl;
-    if (!amp && !flt)
+    if ((unsigned)track >= TRACKS || !(sound = live_sound(accessor(track))))
         return;
-    track = selected();
+    t = names[(*PUNCH_BYTE(sound) >> shift) & 3];
+    ((text_draw_t)TEXT_DRAW_AT)(bmp, MENU_FONT, x + 19, y + 2, ALIGN_RIGHT, 0, 0, t);
+}
+
+// `by` steps up or down, stopping at either end as ENV RESET does.
+static void row_change(void **payload, int by, int shift)
+{
+    int track = selected(), old, v;
+    word_t acc, sound;
+    unsigned char *b;
     if ((unsigned)track >= TRACKS)
         return;
-    t = names[(amp ? punch_env_amp_on : punch_env_flt_on)[track] & 3];
-    ((fillrect_t)FILLRECT_AT)(bmp, 38, 54, 89, 63, 0);
-    font = ((fn1_t)TEXT_FONT_AT)(TEXT_CTX_AT);
-    ((text_draw_t)TEXT_DRAW_AT)(bmp, font, 64, 56, 1, 0, t, "%s", t);
+    acc = accessor(track);
+    if (!(sound = live_sound(acc)))
+        return;
+    b = PUNCH_BYTE(sound);
+    old = (*b >> shift) & 3;
+    v = old + by;
+    v = v < 0 ? 0 : v > 3 ? 3 : v;
+    if (v == old)
+        return;
+    *b = (unsigned char)((*b & ~(3u << shift)) | ((unsigned)v << shift));
+    // A set of no bits: the base copies the sound's storage bytes to the stored copy
+    // (store.c write_through), so the setting lasts a power cycle as a declared field's.
+    core_store_set((unsigned)STORE_SOUND << 28, (void *)sound, 0, 0);
+    notify(acc);
+    (shift ? punch_env_amp_on : punch_env_flt_on)[track] = (unsigned char)v;
+    any();
+    ((fn1_t)VIEW_INVALIDATE_AT)((word_t)*payload + 56);     // redraw the menu, as stock's rows do
+}
+
+static void no_select(void **payload, void *item)           // YES does nothing, as on ENV RESET
+{
+    (void)payload;
+    (void)item;
+}
+
+static void amp_draw(void **payload, void *item, void *bmp, int x, int y)
+{
+    (void)payload;
+    (void)item;
+    row_draw(bmp, x, y, AMP_SHIFT);
+}
+
+static void flt_draw(void **payload, void *item, void *bmp, int x, int y)
+{
+    (void)payload;
+    (void)item;
+    row_draw(bmp, x, y, FLT_SHIFT);
+}
+
+static void amp_change(void **payload, void *item, int by)
+{
+    (void)item;
+    row_change(payload, by, AMP_SHIFT);
+}
+
+static void flt_change(void **payload, void *item, int by)
+{
+    (void)item;
+    row_change(payload, by, FLT_SHIFT);
+}
+
+static const void *const amp_row[4] = {
+    (const void *)punch_env_amp_label, (const void *)no_select, (const void *)amp_draw, (const void *)amp_change,
+};
+static const void *const flt_row[4] = {
+    (const void *)punch_env_flt_label, (const void *)no_select, (const void *)flt_draw, (const void *)flt_change,
+};
+
+// rows.s, in SOUND SETTINGS' constructor once ENV RESET's row is in: our two come next.
+void punch_env_rows(void *menu)
+{
+    core_additem(menu, amp_row);
+    core_additem(menu, flt_row);
 }

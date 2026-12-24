@@ -7,14 +7,19 @@ FILTER envelope, that makes the envelope's fall start with a short exponential b
 into the DEC tail. It is the shape an EXP one-shot LFO gives when it is aimed at a level, built into
 the envelope, so the LFO stays free.
 
-Version **0.1.0-experimental**. Emulator only so far: not yet run on a unit.
+Version **0.2.0-experimental**. Emulator only so far: not yet run on a unit.
 
 ## Controls
 
-| Control | Action |
+Two rows in SOUND SETTINGS (FUNC + FLTR), right after stock's ENV RESET:
+
+| Row | Values |
 | --- | --- |
-| Hold AMP, press any knob | The selected track's AMP PUNCH steps OFF, 1, 2, 3. The header reads it while AMP is held. |
-| Hold FLTR, press any knob | The same for the FILTER envelope. |
+| AMP PUNCH | OFF, 1, 2, 3 for the selected track's AMP envelope |
+| FILTER PUNCH | The same for its FILTER envelope |
+
+They work as the stock rows do: UP and DOWN (or LEVEL) pick the row, LEFT and RIGHT set the value,
+which stops at either end. TRK + pad changes the track with the menu open and the rows follow.
 
 PUNCH 1, 2 and 3 leave 1/2, 1/4 and 1/8 of the level for the tail: 6, 12 and 18 dB of punch. The
 burst has a time constant of 8 ms and is over after 64 ms. DEC sets the tail as before. The setting
@@ -40,12 +45,12 @@ The module makes that out of stock's records, for the 96 blocks the burst lasts:
 - After the burst stock's records pass untouched.
 
 The AMP side is an entry on the base's amp record hook (`ev_amp_record`, order 30). The FILTER side
-is one site at the end of each voice's turn in stock's filter routine (0x4010d40c, 6 bytes).
+is one site at the end of each voice's turn in stock's filter routine (0x4010d40c, 6 bytes). The rows
+are added in SOUND SETTINGS' constructor (0x400ef2be, 6 bytes), with the base's `core_additem`.
 
 ## Changes to stock flows
 
-- Holding AMP or FLTR and pressing a knob no longer shows that knob's parameter: the press steps
-  PUNCH. A knob pressed with neither key held is stock's.
+- SOUND SETTINGS has two more rows, so the ones after ENV RESET sit two lines lower.
 - A sound with PUNCH on is quieter after its first milliseconds than the same sound with it off;
   raise VOL to taste.
 
@@ -62,8 +67,9 @@ variants). Not tested with Improved AMP, Improved FLTR or Env Reset Amp.
   field, so the set keeps the storage layout of the builds without this module and kits move
   both ways. A build without the module carries the setting along and ignores it. A set whose
   modules fill all 56 sound bits would collide with it.
-- On the LEVELS page (the LEVELS base) knob F's press is the base's: AMP held with knob F does not
-  step PUNCH there. The other knobs do.
+
+Changed in 0.2.0: PUNCH moved here from "hold AMP or FLTR and press a knob", which is stock's again.
+The sound and the saved setting are the same as 0.1.0's.
 
 ## Tests and measurements
 

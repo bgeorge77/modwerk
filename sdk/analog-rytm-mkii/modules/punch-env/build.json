@@ -3,7 +3,8 @@
   "sources": [
     "src/main.c",
     "src/amp.s",
-    "src/flt.s"
+    "src/flt.s",
+    "src/rows.s"
   ],
   "defsym": {},
   "cflags": [],
@@ -18,21 +19,6 @@
       "event": "ev_sound_applied",
       "fn": "punch_env_sound",
       "order": 50
-    },
-    {
-      "event": "ev_key",
-      "fn": "punch_env_key",
-      "order": 50
-    },
-    {
-      "event": "ev_tick",
-      "fn": "punch_env_tick",
-      "order": 50
-    },
-    {
-      "event": "ev_draw",
-      "fn": "punch_env_draw",
-      "order": 60
     }
   ],
   "contribute": [],
@@ -40,8 +26,7 @@
   "copied": [],
   "regions": [],
   "claims": [
-    "ui:AMP held + knob press",
-    "ui:FLTR held + knob press",
+    "ui:SOUND SETTINGS rows AMP PUNCH and FILTER PUNCH",
     "audio:amp envelope decay rate",
     "audio:filter envelope decay rate"
   ],
@@ -58,6 +43,13 @@
           "stockSha256": "f8594e3a89d0a6d82bfbc025e855d8b7f73e00d2a7618f7704c790d7bbde441c",
           "op": "jmp",
           "target": "punch_env_flt"
+        },
+        {
+          "addr": "0x400ef2be",
+          "len": 6,
+          "stockSha256": "da3e997e58141b082fe692fde5e825fc2b97a29216a9bd5aa60ec275b3abc60d",
+          "op": "jmp",
+          "target": "punch_env_rows_site"
         }
       ]
     }

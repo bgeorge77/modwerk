@@ -1,5 +1,34 @@
 # Testing
 
+## 0.2.0 (PU03, 2026-12-24): PUNCH as two rows in SOUND SETTINGS
+
+rytm-emu only, not run on a unit. Set PU03: base 0a1bc0c4, bg's send effects, LFO RND private copy,
+Wavefolder, Punch Envelope; NONE is the same set without it. Storage layout 0x7eb53c44, as before.
+
+| Check | Result |
+| --- | --- |
+| AMP PUNCH and FILTER PUNCH come right after ENV RESET; every stock row is still there | pass |
+| LEFT, RIGHT, held RIGHT and knob A set the value and stop at OFF and 3; YES does nothing | pass |
+| TRK + pad with the menu open, then back | the rows follow the track; each keeps its own value |
+| Set while the pattern plays | pass |
+| AMP held + knob press | stock's again |
+| Both OFF: BD's amp and filter records | the same records as NONE |
+| AMP PUNCH 1, 2, 3 (25 ms note), decay rates against the table | within 0.002 % |
+| AMP PUNCH 2, note held 100 ms | hold record `000000c0 b017a9aa`, as 0.1.0 |
+| FILTER PUNCH 2 | decay rates against the table within 0.002 %; the amp hold record untouched |
+| BD's records with PUNCH set on BD and SD played | BD idle |
+| Save kit, set both OFF, save nothing, reload kit | 3 and 1 come back |
+| Power off and on | 2 and 3 come back |
+| That card booted on PU02 | AMP reads PUNCH 2 there |
+| Random keys, RECORD included: 8 runs over the whole panel, 8 centred on this menu | no crash |
+
+Setting a value sends stock's change notice, which applies the whole sound again, as any stock row in
+this menu does (seen on NONE with ENV RESET and VELOCITY TO VOL).
+
+## 0.1.0 (PU01, PU02)
+
+The key and header checks below are about the old control, gone in 0.2.0.
+
 Emulator only (rytm-emu at Modwerk's pinned commit, stock OS 1.74, set PU02: send-bus base 9e3a63be,
 Chorus, Flanger, Phaser, Wavefolder, LFO RND 1.2.1, Punch Envelope). Not run on a unit.
 

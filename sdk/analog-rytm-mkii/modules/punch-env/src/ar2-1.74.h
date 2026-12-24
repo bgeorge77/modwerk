@@ -9,20 +9,11 @@
 #define ACC_LIVE_SOUND 0x28                 // sound accessor method: the live sound
 #define ACC_CONFIG_CHANGED 0x10             // sound accessor method: the change notice
 #define SOUND_CONFIG_CHANGED_VT 0x401cb88c
-#define IS_KEY_HELD_AT 0x40081c28
 
-#define FILLRECT_AT 0x40070726              // (bmp, x0, y0, x1, y1, colour), rows counted from the bottom
-#define TEXT_DRAW_AT 0x4007154c             // (bmp, font, x, y, centred, 0, width, fmt, ...)
-#define TEXT_FONT_AT 0x40071be8
-#define TEXT_CTX_AT 0x417e389c
-
-#define EV_KEY 12
-#define EV_FLAGS 16
-#define FLAG_DOWN 1
-#define KEY_FLTR 0x33
-#define KEY_AMP 0x34
-#define KEY_PUSH_A 0x70
-#define KEY_PUSH_H 0x77
+#define TEXT_DRAW_AT 0x4007154c             // (bmp, font, x, y, align, 0, width, fmt, ...)
+#define MENU_FONT 0x4027aa28                // the menus' font, as ENV RESET's row passes it
+#define ALIGN_RIGHT 2
+#define VIEW_INVALIDATE_AT 0x40078580       // (a view's part at +56)
 
 // The amp envelope's record (the base's ev_amp_record; modwerk/amp.h).
 #define AMP_TRIG 0x4000007f                 // level word: the attack, at the trig

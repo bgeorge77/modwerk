@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "id": "punch-env",
   "name": "Punch Envelope",
-  "version": "0.1.0-experimental",
+  "version": "0.2.0-experimental",
   "machine": "analog-rytm-mkii",
   "category": "playback",
   "exclusive": false,
@@ -19,23 +19,23 @@
     "label": "PUNCH ENV",
     "family": "Sound",
     "summary": "A switch a sound that makes the AMP and FILTER envelopes fall with a short exponential burst before the DEC tail, as an EXP one-shot LFO does.",
-    "overview": "Hold AMP or FLTR and press a knob to step PUNCH through OFF, 1, 2 and 3 for that envelope. The fall drops fast for the first few milliseconds, then carries on at DEC. Saved with the sound, and the LFO stays free.",
+    "overview": "SOUND SETTINGS (FUNC + FLTR) gets two rows after ENV RESET: AMP PUNCH and FILTER PUNCH, each OFF, 1, 2 or 3. The fall drops fast for the first few milliseconds, then carries on at DEC. Saved with the sound, and the LFO stays free.",
     "highlights": [
       "Three strengths: 6, 12 and 18 dB of punch",
       "AMP and FILTER set apart",
       "Costs nothing while off"
     ],
     "usage": [
-      "Hold AMP and press any knob: the header reads PUNCH 1, 2, 3 or OFF.",
-      "Hold FLTR and press any knob for the filter envelope.",
+      "Press FUNC + FLTR for SOUND SETTINGS and go to AMP PUNCH or FILTER PUNCH.",
+      "LEFT and RIGHT set OFF, 1, 2 or 3.",
       "Set DEC for the tail as before."
     ]
   },
   "access": {
-    "location": "AMP or FLTR held, then a knob press.",
+    "location": "SOUND SETTINGS (FUNC + FLTR), after ENV RESET.",
     "steps": [
-      "Hold AMP and press any knob.",
-      "Hold FLTR and press any knob."
+      "Press FUNC + FLTR.",
+      "Go down to AMP PUNCH or FILTER PUNCH and press LEFT or RIGHT."
     ],
     "screenshots": []
   },
@@ -58,14 +58,10 @@
     "build": "build.json",
     "events": [
       "ev_amp_record",
-      "ev_sound_applied",
-      "ev_key",
-      "ev_tick",
-      "ev_draw"
+      "ev_sound_applied"
     ],
     "claims": [
-      "ui:AMP held + knob press",
-      "ui:FLTR held + knob press",
+      "ui:SOUND SETTINGS rows AMP PUNCH and FILTER PUNCH",
       "audio:amp envelope decay rate",
       "audio:filter envelope decay rate"
     ]
@@ -81,7 +77,7 @@
   },
   "evidence": {
     "tier": "none",
-    "moduleVersion": "0.1.0-experimental",
+    "moduleVersion": "0.2.0-experimental",
     "sourceSha256": null,
     "reports": [],
     "hardware": null,
