@@ -1,0 +1,106 @@
+{
+  "schemaVersion": 3,
+  "id": "trig-mute-view",
+  "name": "Trig Mute View",
+  "version": "0.1.0-experimental",
+  "machine": "analog-rytm-mkii",
+  "category": "playback",
+  "exclusive": false,
+  "author": {
+    "github": "bgeorge77",
+    "credits": [
+      "bgeorge77"
+    ]
+  },
+  "maintainers": [
+    "bgeorge77"
+  ],
+  "presentation": {
+    "label": "TRIG MUTE",
+    "family": "Sequencer",
+    "summary": "The TRIG MUTES window shows which tracks have trig mutes, and FUNC + PLAY held there clears them all.",
+    "overview": "A small pad grid in the window lights every track that has a trig mute in the current pattern. Clearing can be undone while the window is open.",
+    "highlights": [
+      "See every track's mutes at once",
+      "Clear all tracks in one gesture",
+      "Undo"
+    ],
+    "usage": [
+      "Open the window with FUNC + BANK E: tracks with trig mutes are lit in the pad grid.",
+      "FUNC + PLAY clears the active track's mutes, as on stock.",
+      "Keep FUNC + PLAY down for about a second to clear every track's.",
+      "Press FUNC + PLAY again to put back what was cleared."
+    ]
+  },
+  "access": {
+    "location": "FUNC + BANK E.",
+    "steps": [
+      "Open the window with FUNC + BANK E: tracks with trig mutes are lit in the pad grid.",
+      "FUNC + PLAY clears the active track's mutes, as on stock.",
+      "Keep FUNC + PLAY down for about a second to clear every track's.",
+      "Press FUNC + PLAY again to put back what was cleared."
+    ],
+    "screenshots": []
+  },
+  "controls": [],
+  "compatibility": {
+    "releases": [
+      "1.74"
+    ],
+    "requires": [],
+    "conflicts": [],
+    "limitations": [
+      "Current pattern only.",
+      "Undo lasts until a mute changes or the window closes.",
+      "Steps past the track's length are not counted or cleared, as on stock."
+    ]
+  },
+  "platform": {
+    "kind": "elemod",
+    "core": "0.7",
+    "build": "build.json",
+    "events": [
+      "ev_tick"
+    ],
+    "claims": [
+      "ui:FUNC + PLAY held in the TRIG MUTES window"
+    ]
+  },
+  "resources": {
+    "memoryBytes": 0,
+    "fastBytes": 0,
+    "load": {
+      "display": "None",
+      "method": "static",
+      "conditions": "Runs on the UI tick, only while the window is open; nothing in the audio interrupt."
+    }
+  },
+  "evidence": {
+    "tier": "none",
+    "moduleVersion": "0.1.0-experimental",
+    "sourceSha256": null,
+    "reports": [],
+    "hardware": null,
+    "verifiedBy": null
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "Emulator only; not tested on a unit."
+  },
+  "license": {
+    "spdx": "GPL-3.0-or-later",
+    "file": "LICENSE",
+    "declaration": "Original work by the author."
+  },
+  "media": [
+    {
+      "path": "media/thumbnail.svg",
+      "kind": "thumbnail",
+      "caption": "Trig Mute View thumbnail",
+      "alt": "Placeholder thumbnail for Trig Mute View",
+      "credit": "bgeorge77",
+      "license": "GPL-3.0-or-later",
+      "source": "Original placeholder from the Modwerk SDK template; replace with your own artwork."
+    }
+  ]
+}

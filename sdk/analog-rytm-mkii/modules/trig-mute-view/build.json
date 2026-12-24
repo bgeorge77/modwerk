@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "sources": [
+    "src/main.c"
+  ],
+  "defsym": {},
+  "cflags": [],
+  "weak": [],
+  "subscribe": [
+    {
+      "event": "ev_tick",
+      "fn": "trig_mute_tick",
+      "order": 60
+    }
+  ],
+  "contribute": [],
+  "collections": {},
+  "copied": [],
+  "regions": [],
+  "claims": [
+    "ui:FUNC + PLAY held in the TRIG MUTES window"
+  ],
+  "requires": [],
+  "derive": null,
+  "releases": {
+    "1.74": {
+      "defsym": {},
+      "cflags": [],
+      "sites": [
+        {
+          "addr": "0x401d5ca0",
+          "len": 4,
+          "stockSha256": "44dcf0d8e9c93055d27242340919eb02780d184b0f8b70c13291b02f464b5886",
+          "op": "ptr",
+          "target": "trig_mute_draw"
+        },
+        {
+          "addr": "0x401d5cc8",
+          "len": 4,
+          "stockSha256": "f103dccc8a70bf78cf9525ae3dcf4e0897cce56a04606468ad96a7f4adf2b93b",
+          "op": "ptr",
+          "target": "trig_mute_clear"
+        }
+      ]
+    }
+  }
+}
