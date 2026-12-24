@@ -5,7 +5,7 @@ Trigs that start the sampler, for the Analog Rytm MKII on OS 1.74. Idea: bgeorge
 ## Use
 
 1. On a spare track, open the machine list (FUNC + SRC) and choose REC, below DISABLE. The track makes no sound.
-2. Its SYNTH page has three knobs:
+2. Its SYNTH page has three knobs. SRC and SLOT show their value, LEN is a dial:
    - **A, SRC:** what is recorded, the same list as on the SAMPLING page. Starts on MAIN.
    - **B, LEN:** the length, 1 to 128 sixteenths at the tempo. Starts on 16.
    - **C, SLOT:** the empty project sample slot the recording appears in, 1 to 127. Starts on 127. A `!` after the number means the slot holds a sample, which is left alone. `WAIT` instead of a number means a take made by hand is not saved or discarded yet: rec trigs wait for it.
@@ -14,7 +14,7 @@ Trigs that start the sampler, for the Analog Rytm MKII on OS 1.74. Idea: bgeorge
 
 A trig later in the pattern than the rec trig plays what was just recorded. A trig on the same step as the rec trig plays the take from the loop before.
 
-SRC, LEN and SLOT take parameter locks. Each slot recorded to keeps its own take, so one trig can record to 127 and another, with SLOT locked to 126, to 126. A trig for another slot ends the take that is running. Up to eight slots share the 33 seconds; when there is no room, the slot recorded longest ago is emptied. Trig conditions, FILL, probability, retrigs and mutes work as on any track: mute the REC track to keep the take. Its pad starts a recording too.
+SRC, LEN and SLOT take parameter locks. Each slot recorded to keeps its own take, so one trig can record to 127 and another, with SLOT locked to 126, to 126. A trig for another slot ends the take that is running. All 127 slots can hold takes and share the 33 seconds. A slot that needs a new place gets the memory after the last one given out, round and round, and the takes that lie there are emptied. A trig for a slot that holds a sample records nothing. Trig conditions, FILL, probability, retrigs and mutes work as on any track: mute the REC track to keep the take. Its pad starts a recording too.
 
 To keep a take, press SAMPLING, trim and save. The page shows every slot's take, one after the other. No new take starts while that page is open.
 
@@ -22,7 +22,7 @@ To keep a take, press SAMPLING, trim and save. The page shows every slot's take,
 
 - One recorder: mono, 33 seconds, shared with sampling by hand. A take made by hand is not recorded over until it is saved or discarded.
 - The take is lost at power-off unless saved. Projects keep the REC track and its settings.
-- MAIN records the playing track too, so a loop can build up.
+- MAIN records the playing track too, so a loop can build up into noise when the player is loud. Record another source, or turn the player down.
 - After a rec trig there is an unsaved take in the recorder, so FUNC + SAMPLING does nothing (as in stock). To record by hand, press SAMPLING, then FUNC + NO to discard, or save it.
 - A take by hand uses the same memory, so the slots play whatever it left there until the next rec trig.
 - A take is not normalized, unless it ends with the SAMPLING page open.

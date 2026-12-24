@@ -53,3 +53,10 @@ struct sample {
 // The view stack.
 #define BRAIN (*(volatile uint32_t *)0x419f28f8)
 #define SAMPLER_VIEW 0x40234800u
+
+// The knobs' records in RAM and stock's large text, as the LFO page's DST and MOD use them.
+#define KNOB(id) ((volatile uint32_t *)(0x419a4888 + 84 * (id)))
+#define LIKE_MODE 70
+#define LIKE_SMP 41
+#define LARGE_FONT ((uint32_t (*)(uint32_t))0x40071be8)
+#define LARGE_TEXT ((void (*)(void *, uint32_t, int32_t, int32_t, int32_t, int32_t, const char *, const char *, ...))0x4007154c)

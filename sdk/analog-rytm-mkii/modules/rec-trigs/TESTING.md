@@ -1,5 +1,17 @@
 # Testing
 
+## 0.3.0-experimental, 24 December 2026
+
+rytm-emu, build RE03. New: SRC and SLOT as values, takes in all 127 slots, a lighter fade at the cuts. 0.2.0 ran on a unit (bgeorge77): locks on SRC and SLOT work; load up to 87 / 98, highest block 100; once a harsh noise with a trig and a rec trig on one step, gone after a power cycle. **Not reproduced** in the emulator on 0.2.0 or 0.3.0 (rec trig and player on every step with SLOT turning, 16 s; player at full level, MAIN, up to eight loops): no noise in the player or in any take.
+
+| Check | Result |
+| --- | --- |
+| Page | MAIN, 127 and WAIT in large letters; AUD L+R (the widest) and CH/OH fit |
+| A rec trig a step, LEN 1, SLOT turned through the range | 114 slots with takes, none overlap |
+| Work per take | About 3,800 instructions, 11,300 in 0.2.0 (averages; peaks not measured) |
+| Two slots with a player each, a slot no longer recorded, SAMPLING page, WAIT, occupied slot, FILL, MUTE mode, 30 BPM with LEN 128, power off and on, no REC track against the build without the module, start cut at -175 | As in 0.2.0 |
+| Random keys with RECORD, 12 runs | No crash; same two silent ends as in 0.2.0 |
+
 ## 0.2.0-experimental, 24 December 2026
 
 rytm-emu, build RE02. New: a take for each slot, SLOT locks, no click at the cut, `WAIT`. 0.1.0 ran on a unit (bgeorge77): records, plays, MUTE and FILL as expected; a start click on some material, no SLOT locks.
