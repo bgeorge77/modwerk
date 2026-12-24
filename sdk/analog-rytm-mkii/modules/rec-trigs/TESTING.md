@@ -1,5 +1,26 @@
 # Testing
 
+## 0.2.0-experimental, 24 December 2026
+
+rytm-emu, build RE02. New: a take for each slot, SLOT locks, no click at the cut, `WAIT`. 0.1.0 ran on a unit (bgeorge77): records, plays, MUTE and FILL as expected; a start click on some material, no SLOT locks.
+
+| Check | Result |
+| --- | --- |
+| SLOT 127, a trig on step 9 locked to another slot | Two takes, side by side |
+| A track on each slot | Each plays its own take (correlation 0.995 and 0.997) |
+| One slot no longer recorded | Its take stays the same, sample for sample, while the other goes on |
+| LEN 128 on more slots than fit | The slot recorded longest ago is emptied; no takes overlap |
+| Take cut at -175 in a ringing sound | Starts at 0; identical to the uncut sound from sample 256 on; largest step inside 5 |
+| Take starting on a drum hit | Peak of the first 10 ms unchanged |
+| SAMPLING page after two takes | Both shown |
+| Take by hand | Rec trigs wait, SLOT shows WAIT when turned; not recorded over |
+| SLOT on a slot in use | Left alone |
+| FILL, MUTE mode, 30 BPM with LEN 128, power off and on | As in 0.1.0 |
+| Other tracks with and without the rec trig, and without the module | Sample for sample the same |
+| Random keys, 16 s each, with RECORD, 8 of them from a pattern with a SLOT lock | 12 runs, no crash. 10 play afterwards, one had cleared its pattern, one met stock's dead PLAY (below) |
+
+Not tested: 0.2.0 on a unit, more than what is listed under 0.1.0.
+
 ## 0.1.0-experimental, 24 December 2026
 
 rytm-emu, build RE01, four send effects and LFO RND beside it. Not tested on a unit.
