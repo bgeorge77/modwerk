@@ -1,0 +1,110 @@
+{
+  "schemaVersion": 3,
+  "id": "fill-rec",
+  "name": "Fill Rec",
+  "version": "0.2.0-experimental",
+  "machine": "analog-rytm-mkii",
+  "category": "playback",
+  "exclusive": false,
+  "author": {
+    "github": "bgeorge77",
+    "credits": [
+      "bgeorge77"
+    ]
+  },
+  "maintainers": [
+    "bgeorge77"
+  ],
+  "presentation": {
+    "label": "FILL REC",
+    "family": "Performance",
+    "summary": "Trigs you live-record during a fill, or tap in the grid with FILL held, get the FILL condition.",
+    "overview": "In LIVE RECORDING, new trigs played while FILL is held, locked or running for one loop are recorded with the FILL condition. Steps that already have a trig keep theirs. In GRID RECORDING, hold FILL and tap a TRIG key: the trig there, new or old, gets the FILL condition.",
+    "highlights": [
+      "Play a fill in instead of programming it",
+      "Works with FILL held, locked or for one loop",
+      "Trigs already in the pattern keep their condition",
+      "Hold FILL and tap TRIG keys to set FILL trigs in the grid"
+    ],
+    "usage": [
+      "Press RECORD + PLAY for LIVE RECORDING.",
+      "Hold FUNC and tap FILL twice to lock the fill on.",
+      "Play pads or TRIG keys: new trigs get the FILL condition.",
+      "Tap FILL to end the fill and record as normal.",
+      "In GRID RECORDING, hold FILL and tap TRIG keys: those trigs get the FILL condition."
+    ]
+  },
+  "access": {
+    "location": "LIVE RECORDING while a fill is on; GRID RECORDING with FILL held.",
+    "steps": [
+      "Press RECORD + PLAY for LIVE RECORDING.",
+      "Hold FUNC and tap FILL twice to lock the fill on.",
+      "Play pads or TRIG keys: new trigs get the FILL condition.",
+      "Tap FILL to end the fill and record as normal.",
+      "In GRID RECORDING, hold FILL and tap TRIG keys: those trigs get the FILL condition."
+    ],
+    "screenshots": []
+  },
+  "controls": [],
+  "compatibility": {
+    "releases": [
+      "1.74"
+    ],
+    "requires": [],
+    "conflicts": [],
+    "limitations": [
+      "Tracks with EUC on record as on stock, without the FILL condition.",
+      "A note held over later steps erases their trigs, as on stock.",
+      "Not tested beside Live Rec Retrig Fix, which changes other parts of the same recorder.",
+      "With EUC on, tapping a FILL pulse again leaves it as it is, as stock leaves every pulse.",
+      "For TRIG held, then FILL, add Quick Trig Conditions."
+    ]
+  },
+  "platform": {
+    "kind": "elemod",
+    "core": "0.7",
+    "build": "build.json",
+    "events": [],
+    "claims": [
+      "ui:live recording during a fill",
+      "ui:FILL + TRIG in GRID RECORDING"
+    ]
+  },
+  "resources": {
+    "memoryBytes": 0,
+    "fastBytes": 0,
+    "load": {
+      "display": "None",
+      "method": "static",
+      "conditions": "Runs in the UI task once per live-recorded note or grid TRIG press; nothing in the audio interrupt."
+    }
+  },
+  "evidence": {
+    "tier": "none",
+    "moduleVersion": "0.2.0-experimental",
+    "sourceSha256": null,
+    "reports": [],
+    "hardware": null,
+    "verifiedBy": null
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "0.1.2 used on a unit by the author; 0.2.0's grid part is emulator only."
+  },
+  "license": {
+    "spdx": "GPL-3.0-or-later",
+    "file": "LICENSE",
+    "declaration": "Original work by the author."
+  },
+  "media": [
+    {
+      "path": "media/thumbnail.svg",
+      "kind": "thumbnail",
+      "caption": "Fill Rec thumbnail",
+      "alt": "Placeholder thumbnail for Fill Rec",
+      "credit": "bgeorge77",
+      "license": "GPL-3.0-or-later",
+      "source": "Original placeholder from the Modwerk SDK template; replace with your own artwork."
+    }
+  ]
+}

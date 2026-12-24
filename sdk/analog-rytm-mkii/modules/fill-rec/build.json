@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 1,
+  "sources": [
+    "src/main.c"
+  ],
+  "defsym": {},
+  "cflags": [],
+  "weak": [],
+  "subscribe": [],
+  "contribute": [],
+  "collections": {},
+  "copied": [],
+  "regions": [],
+  "claims": [
+    "ui:live recording during a fill",
+    "ui:FILL + TRIG in GRID RECORDING"
+  ],
+  "requires": [],
+  "derive": null,
+  "releases": {
+    "1.74": {
+      "defsym": {},
+      "cflags": [],
+      "sites": [
+        {
+          "addr": "0x400b46ba",
+          "len": 6,
+          "stockSha256": "ab1198f90faa7cc696d6d2c4305dcf1f4dac3eba76ca3a2199d253b1bea3d0c6",
+          "op": "jsr",
+          "target": "fill_rec_place"
+        },
+        {
+          "addr": "0x4009974e",
+          "len": 8,
+          "stockSha256": "8d5e2fd061d65813b3ebfd66f38bc913b33da9f8b4f069d74921851761753020",
+          "op": "jmp",
+          "target": "fill_rec_next_loop"
+        },
+        {
+          "addr": "0x4003d5ca",
+          "len": 6,
+          "stockSha256": "79daed1c418687cbe07c08244f56d2055fed78e28d8ae4e4091ca1770de2c2c1",
+          "op": "jsr",
+          "target": "fill_rec_grid_euclid"
+        },
+        {
+          "addr": "0x4003d5f2",
+          "len": 6,
+          "stockSha256": "ab1198f90faa7cc696d6d2c4305dcf1f4dac3eba76ca3a2199d253b1bea3d0c6",
+          "op": "jsr",
+          "target": "fill_rec_grid_place"
+        },
+        {
+          "addr": "0x4003d642",
+          "len": 6,
+          "stockSha256": "ab1198f90faa7cc696d6d2c4305dcf1f4dac3eba76ca3a2199d253b1bea3d0c6",
+          "op": "jsr",
+          "target": "fill_rec_grid_place"
+        },
+        {
+          "addr": "0x4003d6f6",
+          "len": 6,
+          "stockSha256": "da74ddc593a8fc9c9d11be7773e70dfc6ac09dac2b0031ccc1b632d6b25cd528",
+          "op": "jsr",
+          "target": "fill_rec_grid_lock"
+        },
+        {
+          "addr": "0x4003d70c",
+          "len": 6,
+          "stockSha256": "c34a81b27242a51061c40c6e0f51d08ad4f56d783afa4fe1dc66ab46751e3031",
+          "op": "jsr",
+          "target": "fill_rec_grid_trig"
+        }
+      ]
+    }
+  }
+}
