@@ -48,6 +48,7 @@
 #define KEY_YES 0x44
 #define KEY_NO 0x45
 #define KEY_PUSH_A 0x70
+#define KEY_PUSH_LEVEL 0x78                 // the LEVEL knob's push
 #define KEY_FUNC 0x80
 #define KEY_PAD_FIRST 0x90                  // the twelve pads, BD first
 #define KEY_PLAY_MODE 0xb5

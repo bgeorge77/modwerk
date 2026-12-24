@@ -26,7 +26,7 @@
       "Paired voices move together or one at a time"
     ],
     "usage": [
-      "Press PLAY MODE twice quickly.",
+      "Push the LEVEL knob, or press PLAY MODE twice quickly.",
       "Turn a knob to move its voice.",
       "Turn LEVEL to pick LEV, AMP, PAN, DEL or REV.",
       "Press a paired voice's knob to pick both tracks, the first or the second.",
@@ -34,9 +34,9 @@
     ]
   },
   "access": {
-    "location": "PLAY MODE pressed twice, from any sound or FX page.",
+    "location": "Push the LEVEL knob, or press PLAY MODE twice, from any sound or FX page.",
     "steps": [
-      "Press PLAY MODE twice quickly.",
+      "Push the LEVEL knob, or press PLAY MODE twice quickly.",
       "Turn LEVEL to pick the row, a knob to move its voice.",
       "Press PLAY MODE once to leave."
     ],
@@ -66,6 +66,7 @@
     ],
     "claims": [
       "ui:PLAY MODE pressed twice",
+      "ui:LEVEL pushed with no turn, on a sound page",
       "ui:knobs A-H and their presses, LEVEL, while the MIXER page shows"
     ]
   },

@@ -13,11 +13,11 @@ While PAGE is held the page stays and its knobs keep working, so levels can be r
 
 ## Tutorial
 
-1. Press PLAY MODE (the key beside MUTE) twice, quickly. The MIXER page opens over whatever page was showing. The selected track does not change.
+1. Push the LEVEL knob, or press PLAY MODE (the key beside MUTE) twice quickly. The MIXER page opens over whatever page was showing. The selected track does not change.
 2. Turn knobs A to H to set each track.
 3. Turn LEVEL to pick the row. The footer's left box shows the row and a dot for each row.
 4. Press a pair's knob to choose what it moves: both tracks (`CH/OH`), the first (`CH/--`), the second (`--/OH`).
-5. Press PLAY MODE once, or any page key or FX, to leave.
+5. Push LEVEL again, press PLAY MODE once, or press any page key or FX, to leave.
 
 ## Rows
 
@@ -33,6 +33,9 @@ While PAGE is held the page stays and its knobs keep working, so levels can be r
 Every row shows and writes the kit's own value. Nothing is copied or stored by the module, so the same value shows on the stock pages and saves with the kit.
 
 ## How it behaves
+
+- The two ways in remind of themselves once after power on: the first turn of LEVEL shows PUSH LEVEL FOR MIXER for a second, the first single press of PLAY MODE shows DOUBLE-TAP PLAY MODE FOR MIXER. A way already used shows no reminder.
+- Only a push of LEVEL with no turn opens the page, and only on a sound or FX page. Stock keeps the key: pushed and turned it still sets the track level in bigger steps, and in menus and lists it still selects. With FUNC, YES or NO held the push does nothing here.
 
 - A pair shows two small faders side by side, one a track, whatever the knob is set to move. With a pair on both, the knob is one fader for the two and keeps the gap between them. Up, it stops when the louder track reaches 127, so the quieter stays its gap below. Down, the quieter reaches 0 first and the louder carries on to 0; turned back up, the louder comes in first and the quieter at its gap. The gap of a track waiting at 0 is remembered only until either track is changed some other way (its own knob, a kit load), and is lost at power off: the two then move together from where they are. Nothing is added to the kit. On PAN the pair stops when either track reaches an end. On PAN the marker is the track the knob moves, the tick under the line the pair's other track.
 - LEV and AMP show a small meter at each fader's right, from the pad glow.
