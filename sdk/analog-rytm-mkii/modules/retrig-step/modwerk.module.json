@@ -1,0 +1,101 @@
+{
+  "schemaVersion": 3,
+  "id": "retrig-step",
+  "name": "One-Step Retrigs",
+  "version": "0.1.0-experimental",
+  "machine": "analog-rytm-mkii",
+  "category": "playback",
+  "exclusive": false,
+  "author": {
+    "github": "bgeorge77",
+    "credits": [
+      "bgeorge77"
+    ]
+  },
+  "maintainers": [
+    "bgeorge77"
+  ],
+  "presentation": {
+    "label": "RTRG 1 STEP",
+    "family": "Performance",
+    "summary": "A new trig's retrig starts at one step: LEN 1/16 and RATE 1/32, two hits, in place of LEN 1/4 and RATE 1/16.",
+    "overview": "On stock every new trig carries the retrig settings LEN 1/4, RATE 1/16, so splitting one step means turning LEN down each time. With this module a new trig carries LEN 1/16 and RATE 1/32. Switch its retrig on and the step plays two hits; turn RATE up for three (1/48), four (1/64) or five (1/80).",
+    "highlights": [
+      "Retrig on = two hits in the step",
+      "Nothing else about retrigs changes"
+    ],
+    "usage": [
+      "In GRID RECORDING, hold a trig and tap RTRG.",
+      "Press UP or turn knob A to switch retrig on: two hits.",
+      "Turn knob E for more hits, knob H to fade them."
+    ]
+  },
+  "access": {
+    "location": "The RETRIG window of a trig in GRID RECORDING.",
+    "steps": [
+      "In GRID RECORDING, hold a trig and tap RTRG.",
+      "Press UP or turn knob A to switch retrig on: two hits.",
+      "Turn knob E for more hits, knob H to fade them."
+    ],
+    "screenshots": []
+  },
+  "controls": [],
+  "compatibility": {
+    "releases": [
+      "1.74"
+    ],
+    "requires": [],
+    "conflicts": [],
+    "limitations": [
+      "Trigs already in a pattern keep their settings.",
+      "The step is a 1/16 at 1x track speed.",
+      "The RETRIG menu of a track (RTRG + pad) keeps its own settings."
+    ]
+  },
+  "platform": {
+    "kind": "elemod",
+    "core": "0.7",
+    "build": "build.json",
+    "events": [],
+    "claims": [
+      "ui:retrig LEN and RATE a new trig starts with"
+    ]
+  },
+  "resources": {
+    "memoryBytes": 0,
+    "fastBytes": 0,
+    "load": {
+      "display": "None",
+      "method": "static",
+      "conditions": "Two changed constants; no added code."
+    }
+  },
+  "evidence": {
+    "tier": "none",
+    "moduleVersion": "0.1.0-experimental",
+    "sourceSha256": null,
+    "reports": [],
+    "hardware": null,
+    "verifiedBy": null
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "Emulator only: new, removed, copied and live-recorded trigs, power cycle, random keys."
+  },
+  "license": {
+    "spdx": "GPL-3.0-or-later",
+    "file": "LICENSE",
+    "declaration": "Original work by the author."
+  },
+  "media": [
+    {
+      "path": "media/thumbnail.svg",
+      "kind": "thumbnail",
+      "caption": "One-Step Retrigs thumbnail",
+      "alt": "Placeholder thumbnail for One-Step Retrigs",
+      "credit": "bgeorge77",
+      "license": "GPL-3.0-or-later",
+      "source": "Original placeholder from the Modwerk SDK template; replace with your own artwork."
+    }
+  ]
+}

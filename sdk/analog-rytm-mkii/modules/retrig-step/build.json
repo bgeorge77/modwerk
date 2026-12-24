@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "sources": [
+    "src/retrig-step.s"
+  ],
+  "defsym": {},
+  "cflags": [],
+  "weak": [],
+  "subscribe": [],
+  "contribute": [],
+  "collections": {},
+  "copied": [],
+  "regions": [],
+  "claims": [
+    "ui:retrig LEN and RATE a new trig starts with"
+  ],
+  "requires": [],
+  "derive": null,
+  "releases": {
+    "1.74": {
+      "defsym": {},
+      "cflags": [],
+      "sites": [
+        {
+          "addr": "0x400c0b76",
+          "len": 4,
+          "stockSha256": "537bdef352ebfb2c62a053079c58c450392fa84a65f0cad59734073a76ad5e28",
+          "op": "bytes",
+          "new": "4878000e",
+          "kind": "code"
+        },
+        {
+          "addr": "0x400c0b82",
+          "len": 4,
+          "stockSha256": "03c5c71d43fb8a594172328716e79232ff365c6f129908dc540f085c86086aa5",
+          "op": "bytes",
+          "new": "4878000c",
+          "kind": "code"
+        }
+      ]
+    }
+  }
+}
