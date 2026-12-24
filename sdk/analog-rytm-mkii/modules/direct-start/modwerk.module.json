@@ -1,0 +1,101 @@
+{
+  "schemaVersion": 3,
+  "id": "direct-start",
+  "name": "Improved DIRECT START",
+  "version": "0.1.0-experimental",
+  "machine": "analog-rytm-mkii",
+  "category": "playback",
+  "exclusive": false,
+  "author": {
+    "github": "bgeorge77",
+    "credits": [
+      "bgeorge77"
+    ]
+  },
+  "maintainers": [
+    "bgeorge77"
+  ],
+  "presentation": {
+    "label": "DIRECT START",
+    "family": "Performance",
+    "summary": "In DIRECT START mode, a pattern picked on the beat or a little after it starts at once and stays on the grid. Stock makes it wait for the next 16th.",
+    "overview": "Changes when stock's DIRECT START restarts, and nothing else. A pick up to a third of a 16th after the beat counts for that beat. No new keys and no settings.",
+    "highlights": [
+      "Tap on the beat, hear it on the beat",
+      "The new pattern stays in step with the old one's 16ths",
+      "MIDI clock out is undisturbed"
+    ],
+    "usage": [
+      "Press FUNC + BANK B: PTN: DIRECT START, stock's own pattern mode.",
+      "Play, hold a BANK key and press a TRIG key on the beat.",
+      "The new pattern starts at once, on the grid, even if the press came a little late."
+    ]
+  },
+  "access": {
+    "location": "Stock's DIRECT START pattern mode, FUNC + BANK B.",
+    "steps": [
+      "Press FUNC + BANK B: PTN: DIRECT START, stock's own pattern mode.",
+      "Play, hold a BANK key and press a TRIG key on the beat.",
+      "The new pattern starts at once, on the grid, even if the press came a little late."
+    ],
+    "screenshots": []
+  },
+  "controls": [],
+  "compatibility": {
+    "releases": [
+      "1.74"
+    ],
+    "requires": [],
+    "conflicts": [],
+    "limitations": [
+      "On an external MIDI clock, DIRECT START stays stock's.",
+      "SEQUENTIAL, DIRECT JUMP and TEMP JUMP are stock's."
+    ]
+  },
+  "platform": {
+    "kind": "elemod",
+    "core": "0.7",
+    "build": "build.json",
+    "events": [
+      "ev_render_out"
+    ],
+    "claims": []
+  },
+  "resources": {
+    "memoryBytes": 0,
+    "fastBytes": 0,
+    "load": {
+      "display": "None",
+      "method": "static",
+      "conditions": "One test an audio block at its end; more only for the few milliseconds after a pick."
+    }
+  },
+  "evidence": {
+    "tier": "none",
+    "moduleVersion": "0.1.0-experimental",
+    "sourceSha256": null,
+    "reports": [],
+    "hardware": null,
+    "verifiedBy": null
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "Emulator only; not tested on a unit."
+  },
+  "license": {
+    "spdx": "GPL-3.0-or-later",
+    "file": "LICENSE",
+    "declaration": "Original work by the author."
+  },
+  "media": [
+    {
+      "path": "media/thumbnail.svg",
+      "kind": "thumbnail",
+      "caption": "Improved DIRECT START thumbnail",
+      "alt": "Placeholder thumbnail for Improved DIRECT START",
+      "credit": "bgeorge77",
+      "license": "GPL-3.0-or-later",
+      "source": "Original placeholder from the Modwerk SDK template; replace with your own artwork."
+    }
+  ]
+}

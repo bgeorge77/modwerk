@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "sources": [
+    "src/main.c"
+  ],
+  "defsym": {},
+  "cflags": [],
+  "weak": [],
+  "subscribe": [
+    {
+      "event": "ev_render_out",
+      "fn": "direct_start_block",
+      "order": 50
+    }
+  ],
+  "contribute": [],
+  "collections": {},
+  "copied": [],
+  "regions": [],
+  "claims": [],
+  "requires": [],
+  "derive": null,
+  "releases": {
+    "1.74": {
+      "defsym": {},
+      "cflags": [],
+      "sites": [
+        {
+          "addr": "0x4003e9d0",
+          "len": 6,
+          "stockSha256": "b7522472e8ac7f5c71d305c89768c0388b809a9fd8bfad39452b018e75f8ec77",
+          "op": "jsr",
+          "target": "direct_start_pick"
+        }
+      ]
+    }
+  }
+}
