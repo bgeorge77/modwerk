@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "sources": [
-    "src/retrig-step.s"
+    "src/main.c"
   ],
   "defsym": {},
   "cflags": [],
@@ -12,7 +12,8 @@
   "copied": [],
   "regions": [],
   "claims": [
-    "ui:retrig LEN and RATE a new trig starts with"
+    "ui:retrig LEN and RATE a new trig starts with",
+    "ui:retrig LEN when a trig's retrig is switched on"
   ],
   "requires": [],
   "derive": null,
@@ -36,6 +37,20 @@
           "op": "bytes",
           "new": "4878000c",
           "kind": "code"
+        },
+        {
+          "addr": "0x400e2f26",
+          "len": 6,
+          "stockSha256": "2b3a5bc8fd3b648869100fbe6590f69a4fe7a1f78670071abcf419a9efde5cac",
+          "op": "jsr",
+          "target": "retrig_length_flag"
+        },
+        {
+          "addr": "0x400e3698",
+          "len": 4,
+          "stockSha256": "d612b9dd53f2a13cc2706e23d6b463f2969cc2c204b0c1cbc21c26786b346784",
+          "op": "ptr",
+          "target": "retrig_length_flag"
         }
       ]
     }

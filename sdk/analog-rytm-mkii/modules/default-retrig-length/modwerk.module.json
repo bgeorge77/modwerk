@@ -1,8 +1,8 @@
 {
   "schemaVersion": 3,
-  "id": "retrig-step",
-  "name": "One-Step Retrigs",
-  "version": "0.1.0-experimental",
+  "id": "default-retrig-length",
+  "name": "Default RETRIG Length",
+  "version": "0.2.0-experimental",
   "machine": "analog-rytm-mkii",
   "category": "playback",
   "exclusive": false,
@@ -16,25 +16,25 @@
     "bgeorge77"
   ],
   "presentation": {
-    "label": "RTRG 1 STEP",
+    "label": "RTRG LEN",
     "family": "Performance",
-    "summary": "A new trig's retrig starts at one step: LEN 1/16 and RATE 1/32, two hits, in place of LEN 1/4 and RATE 1/16.",
-    "overview": "On stock every new trig carries the retrig settings LEN 1/4, RATE 1/16, so splitting one step means turning LEN down each time. With this module a new trig carries LEN 1/16 and RATE 1/32. Switch its retrig on and the step plays two hits; turn RATE up for three (1/48), four (1/64) or five (1/80).",
+    "summary": "Switch a trig's retrig on and it lasts as long as the trig: LEN starts as the trig's own LEN, one step at the least, at RATE 1/32.",
+    "overview": "On stock every trig's retrig starts at LEN 1/4, RATE 1/16. With this module it starts at the trig's own LEN (its lock, or the TRIG page's LEN), and never shorter than one step. RATE starts at 1/32, two hits a step.",
     "highlights": [
-      "Retrig on = two hits in the step",
-      "Nothing else about retrigs changes"
+      "Retrig lasts as long as the trig",
+      "A retrig you have set up is left alone"
     ],
     "usage": [
-      "In GRID RECORDING, hold a trig and tap RTRG.",
-      "Press UP or turn knob A to switch retrig on: two hits.",
+      "Set the trig's LEN on the TRIG page if you want a longer roll.",
+      "Hold the trig in GRID RECORDING, tap RTRG and press UP or turn knob A.",
       "Turn knob E for more hits, knob H to fade them."
     ]
   },
   "access": {
     "location": "The RETRIG window of a trig in GRID RECORDING.",
     "steps": [
-      "In GRID RECORDING, hold a trig and tap RTRG.",
-      "Press UP or turn knob A to switch retrig on: two hits.",
+      "Set the trig's LEN on the TRIG page if you want a longer roll.",
+      "Hold the trig in GRID RECORDING, tap RTRG and press UP or turn knob A.",
       "Turn knob E for more hits, knob H to fade them."
     ],
     "screenshots": []
@@ -47,8 +47,8 @@
     "requires": [],
     "conflicts": [],
     "limitations": [
-      "Trigs already in a pattern keep their settings.",
-      "The step is a 1/16 at 1x track speed.",
+      "A trig LEN shorter than 1/16 still gives a one-step roll.",
+      "Changing the trig's LEN after its retrig is on does not change the roll.",
       "The RETRIG menu of a track (RTRG + pad) keeps its own settings."
     ]
   },
@@ -58,7 +58,8 @@
     "build": "build.json",
     "events": [],
     "claims": [
-      "ui:retrig LEN and RATE a new trig starts with"
+      "ui:retrig LEN and RATE a new trig starts with",
+      "ui:retrig LEN when a trig's retrig is switched on"
     ]
   },
   "resources": {
@@ -67,12 +68,12 @@
     "load": {
       "display": "None",
       "method": "static",
-      "conditions": "Two changed constants; no added code."
+      "conditions": "Runs in the UI task when a retrig is switched on; nothing in the audio interrupt."
     }
   },
   "evidence": {
     "tier": "none",
-    "moduleVersion": "0.1.0-experimental",
+    "moduleVersion": "0.2.0-experimental",
     "sourceSha256": null,
     "reports": [],
     "hardware": null,
@@ -80,7 +81,7 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "Emulator only: new, removed, copied and live-recorded trigs, power cycle, random keys."
+    "summary": "Emulator only."
   },
   "license": {
     "spdx": "GPL-3.0-or-later",
@@ -91,8 +92,8 @@
     {
       "path": "media/thumbnail.svg",
       "kind": "thumbnail",
-      "caption": "One-Step Retrigs thumbnail",
-      "alt": "Placeholder thumbnail for One-Step Retrigs",
+      "caption": "Default RETRIG Length thumbnail",
+      "alt": "Placeholder thumbnail for Default RETRIG Length",
       "credit": "bgeorge77",
       "license": "GPL-3.0-or-later",
       "source": "Original placeholder from the Modwerk SDK template; replace with your own artwork."
