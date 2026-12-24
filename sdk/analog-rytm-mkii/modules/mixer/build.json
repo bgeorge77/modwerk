@@ -36,6 +36,7 @@
   "regions": [],
   "claims": [
     "ui:PLAY MODE pressed twice",
+    "ui:LEVEL pushed with no turn, on a sound page",
     "ui:knobs A-H and their presses, LEVEL, while the MIXER page shows"
   ],
   "requires": [],

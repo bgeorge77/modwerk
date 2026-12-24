@@ -82,3 +82,21 @@ bg on the unit: holding PAGE with the mixer up made it disappear, with the page 
 | FUNC + two TRIG keys (step loop) with the mixer up | Loop runs, mixer stays |
 
 MX07 image: base 0a1bc0c4 (GAIN STAGES), bg's private send effects (SF01 Chorus, Flanger, Phaser, SF02 WIDTH), Wavefolder, the private LFO RND copy, and the mixer; lock identical to RR17's. Not on a unit.
+
+## Push LEVEL and the reminders (24 December 2026)
+
+Stock OS 1.74 in the emulator, LEVEL pushed with no turn: no change on a sound page (tap, hold, double tap), on the FX track, in MUTE, CHRO, SCNE and PERF mode, or in GRID RECORDING with a trig held. Pushed and turned it sets TRK LEVEL in bigger steps. In the GLOBAL menu it selects the row. The key id is 0x78.
+
+| Check (mixer alone, and in the PF09 set) | Result |
+|---|---|
+| LEVEL tap on a sound page; again | Opens; closes |
+| LEVEL tap that slips 1 and -3 counts | Opens |
+| LEVEL pushed and turned | Stock's bigger steps, page stays shut |
+| LEVEL tap in the GLOBAL menu, in the TRIG MUTES window, with FUNC held, in GRID RECORDING with a trig held | Not opened; stock's own |
+| Opened by PLAY MODE, closed by LEVEL, and the other way round | Both |
+| LEVEL tap in MUTE mode, on GAIN STAGES | Opens |
+| First LEVEL turn; a later one | Reminder for a second; none |
+| First PLAY MODE press | Reminder for a second |
+| Open, pick a row, turn a knob, LEVEL tap | Value set, page shut |
+
+Not on a unit: how easily a real push slips, and whether the reminders read well at a second.

@@ -46,6 +46,11 @@ static unsigned char mode[SLOTS];       // a pair's knob: both tracks, the first
 static unsigned char swallow;           // PLAY MODE's release belongs to a press taken here
 static unsigned char pushed;            // knob presses taken here, a bit each: their releases too
 static unsigned char turned;            // ... turned while down: no click
+static unsigned char level_down;        // LEVEL's push is down and may yet be a click
+static signed char level_slip;          // ... and the counts it has slipped
+static unsigned char hinted;            // reminders shown since power on, a bit each
+static unsigned char hint;              // the reminder up now (HINT_LEVEL, HINT_PLAY_MODE), 0 none
+static unsigned char hint_ticks;        // ... and how long it stays
 static unsigned char dirty;             // ask for a redraw at the next tick
 static unsigned last_hash;
 static unsigned char val[TRACKS];        // the row's values as last read: what is drawn
@@ -58,6 +63,7 @@ static int acc;                         // ... and its counts short of a step
 #define COUNTS 2                        // encoder counts a value step, as the base's SEND page
 #define CLICK_SLACK 8                   // counts a pushed knob may slip and still be a click
 #define METER_TICKS 2                   // ticks a meter reading: 10 a second
+#define HINT_TICKS 20                   // a reminder stays a second
 #define ROW_COUNTS 4                    // LEVEL counts a row
 
 // The knobs A..H and the tracks under them: the pads' layout as far as two rows hold it.
@@ -268,6 +274,28 @@ static void turn(int slot, int steps)
     fresh = 0;
 }
 
+enum { HINT_LEVEL = 1, HINT_PLAY_MODE = 2 };
+
+// The two ways in each remind of themselves once after power on, for a second, the first
+// time their control is touched without opening the page.
+static void remind(int which)
+{
+    if (open || (hinted & which))
+        return;
+    hinted |= (unsigned char)which;
+    hint = (unsigned char)which;
+    hint_ticks = HINT_TICKS;
+    dirty = 1;
+}
+
+static void toggle(void)
+{
+    open = !open;
+    hint = 0;
+    fresh = 0;
+    dirty = 1;
+}
+
 // ev_key. PLAY MODE pressed twice opens the page; pressed once more it closes. A page key
 // or FX closes it and does what it always does.
 int mixer_key(void *brain, char *ev)
@@ -286,11 +314,27 @@ int mixer_key(void *brain, char *ev)
         if (IS_KEY_HELD(KEY_FUNC) || IS_KEY_HELD(KEY_YES) || IS_KEY_HELD(KEY_NO))
             return 0;                   // stock's kit menu, save and reload
         if (open ? in_sight() : (flags & FLAG_DOUBLE) && in_sight()) {
-            open = !open;
-            fresh = 0;
-            dirty = 1;
+            hinted |= HINT_PLAY_MODE;   // found: no reminder needed
+            toggle();
             swallow = 1;
             return 1;
+        }
+        if (in_sight())
+            remind(HINT_PLAY_MODE);
+        return 0;
+    }
+    // A push of LEVEL with no turn opens and closes the page. Stock keeps the key (a push
+    // with a turn is its bigger steps), so the press and release pass through.
+    if (key == KEY_PUSH_LEVEL) {
+        if (down && !repeat) {
+            level_down = !IS_KEY_HELD(KEY_FUNC) && !IS_KEY_HELD(KEY_YES) && !IS_KEY_HELD(KEY_NO) && in_sight();
+            level_slip = 0;
+        } else if (!down) {
+            if (level_down && in_sight()) {
+                hinted |= HINT_LEVEL;
+                toggle();
+            }
+            level_down = 0;
         }
         return 0;
     }
@@ -336,8 +380,19 @@ int mixer_enc(void *brain, char *ev)
 {
     int knob = *(int *)(ev + ENC_KNOB), count = *(int *)(ev + ENC_COUNT), steps;
     (void)brain;
-    if (!up())
+    // LEVEL pushed: a few slipped counts are dropped so that the push stays a click; a real
+    // turn ends the click and goes where it always does.
+    if (knob == ENC_LEVEL && level_down) {
+        level_slip = (signed char)(level_slip + count);
+        if (level_slip > -CLICK_SLACK && level_slip < CLICK_SLACK)
+            return 1;
+        level_down = 0;
+    }
+    if (!up()) {
+        if (knob == ENC_LEVEL && !open && in_sight())
+            remind(HINT_LEVEL);
         return 0;
+    }
     if (knob != ENC_LEVEL && (knob < 0 || knob >= SLOTS))
         return 0;
     // A finger pushing a knob also nudges it. Up to CLICK_SLACK counts are held back while
@@ -399,6 +454,10 @@ static unsigned shown(void)
 // ev_tick, about 20 Hz. The meters are read every METER_TICKS-th.
 void mixer_tick(char *ctrl)
 {
+    if (hint && !--hint_ticks) {
+        hint = 0;
+        dirty = 1;
+    }
     if (!open) {
         if (dirty)
             ctrl[0x20] = 1;             // closed: stock's page, drawn clean
@@ -551,6 +610,31 @@ static void draw_page(void *bmp)
     flip(0, 55, 47, 63);
 }
 
+// A reminder: stock's label font in a framed box over the middle of the page.
+static void draw_hint(void *bmp)
+{
+    char *b = bmp;
+    int top = hint == HINT_LEVEL ? 22 : 18, bottom = hint == HINT_LEVEL ? 42 : 46;
+    g_bmp = bmp;
+    g_w = *(int *)(b + 4);
+    g_h = *(int *)(b + 8);
+    g_stride = *(int *)(b + 12);
+    g_words = *(unsigned **)(b + 16);
+    rect(14, top, 113, bottom, 0);
+    rect(15, top + 1, 112, top + 1, 1);
+    rect(15, bottom - 1, 112, bottom - 1, 1);
+    rect(15, top + 1, 15, bottom - 1, 1);
+    rect(112, top + 1, 112, bottom - 1, 1);
+    if (hint == HINT_LEVEL) {
+        text(64, 31, 1, "PUSH LEVEL");
+        text(64, 38, 1, "FOR MIXER");
+    } else {
+        text(64, 27, 1, "DOUBLE-TAP");
+        text(64, 34, 1, "PLAY MODE");
+        text(64, 41, 1, "FOR MIXER");
+    }
+}
+
 // ev_draw, after each compose.
 void mixer_draw(void *bmp, void *ctrl)
 {
@@ -559,5 +643,6 @@ void mixer_draw(void *bmp, void *ctrl)
         if (!fresh)
             read_row(1);
         draw_page(bmp);
-    }
+    } else if (hint && !open && in_sight())
+        draw_hint(bmp);
 }
