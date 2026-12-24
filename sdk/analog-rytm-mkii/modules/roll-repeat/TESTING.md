@@ -1,0 +1,218 @@
+# Roll Repeat testing
+
+Version 0.1.0-experimental, 22 December 2026. rytm-emu only (`2ac0f1f`), booted from a build of this folder on Modwerk's plain base `1ff3ad57` and stock OS 1.74, compiled with m68k-linux-gnu GCC 13.3. **Nothing has run on a unit.**
+
+"Same as without the roll" compares the steps each track plays, its step and loop counts, and where noted the trigs queued, against the same run without the trig key.
+
+| Check | Result |
+| --- | --- |
+| TRIG 13, 14, 15, 16 on a 16-step pattern | 1, 2, 4 and 8 steps repeat, one step apart; back in time |
+| 16, 15, 14, 13 added in one hold; 13 let go with 16 held | Each narrows inside the last; 16 takes over again |
+| Page playback on page 2 of 32 steps, with 13, 15 and 16 | The page loop returns, same as without the roll |
+| PAGE + NO during a roll | Ends the page loop, the roll goes on |
+| Pattern lengths 3, 5, 12 and 64; tracks of 5, 12, 16, 7, 64 and 2 | Same as without the roll afterwards |
+| Track speeds 2X to 1/8X | Expected step counts; back in time |
+| A pad left out before a roll, and out and in during one | That track plays on; it joins again |
+| 1:2, 2:2, 1ST, not 1ST and other A:B trigs, 50 steps after the roll | Same trigs queued as without the roll |
+| A pattern with swing, 64-step tracks and advanced lengths | Swing kept in the roll; same trigs afterwards |
+| Cued fill during a roll | Runs for as long as without the roll |
+| STOP and a pattern change during a roll | The roll ends, the step lists are empty |
+| GRID and LIVE RECORDING | The keys stay stock's |
+| RECORD pressed during a roll, PAGE already let go | The roll ends, TRIG 13 places no trig |
+| TRIG 13 pressed 60 ms after PAGE; PAGE let go first | Rolls; ends with the trig key |
+| Lights | 13 to 16 dim purple with the page screen, the held one bright, off after PAGE |
+
+Not tested: a unit, sound, micro timing and retrigs inside a roll, song mode, chains, MIDI clock, project load during a roll, the audio load, and other modules beside it.
+
+## Nearest step and running light (RR03, 22 December 2026)
+
+The same emulator, on Modwerk's send-bus base `9e3a63be` with Chorus, Flanger, Phaser and Wavefolder. The table's checks were run again and passed.
+
+| Check | Result |
+| --- | --- |
+| TRIG 13 at 60, 90, 120, 170 and 200 BPM, at about ten points in a step each | Repeats the nearest step every time, one step apart |
+| Running light: no roll, 13 and 14 held, page playback on page 2 of 4, STOP, PAGE let go | On the step heard; still on the repeated step with 13; red and purple return; off after STOP and PAGE |
+| Each of the four effects selected, with 13 and 15 | Rolls; same trigs afterwards as without the roll |
+
+An earlier build (RR02) ran on one Analog Rytm MKII: rolls work and leave out pads that are not green; TRIG 13 was hard to aim, which this build changes.
+
+## Range loop (RR04, 22 December 2026)
+
+rytm-emu, send-bus base `9e3a63be`, the four send effects and LFO RND 1.2.1, linked on RR03's lockfile. The roll checks above gave the same results as RR03. bg reports that RR03 works as intended on an Analog Rytm MKII; RR04 has not run on a unit.
+
+| Check | Result |
+| --- | --- |
+| 5+8, 8+5, 5+7, 5+6, 14+16, 9+12, 1+16; page 2 of 32 steps; page playback on | The right steps loop; same as without the loop afterwards |
+| Patterns of 12 and 8 steps with keys past the end | Stops at the last step; no loop when all of it is past the end |
+| 10 added to 5+8, then 8 and 10 let go | Widens in place, stays, ends |
+| Tracks of 5, 7, 12, 64 and 2 steps; speeds 2X to 1/8X | Each loops its own steps of the same stretch; same as without the loop afterwards |
+| A pad left out before, and out and in during a loop | Plays on; joins again in step |
+| 1:2, 2:2, 1ST and other conditions | Same trigs afterwards as without the loop |
+| GRID, LIVE, RECORD during a loop, STOP, pattern change, a roll straight after | No loop in recording, no trig placed; loop ends; roll works |
+| LFO RND on BD's FRQ in a 1 to 4 loop | A new value on each hit |
+| BD with a retrig on every step or beat, rolled and not | The same trigs; main mix identical, analog voices one sample apart |
+
+
+## Lighter audio block (RR05, 23 December 2026)
+
+bg reports a crackling stutter on audio sent to the send effects as soon as a 1/4 roll is held, on an Analog Rytm MKII. RR05 is meant to fix that. **It has not run on a unit.** rytm-emu, RR04's set and lockfile, compared with RR04 on one pattern of eleven tracks, all sending.
+
+| Check | Result |
+| --- | --- |
+| Instructions a block during a 1/4 roll | Mean 754 (RR04 2,179), most 1,301 (RR04 5,643). The block a key is pressed or let go in still does all tracks at once |
+| Instructions a block with no roll | Mean 110 (RR04 410) |
+| The PRE return with the processor slowed to 96M and 88M instructions a second | A 1/4 roll breaks up throughout on RR04, not on RR05. An occasional break at the busiest moments is left on both, with or without a roll |
+| Every step prepared, pass and loop count, against RR04: 15, 14 and 13 in one hold; 15 and 16, and the range loop 5+8 with 10 added, on tracks of 2 to 64 steps at mixed speeds; pads out and in during a roll; rolls and a range at 300 BPM | The same, 5,966 steps |
+
+A pattern change, STOP then PLAY, and FILL with RECORD pressed during a roll also gave the same steps and counts as RR04.
+
+Not repeated from the tables above: conditional trigs, page playback and the lights.
+
+## Range loop caught, not jumped to (RR08, 23 December 2026)
+
+Emulator only, with the four send effects and LFO RND. "Pressed at" is the sounding step.
+
+| Check | Result |
+|---|---|
+| 9 + 11 pressed at 5 | 5 6 7 8 9 10 11 9 10 11 |
+| 4 + 9 pressed at 5, inside | 5 6 7 8 9 4 5 6 7 8 9 |
+| 2 + 4 pressed at 5, already past | On to 16, 1 2 3 4 2 3 4 |
+| 2 + 4 on page 2 of 32 steps | On to 32, round page 1, caught at 18 |
+| Keys let go, STOP, PAGE or a roll before the loop is reached | Pattern unchanged; a roll takes over as usual |
+| Tracks of 2 to 64 steps and all speeds | Each caught over the same stretch of time |
+| After letting go: step, pass and loop count | Same as never having looped |
+| Rolls 13 to 16, conditions, fills | Same steps as RR04 |
+
+## Block work moved to ev_render_out (RR08, 23 December 2026)
+
+On a unit, rolls and range loops clicked on each 16th in everything fed from the voices' digital copy (delay, send effects), not in the dry sound, and not in stock page loops. `ev_render_in` runs before stock reads the receive DMA's position (0x4011fb8e), which stands on a slot boundary at the interrupt. More than one frame (20.8 us) later stock takes the slot still being filled. With 0.1 us charged per cache miss (an assumed cost) in rytm-emu, the old build took a wrong slot at steps in a roll (12 jumps in 3.75 s, up to 37 us) and on nearly every step of a range loop (46 jumps), none without a roll; this build none (up to 1.9 us). Steps, pass and loop counts equal the same source on `ev_render_in` in nine scenarios (8,674 steps), 300 BPM included. Not run on a unit.
+
+## Page loops in the header (RR09, 23 December 2026)
+
+Emulator only, in the RR08 set.
+
+| Check | Result |
+|---|---|
+| PAGE held, no loop, playing | No banner; stock header |
+| PAGE + TRIG 1, held and after letting go | No banner; loop mark and 1 after the tempo |
+| Pages 1, 2 and 4 | 1 2 and 4 in their places, 3 blank |
+| First frame after PAGE goes down | No banner |
+| FILTER page with page 1 looping | Same header |
+| Stopped with a page loop | Stock header with the stop square |
+| Rolls, FUNC loop, conditions, fills (all earlier cases) | Same output as RR08 |
+
+Header with a kit name (source after RR09, 23 December 2026, emulator): RR09 kept stock's header whenever the title reached column 52, and stock shows the kit's name there a few seconds after a page key, so the mark was mostly missing. Now the name is cut (K001:RYTMLINE shows K001:RYTMLI), with the mark and pages beside the tempo, PAGE held or not. VELOCITY and ATTACK TIME fit whole while their knobs turn. All earlier cases give RR09's output.
+
+## Dice in the header (RR11, 23 December 2026)
+
+Emulator only. Replaces RR09's and RR10's loop mark and digits; the tempo box and the title no longer change.
+
+| Check | Result |
+|---|---|
+| All four pages; 1 and 2; 3; 1, 2 and 4 | Those dice at columns 113 to 119, rows 1 to 7; the rest of the header stock's |
+| Kit name in the title, a knob's name while turning, FILTER page | Title whole, dice shown |
+| PAGE held | No banner |
+| No loop; stopped with a loop | Stock header |
+| Rolls, FUNC loop, conditions, fills | Same steps as RR10 |
+
+## Digits in a black corner, page lights (RR12, 23 December 2026)
+
+Emulator only. Replaces RR11's dice.
+
+| Check | Result |
+|---|---|
+| All four pages; 1 and 2; 3; 1, 2 and 4 | Columns 112 to 127 black, those digits white, play arrow white; tempo and title stock's |
+| No loop; stopped with a loop | Stock header |
+| PAGE held: TRIG 1 to 4 | 0x38 light yellow; 0x1f green once chosen, also when stopped |
+| Lights sampled every 3 to 4 units from PAGE down and from a page key's press | Never stock's red (0x08, 0x0f) |
+| TRIG 13 to 16 under PAGE; a held roll key | 0x58; 0x5f |
+| Rolls, FUNC loop, conditions, fills | Same steps as RR11 |
+
+## Tiny digits with a pixel under looping pages (RR13, 23 December 2026)
+
+Emulator only. Replaces RR12's black corner; the lights are RR12's.
+
+| Check | Result |
+|---|---|
+| All four pages; 1 and 2; 3; 1, 2 and 4 | Columns 112 to 127, rows 1 to 7 black; 1 2 3 4 white in rows 2 to 4; a white pixel in row 6 under those pages; rows 0 and 8 white |
+| Kit name, a knob's name while turning | Title and tempo stock's |
+| No loop; stopped with a loop | Stock header |
+| Rolls, FUNC loop, conditions, fills | Same output as RR12 |
+
+## 1 2 3 4 whenever PAGE is held (RR14, 23 December 2026)
+
+Emulator only.
+
+| Check | Result |
+|---|---|
+| PAGE held, no page chosen, playing and stopped | Strip with 1 2 3 4, no pixels, no banner |
+| PAGE let go, none chosen | Stock header, with its play or stop mark |
+| Pages 1 and 2 chosen, PAGE let go | Strip stays with pixels under 1 and 2 |
+| Both unchosen under PAGE, then let go | Pixels go at once; stock header on letting go |
+| Stopped, page 3 chosen, PAGE let go | Strip stays with a pixel under 3 |
+| Rolls, FUNC loop, conditions, fills | Same output as RR13 |
+
+## Audit: fixes and processor cost (RR15, 24 December 2026)
+
+A second reviewer read the source cold. Emulator only; instruction counts are for `roll_repeat_block`, once an audio block (1,500 blocks a second), counted from its first instruction to its return.
+
+| Instructions a block | RR14 | RR15 |
+|---|---|---|
+| No roll | 103 | 106 |
+| Roll or range held, usual block | 735 to 753 | 542 to 557 |
+| Roll or range held, mean | 757 to 793 | 545 to 586 |
+| Block of a roll key's press, 16 or 64 steps | 4,734 to 5,761 | 4,698 to 5,621 |
+| Block a 12-step range is caught | 8,395 | 8,142 |
+| Heaviest found: 16-step range, 64-step tracks at seven speeds | 18,927 | 17,644 |
+| Header strip, a screen frame (UI thread) | 4,755 | 2,556 |
+| Tick, UI thread, 20 a second: idle, PAGE held, range | 375, 1,275, 2,568 | 383, 1,342, 2,576 |
+
+Changed:
+
+- A rolling track whose counter has not moved is left alone; the list is rewritten only when the counter wraps or is cut, not on every step; page counts are worked out without a loop; the header's pixels go straight into the bitmap.
+- State left by a roll or range that no track took (every pad left out) is cleared, and a project load clears the range too.
+- A missed key release hands over to a roll key still held, as a seen one does.
+- The page lights are not put on after a key that closed stock's PAGE screen. No pattern playing is guarded where the lists and page colours are read. The view's table is copied once.
+
+| Check | Result |
+|---|---|
+| Rolls, FUNC loop, catch, conditions, fills, lengths, speeds (suite, suite2, s3, cr, rg, catch) | Same steps as RR14. One trace line differs by when it was sampled, within a block of the key press |
+| The eleven PAGE screens of RR14 | Same pixels |
+| Lights: PAGE held, pages chosen, roll held, range, after STOP, after PAGE let go | Same as RR14; the page keys go dark within 90 ms of PAGE up |
+| Roll keys let go in odd orders (16, 15, 13 down; 16, 15, 13 up) | Pattern ends where it would have been |
+| Range, STOP, PLAY, range again | Second range caught and looped |
+| Every pad left out, range, pads back, range again | Second range caught, not jumped to |
+
+Not tested: a project load during a roll or range; the same pattern chosen again during a roll; external MIDI clock; FUNC + two trigs inside a menu. Only a unit can show whether the heaviest press block is heard.
+
+## Trig lights given back after a range (RR16, 24 December 2026)
+
+Found by the combined test: in pattern select (BANK held, or bank lock), RR15 left all 16 trig keys dark after a FUNC range. Emulator only.
+
+| Check | Result |
+|---|---|
+| BANK A held, FUNC + TRIG 5 + TRIG 8, let go | Keys outside the range stay red throughout; 5 to 8 purple with the running light; all 16 as before once it ends |
+| Range in the normal view, sampled every 62 ms; PAGE held during a range | Same lights as RR15 |
+| Rolls, FUNC loop, catch, conditions, fills (suite, suite2, s3, cr, rg, catch) | Same output as RR15 |
+
+## Brighter lights, knobs during a roll (RR17, 24 December 2026)
+
+bg on the unit with RR16: the display works; the green page keys and TRIG 13 to 16 looked faint. Green was already the palette's brightest (0x1f), so the yellow went down (0x38 to 0x34) and the purple up (0x58 to 0x5c). Emulator only.
+
+| Check | Result |
+|---|---|
+| PAGE + TRIG 13, 15 or 16 held on TRIG, SRC, FLTR and LFO, all nine knobs turned | Every track's steps the same as without turning; pattern ends where it would have been |
+| Knobs under PAGE + roll, FLTR | Values change as without a roll; the title shows the parameter; the 1 2 3 4 strip stays |
+| Rolls, FUNC loop, catch, conditions, fills | Same output as RR16 but for the two colours |
+
+## Page keys under PAGE (RR18, 24 December 2026)
+
+bg on the unit: with PAGE held on FLTR, SRC did not open SRC, it only left PAGE. Stock 1.74 does the same in the emulator: its PAGE screen takes the six page keys and closes. The PAGE screen's key routine now passes them on to the page underneath. Emulator only.
+
+| Check | Result |
+|---|---|
+| PAGE held on FLTR, then each of TRIG, SRC, SMPL, FLTR, AMP, LFO | The page opens, drawn as without PAGE; the 1 2 3 4 strip and the PAGE lights stay |
+| AMP twice under PAGE | The page behind AMP, as without PAGE |
+| 1/4 roll held, SRC, LFO, a knob turned | Every track's steps the same as with no page key; pattern ends where it would have been |
+| Roll started after a page key; a page chosen after a page key | Rolls; the page key lights green |
+| Rolls, FUNC loop, catch, conditions, fills, range lights in pattern select | Same output as RR17 |

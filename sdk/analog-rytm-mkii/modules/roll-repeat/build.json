@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "sources": [
+    "src/main.c"
+  ],
+  "defsym": {},
+  "cflags": [],
+  "weak": [],
+  "subscribe": [
+    {
+      "event": "ev_key",
+      "fn": "roll_repeat_key",
+      "order": 50
+    },
+    {
+      "event": "ev_tick",
+      "fn": "roll_repeat_tick",
+      "order": 50
+    },
+    {
+      "event": "ev_render_out",
+      "fn": "roll_repeat_block",
+      "order": 50
+    },
+    {
+      "event": "ev_project",
+      "fn": "roll_repeat_project",
+      "order": 50
+    },
+    {
+      "event": "ev_draw",
+      "fn": "roll_repeat_draw",
+      "order": 50
+    }
+  ],
+  "contribute": [],
+  "collections": {},
+  "copied": [],
+  "regions": [],
+  "claims": [
+    "ui:PAGE + TRIG 13-16"
+  ],
+  "requires": [],
+  "derive": null,
+  "releases": {
+    "1.74": {
+      "defsym": {},
+      "cflags": [],
+      "sites": []
+    }
+  }
+}

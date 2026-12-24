@@ -1,0 +1,900 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Roll Repeat for the Analog Rytm MKII: hold PAGE, then hold TRIG 13 to 16 to
+// repeat the last 1, 2, 4 or 8 sixteenths of the whole pattern. Hold FUNC and
+// two or more TRIG keys to loop the steps from the first to the last of them.
+//
+// Stock's page playback keeps a list of steps per track and plays
+// list[step % count] while the real step counter runs on. A roll is a short
+// list there, so the sequencer does the repeating, with its own locks, swing
+// and micro timing, and the pattern comes back where it would have been.
+//
+// roll_repeat_block runs at the END of the audio block (ev_render_out), never at
+// its start: ev_render_in comes before stock reads how far the codec's receive DMA
+// has got (0x4011fb8e), and a frame's delay there (21 us) makes it take the slot
+// still being filled, a click in all that is fed from the voices' digital copy.
+//
+// The keys only say what is wanted. roll_repeat_block, once an audio block,
+// is the one place that touches the sequencer, with interrupts masked. It
+// takes a new roll or range to every track at once, then only looks at TURN
+// tracks a block: the send effects need the time, and stock leaves a whole pulse
+// (8 ms at 300 BPM) between a counter that moves and the next step it prepares.
+// It rebuilds the player's page loop from stock's own page and track choices, and
+// keeps each track's pass and loop counts as if no roll had run, so 1ST and A:B
+// trigs land on the right pass during a roll and after it.
+
+#include "ar2-1.74.h"
+
+#define TRACKS 13
+#define KEY_FUNC 0x80
+#define KEY_PAGE 0x84
+#define KEY_FIRST 12                // TRIG 13
+#define ROLL_KEYS 4
+#define FLAG_DOWN 1
+#define FLAG_REPEAT 8
+#define SIXTEENTH 6                 // pulses
+#define MAX_STEPS 64
+#define RANGE 16                    // `want` for a loop between two keys
+#define EARLY 3                     // pulses a TRIG 13 press may come before its
+                                    // step, 0 to roll the step that sounds
+#define PAGE_STEPS 16
+#define TURN 2                      // tracks looked at a block: all in 4.7 ms
+
+#define DIM 0x5c                    // stock's palette: 0x51 to 0x5f is purple
+#define BRIGHT 0x5f
+#define PAGE_FREE 0x34              // a page key under PAGE: a low yellow (stock's are dim red, 0x08,
+#define PAGE_LOOPS 0x1f             // and red, 0x0f); green once the page is in the loop
+#define RUNNING 0x65                // the running light, a dim white
+#define RUNNING_RANGE 0x6f          // stock's own white, over the keys of a range
+
+#define U8(at) (*(volatile unsigned char *)(at))
+#define S8(at) (*(volatile signed char *)(at))
+#define S16(at) (*(volatile short *)(at))
+#define U16(at) (*(volatile unsigned short *)(at))
+#define U32(at) (*(volatile unsigned *)(at))
+
+typedef unsigned (*singleton_t)(void);
+typedef unsigned (*is_key_held_t)(int key);
+typedef unsigned char (*recording_t)(void *app);
+typedef unsigned (*seq_t)(unsigned project);
+typedef int (*selected_t)(unsigned seq);
+typedef void (*led_t)(int led, int palette);
+#define PROJECT ((singleton_t)PROJECT_SINGLETON_AT)
+#define APP ((singleton_t)APP_SINGLETON_AT)
+#define IS_KEY_HELD ((is_key_held_t)IS_KEY_HELD_AT)
+#define GRID_REC ((recording_t)GRID_REC_AT)
+#define LIVE_REC ((recording_t)LIVE_REC_AT)
+#define LED ((led_t)LED_AT)
+#define PROJECT_SEQ ((seq_t)PROJECT_SEQ_AT)
+#define SELECTED_TRACK ((selected_t)SELECTED_TRACK_AT)
+
+struct track {
+    unsigned char steps;            // the window's length, 0 while not rolling
+    unsigned char start;            // its first step
+    unsigned char off;              // the place in it played at counter `step`
+    unsigned char len;              // the track's length when it was made
+    unsigned char step;             // stock's counter when last seen
+    unsigned char pass;             // stock's pass and loops without the roll
+    unsigned char fill;             // a cued fill that is running
+    unsigned char no_pages;         // page choices stock's list was not following
+    unsigned loops;
+    unsigned count, cell;           // stock's count and list entry for `step`
+};
+
+static struct track tracks[TRACKS];
+static volatile int want;           // sixteenths, RANGE, 0 for none
+static volatile int asked;          // moves on with every new range
+static int answered;
+static int done;                    // the `want` every track has been taken to
+static int turn;                    // the track to look at next
+static int rolling;
+static int pattern;                 // the pattern that rolls
+static unsigned project;
+
+static unsigned char taken;         // the keys taken, bit 0 for TRIG 13
+static int lit;
+
+// A range is counted in the selected track's steps. The others loop what they
+// play in the same stretch of time, whatever their length and speed.
+static unsigned short span;         // TRIG keys pressed with FUNC held
+static unsigned short kept;         // those stock was not told of
+static int range_lit;
+static int caught;                  // `ranging` when the tracks last followed it
+static int range_track, range_from, range_to;   // steps
+static int ranging;                 // caught: the values below are set
+static int range_lo, range_pulses;  // the loop's first pulse and its length
+static int range_phase;             // pulses into the loop, below 0 before it sounds
+static int range_seen;              // that track's position when last seen
+static int range_at;                // the counter and pulse it was worked out from
+static int origin[TRACKS];          // each track's position at its step 1
+static unsigned views;
+
+// Stock's counter is a step ahead of the sound, and what it prepared stays as it
+// was when a list changes, so keep the step each track plays and its next one.
+static unsigned char counter[TRACKS];   // stock's counter for `coming`
+static unsigned char sounding[TRACKS], coming[TRACKS];
+static int known;                   // those are filled in
+static int watched = -1;            // the running light's track, the selected one
+static int running = -1;            // the key it is on
+
+static inline unsigned mask_interrupts(void)
+{
+    unsigned short sr;
+    __asm__ volatile("move.w %%sr,%0\n\tmove.w #0x2700,%%sr" : "=d"(sr) : : "memory");
+    return sr;
+}
+
+static inline void restore_interrupts(unsigned sr)
+{
+    __asm__ volatile("move.w %0,%%sr" : : "d"((unsigned short)sr) : "memory");
+}
+
+static unsigned pattern_at(void) { return PATTERNS_AT + PATTERN_BYTES * pattern; }
+static unsigned track_at(int t) { return pattern_at() + TRACK_BYTES * t; }
+static unsigned choices(void) { return project + CHOICES + CHOICES_BYTES * pattern; }
+
+static int length(int t)
+{
+    if (U8(pattern_at() + PATTERN_PER_TRACK))
+        return S8(track_at(t) + TRACK_LENGTH);
+    return S16(pattern_at() + PATTERN_LENGTH);
+}
+
+// The pages the player loops on this track, 0 for none.
+static unsigned pages(int t)
+{
+    unsigned mask = U8(choices() + CHOSEN_TRACKS + t) ? U8(choices() + CHOSEN_PAGES) & 15 : 0;
+    return mask == tracks[t].no_pages ? 0 : mask;
+}
+
+// How many steps those pages hold, as stock counts them; writes them if asked.
+static int page_list(int t, int len, int write)
+{
+    unsigned mask = pages(t);
+    volatile unsigned char *list = (volatile unsigned char *)(track_at(t) + TRACK_LIST);
+    int page, s, count = 0;
+    for (page = 0; page < 4 && page * PAGE_STEPS < len; page++)
+        if (mask >> page & 1) {
+            int end = (page + 1) * PAGE_STEPS < len ? (page + 1) * PAGE_STEPS : len;
+            if (write)
+                for (s = page * PAGE_STEPS; s < end; s++)
+                    list[count++] = s;
+            else
+                count += end - page * PAGE_STEPS;
+        }
+    return count;
+}
+
+static int step_pulses(int t) { return U32(STEP_PULSES_AT + 4 * S8(TRACK_SPEED_AT + t)); }
+
+// Pulses until the first step that can still be changed sounds. Stock prepares a
+// step on the first pulse of the one before it: past that, it is the counter's next.
+static int until_free(int t)
+{
+    int pulse = U8(TRACK_PULSE_AT + t);
+    return (pulse ? 2 : 1) * step_pulses(t) - pulse;
+}
+
+// The steps a window takes on this track, rounded up to whole ones.
+static int window(int t, int len)
+{
+    int pulses;
+    if (!want || len < 2 || len > MAX_STEPS || !U8(choices() + CHOSEN_TRACKS + t))
+        return 0;
+    pulses = step_pulses(t);
+    if (pulses <= 0)
+        return 0;
+    // A range takes a track when it gets there, not before.
+    if (want == RANGE && (!ranging || (!tracks[t].steps && range_phase + until_free(t) < 0)))
+        return 0;
+    pulses = ((want == RANGE ? range_pulses : want * SIXTEENTH) + pulses - 1) / pulses;
+    return pulses > len ? len : pulses;
+}
+
+static int step_at(const struct track *r, int off)
+{
+    int step = r->start + off;
+    return step >= r->len ? step - r->len : step;
+}
+
+static int next_off(const struct track *r) { return r->off + 1 >= r->steps ? 0 : r->off + 1; }
+
+// Stock reads list[step % count], so turn the window to where the counter is.
+static void write_list(int t)
+{
+    struct track *r = &tracks[t];
+    unsigned at = track_at(t);
+    volatile unsigned char *list = (volatile unsigned char *)(at + TRACK_LIST);
+    // In locals: the list's stores would make the compiler read them again each time.
+    int steps = r->steps, len = r->len, slot = r->step % steps;
+    int step = r->start + r->off, wrap = r->start + steps, i;
+    for (i = 0; i < steps; i++) {
+        list[slot] = step >= len ? step - len : step;
+        if (++slot == steps)
+            slot = 0;
+        if (++step == wrap)
+            step = r->start;
+    }
+    U8(at + TRACK_COUNT) = steps;
+    r->count = at + TRACK_COUNT;
+    r->cell = at + TRACK_LIST + slot;           // back where it began
+}
+
+// The step stock's list holds for a count.
+static int listed(int t, int step)
+{
+    int playing = S8(PATTERN_PLAYING_AT), count;
+    unsigned at = PATTERNS_AT + PATTERN_BYTES * playing + TRACK_BYTES * t;
+    if (playing < 0)
+        return step;
+    count = S8(at + TRACK_COUNT);
+    return count > 0 ? U8(at + TRACK_LIST + step % count) : step;
+}
+
+static void remember(int t)
+{
+    int step = U8(TRACK_STEP_AT + t);
+    if (!known)
+        sounding[t] = listed(t, U8(TRACK_HEARD_AT + t));
+    else if (step != counter[t])
+        sounding[t] = coming[t];
+    else if (U8(TRACK_PULSE_AT + t))
+        return;                     // prepared: the list no longer matters to it
+    counter[t] = step;
+    coming[t] = listed(t, step);
+}
+
+// The step nearest to now. A step is heard from the first pulse on.
+static int nearest(int t)
+{
+    int pulses = U32(STEP_PULSES_AT + 4 * S8(TRACK_SPEED_AT + t));
+    int pulse = U8(TRACK_PULSE_AT + t), early = pulses / 2;
+    if (early > EARLY)
+        early = EARLY;
+    return pulse && pulses + 1 - pulse <= early ? coming[t] : sounding[t];
+}
+
+static int wrapped(int value, int size)
+{
+    value %= size;
+    return value < 0 ? value + size : value;
+}
+
+// Where the track sounds, in pulses. The counter is one of its own steps ahead.
+static int position(int t)
+{
+    return (U8(TRACK_STEP_AT + t) - 1) * step_pulses(t) + U8(TRACK_PULSE_AT + t);
+}
+
+// Keeps the range's own clock. The pattern plays on until the next step that can
+// be changed is inside a new range, and is caught there. A range changed while
+// it loops goes on where it is if that is still inside, else on its first step.
+static void range_clock(void)
+{
+    int t = range_track, len, pulses, moved, next, from, to, i;
+    int at = U8(TRACK_STEP_AT + t) << 8 | U8(TRACK_PULSE_AT + t);
+    if (answered == asked && at == range_at)
+        return;
+    range_at = at;
+    len = length(t);
+    pulses = step_pulses(t);
+    if (pulses <= 0 || len < 2 || len > MAX_STEPS) {
+        want = 0;
+        return;
+    }
+    if (ranging) {
+        moved = wrapped(position(t) - range_seen, len * pulses);
+        range_phase += moved > pulses ? 1 : moved;  // cut off by the master length
+        if (range_phase >= 0)
+            range_phase = wrapped(range_phase, range_pulses);
+    }
+    range_seen = position(t);
+    if (ranging && answered == asked)
+        return;
+    from = range_from;
+    to = range_to < len ? range_to : len - 1;
+    if (from >= to) {
+        want = 0;
+        return;
+    }
+    if (ranging) {
+        next = (range_lo + wrapped(range_phase + until_free(t), range_pulses)) / pulses;
+    } else {
+        next = U8(TRACK_STEP_AT + t) + (U8(TRACK_PULSE_AT + t) != 0);
+        next = listed(t, next >= len ? 0 : next);
+        if (next < from || next > to)
+            return;
+        for (i = 0; i < TRACKS; i++)
+            if (step_pulses(i) > 0 && length(i) > 0)
+                origin[i] = wrapped(position(i) - range_seen, length(i) * step_pulses(i));
+    }
+    range_lo = from * pulses;
+    range_pulses = (to - from + 1) * pulses;
+    range_phase = (next >= from && next <= to ? next - from : 0) * pulses - until_free(t);
+    ranging = 1;
+}
+
+static void set_window(int t, int len, int steps)
+{
+    struct track *r = &tracks[t];
+    unsigned at = track_at(t);
+    int now, next, first, start, off;
+    int prepared = U8(TRACK_PULSE_AT + t) != 0;
+
+    if (r->steps) {
+        now = step_at(r, r->off);
+        next = step_at(r, next_off(r));
+    } else {
+        int count = S8(at + TRACK_COUNT);
+        r->step = U8(TRACK_STEP_AT + t);
+        now = r->step;
+        next = now + 1 >= len ? 0 : now + 1;
+        r->no_pages = 0;
+        if (count > 0) {
+            now = U8(at + TRACK_LIST + now % count);
+            next = U8(at + TRACK_LIST + next % count);
+        } else {
+            r->no_pages = pages(t);
+        }
+        r->pass = U8(TRACK_PASS_AT + t);
+        r->loops = U32(TRACK_LOOPS_AT + 4 * t);
+        r->fill = U8(FILL_RUNNING_AT + t);
+    }
+    if (want == RANGE) {
+        int pulses = step_pulses(t), begin = origin[t] + range_lo;
+        start = begin / pulses % len;
+        off = (begin % pulses + wrapped(range_phase + until_free(t), range_pulses)) / pulses % steps;
+    } else {
+        first = (prepared ? next : now) % len;
+        start = want == 1 ? nearest(t) % len : first;
+        start -= start % steps;
+        if (start + steps > len)
+            start = len - steps;
+        off = want == 1 ? first % steps : first - start;
+    }
+    r->start = start;
+    r->steps = steps;
+    r->len = len;
+    r->off = !prepared ? off : off ? off - 1 : steps - 1;
+    write_list(t);
+}
+
+static void release(int t, int len)
+{
+    struct track *r = &tracks[t];
+    U8(track_at(t) + TRACK_COUNT) = page_list(t, len, 1);
+    U8(TRACK_PASS_AT + t) = r->pass;
+    r->steps = 0;
+}
+
+// The counter moved: do what stock would have done to pass and loops.
+static void follow(int t, int len)
+{
+    struct track *r = &tracks[t];
+    int step = U8(TRACK_STEP_AT + t), looped = 0;
+    int counted = U32(TRACK_LOOPS_AT + 4 * t) != r->loops;
+    if (step == r->step && !counted)
+        return;
+    if (step != r->step) {
+        if (step == r->step + 1 || (!step && r->step + 1 >= len)) {
+            int limit = page_list(t, len, 0);
+            if (++r->pass >= (limit ? limit : len)) {
+                r->pass = 0;
+                looped = 1;
+            }
+            if (!step && (!U8(pattern_at() + PATTERN_PER_TRACK) || !U16(MASTER_STEP_AT)))
+                r->pass = 0;        // the pattern starts again, page loops with it
+        } else {                    // the master length cut the track off
+            r->pass = step;
+        }
+        // list[step % steps] already holds the next place when the counter went
+        // on by one; a wrap or a cut can leave the list turned the wrong way.
+        if (step == r->step + 1) {
+            r->off = next_off(r);
+            r->step = step;
+            r->cell = track_at(t) + TRACK_LIST + step % r->steps;
+        } else {
+            r->off = next_off(r);
+            r->step = step;
+            write_list(t);
+        }
+    }
+    // A counted loop also moves a cued fill on, so that follows the true loop.
+    if (counted && !looped) {
+        if (U8(FILL_RUNNING_AT + t))
+            U8(FILL_CUED_AT + t) = 1;
+        U8(FILL_RUNNING_AT + t) = r->fill;
+    } else if (looped && !counted) {
+        U8(FILL_RUNNING_AT + t) = U8(FILL_CUED_AT + t);
+        U8(FILL_CUED_AT + t) = 0;
+    }
+    r->fill = U8(FILL_RUNNING_AT + t);
+    r->loops += looped;
+    U32(TRACK_LOOPS_AT + 4 * t) = r->loops;
+    U8(TRACK_PASS_AT + t) = 0;
+}
+
+// `quick`: nothing was asked since this track was last looked at.
+static void one_track(int t, int same, int remake, int quick)
+{
+    struct track *r = &tracks[t];
+    int len, steps;
+    if (quick && r->steps && U8(TRACK_STEP_AT + t) == r->step
+            && U32(TRACK_LOOPS_AT + 4 * t) == r->loops && U8(choices() + CHOSEN_TRACKS + t)) {
+        remember(t);                // nothing moved: its length is looked at on its next step
+        return;
+    }
+    len = length(t);
+    steps = window(t, len);
+    if (r->steps && !same) {        // stock has reset the counts for the new one
+        U8(track_at(t) + TRACK_COUNT) = page_list(t, len, 1);
+        r->steps = 0;
+        return;
+    }
+    if (r->steps)
+        follow(t, len);
+    remember(t);
+    if (r->steps && !steps)
+        release(t, len);
+    else if (steps && (steps != r->steps || remake
+            || (want == RANGE ? len != r->len : r->start + steps > len)))
+        set_window(t, len, steps);
+    else if (steps && (U8(track_at(t) + TRACK_COUNT) != steps
+            || U8(track_at(t) + TRACK_LIST + r->step % steps) != step_at(r, r->off)))
+        write_list(t);              // stock rebuilt it: a page or track choice
+    else
+        return;
+    remember(t);
+}
+
+static int next_track(void)
+{
+    int t = turn;
+    turn = t + 1 >= TRACKS ? 0 : t + 1;
+    return t;
+}
+
+// A page or track choice makes stock rebuild every list at once.
+static int rebuilt(void)
+{
+    const struct track *r;
+    for (r = tracks; r < tracks + TRACKS; r++)
+        if (r->steps && (U8(r->count) != r->steps || U8(r->cell) != step_at(r, r->off)))
+            return 1;
+    return 0;
+}
+
+static void block(void)
+{
+    int t, remake, same = S8(PATTERN_PLAYING_AT) == pattern;
+    if (!same || U32(PLAYING_AT) != 1)
+        want = 0;
+    if (want == RANGE)
+        range_clock();
+    if (want != RANGE)
+        ranging = 0;
+    remake = asked != answered || caught != ranging;
+    caught = ranging;
+    answered = asked;
+    if (want && want == done && !remake && !rebuilt()) {
+        for (t = 0; t < TURN; t++) {
+            int k = next_track();
+            one_track(k, 1, 0, 1);
+            if (tracks[k].steps)
+                rolling = 1;        // a pad joined a roll no other track was in
+        }
+        return;
+    }
+    // Tracks changed in different pulses would drift apart: all in this block.
+    rolling = 0;
+    for (t = 0; t < TRACKS; t++) {
+        one_track(t, same, remake, 0);
+        if (tracks[t].steps)
+            rolling = 1;
+    }
+    done = want;
+}
+
+void roll_repeat_block(void)
+{
+    unsigned sr = mask_interrupts();
+    int t, playing = U32(PLAYING_AT) == 1;
+    if (want || rolling || done || ranging)     // the last two: a roll no track took
+        block();
+    else if (playing)
+        for (t = 0; t < (known ? TURN : TRACKS); t++)
+            remember(known ? next_track() : t);
+    known = playing;
+    restore_interrupts(sr);
+}
+
+static int recording(void)
+{
+    void *app = (void *)APP();
+    return GRID_REC(app) || LIVE_REC(app);
+}
+
+static void roll(int sixteenths)
+{
+    unsigned sr = mask_interrupts();
+    if (sixteenths && !rolling && !want)
+        pattern = S8(PATTERN_PLAYING_AT);
+    want = U32(PLAYING_AT) == 1 && pattern >= 0 ? sixteenths : 0;
+    restore_interrupts(sr);
+}
+
+// The key without the running light on it.
+static int resting(int key)
+{
+    unsigned at;
+    if (key >= KEY_FIRST)
+        return want == 1 << (key - KEY_FIRST) ? BRIGHT : DIM;
+    if (key >= 4 || S8(PATTERN_PLAYING_AT) < 0)
+        return key < 4 ? PAGE_FREE : 0;
+    at = PROJECT() + CHOICES + CHOICES_BYTES * S8(PATTERN_PLAYING_AT);
+    return U8(at + CHOSEN_PAGES) >> key & 1 ? PAGE_LOOPS : PAGE_FREE;
+}
+
+// The colour stock's LED routine last gave a key. It keeps four palette entries
+// a key and a byte for their order, with a table that says what the order
+// becomes when an entry is used: the entry that leaves it as it is came last.
+static int led_shown(int led)
+{
+    int order = U8(LED_ORDER_AT + led), entry;
+    for (entry = 0; entry < 4; entry++)
+        if (U8(LED_NEXT_ORDER_AT + 16 * order + 4 * entry + 3) == order)
+            return S8(LED_ENTRIES_AT + 4 * led + entry);
+    return 0;
+}
+
+// The keys of a range are purple, and the running light moves over them. The
+// other keys stay stock's but for its white running light, and a key gets back
+// what it showed before ours: in pattern select stock lights the keys once and
+// does not draw them again.
+static void range_lights(int on)
+{
+    static unsigned short ours;         // keys that show our colour
+    static signed char before[PAGE_STEPS];
+    int i, key, to;
+    if (!on && !range_lit)
+        return;
+    key = sounding[range_track] % PAGE_STEPS;
+    to = range_from + tracks[range_track].steps - 1;
+    if (!tracks[range_track].steps || to > range_to)
+        to = range_to;
+    for (i = 0; i < PAGE_STEPS; i++) {
+        int colour = !on ? 0 : i == key ? RUNNING_RANGE
+            : i >= range_from % PAGE_STEPS && i <= to % PAGE_STEPS ? DIM : 0;
+        if (colour) {
+            if (!(ours >> i & 1)) {
+                int shown = led_shown(i);
+                // stock's own running light is not a colour to give back
+                before[i] = shown < 0 || shown == RUNNING_RANGE ? 0 : shown;
+                ours |= 1 << i;
+            }
+            LED(i, colour);
+        } else if (ours >> i & 1) {
+            LED(i, before[i]);
+            ours &= ~(1 << i);
+        } else if (on && led_shown(i) == RUNNING_RANGE) {
+            LED(i, 0);              // stock's running light, left behind outside the range
+        }
+    }
+    range_lit = on;
+}
+
+static void lights(int on)
+{
+    int i, key = -1;
+    if (!on && !lit)
+        return;
+    if (on && watched >= 0 && known) {
+        key = sounding[watched] % PAGE_STEPS;
+        if (key >= KEY_FIRST && want == 1 << (key - KEY_FIRST))
+            key = -1;               // the held key stays purple
+    }
+    if (running >= 0 && running != key)
+        LED(running, (on || running < 4) ? resting(running) : 0);    // a page key keeps its colour till stock's screen closes
+    for (i = 0; i < ROLL_KEYS; i++)
+        if (KEY_FIRST + i != key)
+            LED(KEY_FIRST + i, on ? resting(KEY_FIRST + i) : 0);
+    if (key >= 0)
+        LED(key, RUNNING);
+    running = key;
+    lit = on;
+}
+
+// Loop from the lowest to the highest key held, on the page that is heard.
+static void range(void)
+{
+    int from = 0, to = PAGE_STEPS - 1, page;
+    unsigned sr;
+    while (from < PAGE_STEPS && !(span >> from & 1))
+        from++;
+    while (to > from && !(span >> to & 1))
+        to--;
+    if (from >= to) {
+        if (want == RANGE)
+            roll(0);
+        return;
+    }
+    sr = mask_interrupts();
+    if (want != RANGE) {
+        range_track = watched >= 0 ? watched : 0;
+        page = known ? sounding[range_track] / PAGE_STEPS : 0;
+    } else {
+        page = range_from / PAGE_STEPS;
+    }
+    range_from = page * PAGE_STEPS + from;
+    range_to = page * PAGE_STEPS + to;
+    asked++;
+    restore_interrupts(sr);
+    roll(RANGE);
+}
+
+static int range_key(int key, unsigned flags)
+{
+    int bit = 1 << key;
+    if (!(flags & FLAG_DOWN)) {
+        if (span & bit) {
+            span &= ~bit;
+            if (want == RANGE)
+                range();
+        }
+        if (!(kept & bit))
+            return 0;
+        kept &= ~bit;
+        return 1;
+    }
+    if (kept & bit)
+        return 1;
+    if ((flags & FLAG_REPEAT) || (span & bit) || taken || !IS_KEY_HELD(KEY_FUNC)
+            || IS_KEY_HELD(KEY_PAGE) || U32(PLAYING_AT) != 1 || recording())
+        return 0;
+    span |= bit;
+    if (!(span & (span - 1)))
+        return 0;                   // one key alone stays stock's
+    kept |= bit;
+    project = PROJECT();
+    range();
+    return 1;
+}
+
+// The rolling key went up: another one still held takes over.
+static void hand_over(void)
+{
+    int i;
+    for (i = 0; i < ROLL_KEYS && !(taken >> i & 1); i++)
+        ;
+    roll(i < ROLL_KEYS ? 1 << i : 0);
+}
+
+int roll_repeat_key(void *brain, void *event)
+{
+    int key = *(int *)((char *)event + 12);
+    unsigned flags = *(unsigned *)((char *)event + 16);
+    int i, bit;
+    views = *(unsigned *)((char *)brain + 32);
+    if (key == KEY_PAGE) {          // before stock draws the keys again
+        range_lights(0);
+        if (!(flags & FLAG_DOWN))
+            lights(0);
+    }
+    if (key >= 0 && key < PAGE_STEPS && range_key(key, flags))
+        return 1;
+    i = key - KEY_FIRST;
+    if (i < 0 || i >= ROLL_KEYS)
+        return 0;
+    bit = 1 << i;
+    if (!(flags & FLAG_DOWN)) {
+        if (!(taken & bit))
+            return 0;
+        taken &= ~bit;
+        if (want == bit)
+            hand_over();
+        return 1;
+    }
+    if (taken & bit)
+        return 1;
+    if ((flags & FLAG_REPEAT) || span || !IS_KEY_HELD(KEY_PAGE) || IS_KEY_HELD(KEY_FUNC) || recording())
+        return 0;
+    taken |= bit;
+    project = PROJECT();
+    roll(bit);
+    return 1;
+}
+
+// Stock's PAGE screen draws a banner over the page. The header shows the same
+// (roll_repeat_draw), so its view gets a copy of its class's table whose draw
+// does nothing, whose lights routine puts our colours on after stock's, and
+// whose key routine leaves the parameter page keys to the page underneath (stock
+// closes the PAGE screen on them and changes no page). The table has 18 entries
+// on OS 1.74; the view's life stays stock's.
+#define VTABLE_HEAD 2               // offset to top and type, before the table
+#define VTABLE_SLOTS 18
+#define VTABLE_DRAW 4
+static unsigned quiet[VTABLE_HEAD + VTABLE_SLOTS];
+#define VTABLE_KEY 2                // (view, event): 1 if the view took the key
+#define VTABLE_LIGHTS 5
+#define KEY_PAGE_FIRST 0x30          // TRIG, SRC, SMPL, FLTR, AMP, LFO
+#define KEY_PAGE_LAST 0x35
+static void no_draw(void *view, void *bmp) { (void)view; (void)bmp; }
+
+// Stock lights the page keys red: ours go over them, each tick and straight after
+// the view has set its lights, so a press never shows stock's red.
+typedef void (*view_lights_t)(void *view, void *dirty);
+typedef int (*view_key_t)(void *view, void *event);
+static void page_lights(void)
+{
+    int key;
+    for (key = 0; key < 4; key++)
+        if (key != running)
+            LED(key, resting(key));
+}
+#define QUIET_VTABLE ((unsigned)&quiet[VTABLE_HEAD])
+static int page_view_open(void);
+static void view_lights(void *view, void *dirty)
+{
+    ((view_lights_t)U32(PAGE_VIEW_VTABLE + 4 * VTABLE_LIGHTS))(view, dirty);
+    if (page_view_open())           // not once the view has closed
+        page_lights();
+}
+static int view_key(void *view, void *event)
+{
+    int key = *(int *)((char *)event + 12);
+    if (key >= KEY_PAGE_FIRST && key <= KEY_PAGE_LAST)
+        return 0;                   // on to the page under the PAGE screen
+    return ((view_key_t)U32(PAGE_VIEW_VTABLE + 4 * VTABLE_KEY))(view, event);
+}
+
+static int page_view_open(void)
+{
+    unsigned node = views ? U32(views + MANAGER_TOP) : 0;
+    int depth;
+    for (depth = 0; node && depth < 16; depth++, node = U32(node + NODE_BELOW)) {
+        unsigned view = U32(node + NODE_VIEW);
+        if (view && U32(view) == PAGE_VIEW_VTABLE) {
+            int i;
+            if (!quiet[VTABLE_HEAD + VTABLE_DRAW]) {
+                for (i = 0; i < VTABLE_HEAD + VTABLE_SLOTS; i++)
+                    quiet[i] = U32(PAGE_VIEW_VTABLE - 4 * VTABLE_HEAD + 4 * i);
+                quiet[VTABLE_HEAD + VTABLE_DRAW] = (unsigned)no_draw;
+                quiet[VTABLE_HEAD + VTABLE_LIGHTS] = (unsigned)view_lights;
+                quiet[VTABLE_HEAD + VTABLE_KEY] = (unsigned)view_key;
+            }
+            U32(view) = QUIET_VTABLE;
+        }
+        if (view && U32(view) == QUIET_VTABLE)
+            return 1;
+    }
+    return 0;
+}
+
+static int page_open;               // stock's PAGE screen is up, as of the last tick
+
+void roll_repeat_tick(void *ctrl)
+{
+    int i;
+    (void)ctrl;
+    if (taken) {
+        for (i = 0; i < ROLL_KEYS; i++)     // a release we never saw
+            if ((taken >> i & 1) && !IS_KEY_HELD(KEY_FIRST + i)) {
+                taken &= ~(1 << i);
+                if (want == 1 << i)
+                    hand_over();
+            }
+        if (want && recording())
+            roll(0);
+    }
+    if (span) {
+        unsigned was = span;
+        for (i = 0; i < PAGE_STEPS; i++)
+            if ((span >> i & 1) && !IS_KEY_HELD(i))
+                span &= ~(1 << i);
+        kept &= span;
+        if (want == RANGE && recording())
+            roll(0);
+        else if (want == RANGE && span != was)
+            range();
+    }
+    range_lights(want == RANGE && (rolling || !ranging) && !IS_KEY_HELD(KEY_PAGE));
+    watched = SELECTED_TRACK(PROJECT_SEQ(PROJECT()));
+    if (watched >= TRACKS)
+        watched = -1;
+    i = page_view_open();               // every tick: the banner goes before it is drawn
+    page_open = i;
+    if (i)
+        page_lights();
+    lights(IS_KEY_HELD(KEY_PAGE) && U32(PLAYING_AT) == 1 && i);
+}
+
+// A loaded project comes with empty lists.
+void roll_repeat_project(int how, unsigned dropped)
+{
+    unsigned sr = mask_interrupts();
+    int t;
+    (void)how;
+    (void)dropped;
+    want = 0;
+    done = 0;
+    rolling = 0;
+    ranging = 0;
+    caught = 0;
+    answered = asked;
+    known = 0;
+    for (t = 0; t < TRACKS; t++)
+        tracks[t].steps = 0;
+    restore_interrupts(sr);
+}
+
+// The header in place of stock's banner: a black strip takes the play arrow's
+// place right of the tempo, with a tiny 1 2 3 4 in white and one white pixel
+// under each page that loops. It shows while PAGE is held, with no pixels if
+// no page loops, and stays for as long as pages loop, playing or stopped.
+// A white row stays above and below the strip. Nothing else in the header moves.
+// Rows count from the top here; the screen's own count up from the bottom.
+#define HEAD_ROWS 9
+#define TEXT_TOP 2                  // the header's text starts two rows down
+#define TEXT_ROWS 5
+#define DIVIDER 70                  // between the title and the tempo
+#define TEMPO_END 111               // first column after the tempo's text
+#define MARK_LEFT 120               // stock's play, stop and pause marks sit from here
+#define STRIP 112                   // black to the right edge, a white column after the tempo,
+#define STRIP_TOP 1                 // rows 1 to 7
+#define STRIP_ROWS 7
+#define DIGITS 113
+#define DIGIT_TOP 2
+#define DIGIT_SIZE 3
+#define DIGIT_STEP 4
+#define MARK_ROW 6                  // the pixel under a looping page's digit
+
+typedef void (*fillrect_t)(void *bmp, int x0, int y0, int x1, int y1, int colour);
+#define FILLRECT ((fillrect_t)FILLRECT_AT)
+
+static int shown(void *bmp, int x, int row)
+{
+    int y = 63 - row;
+    unsigned *data = *(unsigned **)((char *)bmp + 16);
+    return data[x * *(int *)((char *)bmp + 12) + (y >> 5)] >> (31 - (y & 31)) & 1;
+}
+
+static void white(void *bmp, int x, int row)
+{
+    int y = 63 - row;
+    unsigned *data = *(unsigned **)((char *)bmp + 16);
+    data[x * *(int *)((char *)bmp + 12) + (y >> 5)] |= 0x80000000u >> (y & 31);
+}
+
+void roll_repeat_draw(void *bmp, void *ctrl)
+{
+    // a digit's rows, the left pixel bit 2
+    static const unsigned char digit[4][DIGIT_SIZE] = {
+        { 2, 2, 2 }, { 6, 2, 3 }, { 7, 3, 7 }, { 5, 7, 1 } };
+    unsigned mask;
+    int row, x, page;
+    (void)ctrl;
+    mask = S8(PATTERN_PLAYING_AT) < 0 ? 0
+        : U8(PROJECT() + CHOICES + CHOICES_BYTES * S8(PATTERN_PLAYING_AT) + CHOSEN_PAGES) & 15;
+    if (!page_open && !mask)
+        return;
+    // Only stock's own header: the divider, and white round the play, stop or
+    // pause mark, which the strip covers.
+    for (row = 0; row < HEAD_ROWS; row++) {
+        if (shown(bmp, DIVIDER, row) || !shown(bmp, DIVIDER + 1, row))
+            return;
+        for (x = TEMPO_END; x < 128; x++) {
+            int mark = x >= MARK_LEFT && row >= TEXT_TOP && row < TEXT_TOP + TEXT_ROWS;
+            if (!mark && !shown(bmp, x, row))
+                return;
+        }
+    }
+    FILLRECT(bmp, STRIP, 63 - (STRIP_TOP + STRIP_ROWS - 1), 127, 63 - STRIP_TOP, 0);
+    for (page = 0; page < 4; page++) {
+        int left = DIGITS + DIGIT_STEP * page;
+        for (row = 0; row < DIGIT_SIZE; row++)
+            for (x = 0; x < DIGIT_SIZE; x++)
+                if (digit[page][row] >> (DIGIT_SIZE - 1 - x) & 1)
+                    white(bmp, left + x, DIGIT_TOP + row);
+        if (mask >> page & 1)
+            white(bmp, left + 1, MARK_ROW);
+    }
+}
