@@ -1,0 +1,113 @@
+{
+  "schemaVersion": 3,
+  "id": "improved-efgh",
+  "name": "Improved EFGH",
+  "version": "0.1.0-experimental",
+  "machine": "analog-rytm-mkii",
+  "category": "playback",
+  "exclusive": false,
+  "author": {
+    "github": "bgeorge77",
+    "credits": [
+      "bgeorge77"
+    ]
+  },
+  "maintainers": [
+    "bgeorge77"
+  ],
+  "presentation": {
+    "label": "EFGH",
+    "family": "Sequencer",
+    "summary": "TRIG MUTES, ACCENT, SWING and SLIDE per track on the pads, and SWING as a 16-step groove.",
+    "overview": "The four windows of FUNC + BANK E to H work alike: pads show and switch which tracks take part. SWING becomes a groove of 16 steps for the whole pattern, late or early.",
+    "highlights": [
+      "Tracks in or out, on the pads",
+      "A 16-step groove for the pattern",
+      "Clear all tracks at once, with undo"
+    ],
+    "usage": [
+      "FUNC + BANK E, F, G or H opens TRIG MUTES, ACCENT, SWING or SLIDE as on stock.",
+      "Pads: lit tracks take part, dark tracks don't. Press one to switch it.",
+      "FUNC + PLAY clears the active track; keep it down to clear every track; again to undo.",
+      "SWING: LEVEL sets the swing in half percents. Tap a TRIG key: that step follows it or not.",
+      "SWING: hold TRIG keys and press LEFT or RIGHT to give those steps a shift of their own."
+    ]
+  },
+  "access": {
+    "location": "FUNC + BANK E, F, G, H.",
+    "steps": [
+      "FUNC + BANK E, F, G or H opens TRIG MUTES, ACCENT, SWING or SLIDE as on stock.",
+      "Pads: lit tracks take part, dark tracks don't. Press one to switch it.",
+      "FUNC + PLAY clears the active track; keep it down to clear every track; again to undo.",
+      "SWING: LEVEL sets the swing in half percents. Tap a TRIG key: that step follows it or not.",
+      "SWING: hold TRIG keys and press LEFT or RIGHT to give those steps a shift of their own."
+    ],
+    "screenshots": []
+  },
+  "controls": [],
+  "compatibility": {
+    "releases": [
+      "1.74"
+    ],
+    "requires": [],
+    "conflicts": [],
+    "limitations": [
+      "Swing trigs of single tracks play until a groove is set, then no longer.",
+      "On stock the groove plays as plain swing.",
+      "Which tracks are in or out is not saved."
+    ]
+  },
+  "platform": {
+    "kind": "elemod",
+    "core": "0.7",
+    "build": "build.json",
+    "events": [
+      "ev_tick",
+      "ev_draw"
+    ],
+    "claims": [
+      "ui:pads in the TRIG MUTES, ACCENT, SWING and SLIDE windows",
+      "ui:FUNC + PLAY held in the TRIG MUTES, ACCENT and SLIDE windows",
+      "ui:TRIG keys, arrows and LEVEL in the SWING window",
+      "ui:the footer's right end",
+      "storage:retrig LEN, RATE and VEL of FX steps without a retrig"
+    ]
+  },
+  "resources": {
+    "memoryBytes": 0,
+    "fastBytes": 0,
+    "load": {
+      "display": "None",
+      "method": "static",
+      "conditions": "UI tick work, and a short lookup for each step in the sequencer."
+    }
+  },
+  "evidence": {
+    "tier": "none",
+    "moduleVersion": "0.1.0-experimental",
+    "sourceSha256": null,
+    "reports": [],
+    "hardware": null,
+    "verifiedBy": null
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "Emulator only; not tested on a unit."
+  },
+  "license": {
+    "spdx": "GPL-3.0-or-later",
+    "file": "LICENSE",
+    "declaration": "Original work by the author."
+  },
+  "media": [
+    {
+      "path": "media/thumbnail.svg",
+      "kind": "thumbnail",
+      "caption": "Improved EFGH thumbnail",
+      "alt": "Placeholder thumbnail for Improved EFGH",
+      "credit": "bgeorge77",
+      "license": "GPL-3.0-or-later",
+      "source": "Original placeholder from the Modwerk SDK template; replace with your own artwork."
+    }
+  ]
+}

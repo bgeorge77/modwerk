@@ -1,0 +1,231 @@
+{
+  "schemaVersion": 1,
+  "sources": [
+    "src/main.c"
+  ],
+  "defsym": {},
+  "cflags": [],
+  "weak": [],
+  "subscribe": [
+    {
+      "event": "ev_tick",
+      "fn": "efgh_tick",
+      "order": 60
+    },
+    {
+      "event": "ev_draw",
+      "fn": "efgh_overlay",
+      "order": 60
+    }
+  ],
+  "contribute": [],
+  "collections": {},
+  "copied": [],
+  "regions": [],
+  "claims": [
+    "ui:pads in the TRIG MUTES, ACCENT, SWING and SLIDE windows",
+    "ui:FUNC + PLAY held in the TRIG MUTES, ACCENT and SLIDE windows",
+    "ui:TRIG keys, arrows and LEVEL in the SWING window",
+    "ui:the footer's right end",
+    "storage:retrig LEN, RATE and VEL of FX steps without a retrig"
+  ],
+  "requires": [],
+  "derive": null,
+  "releases": {
+    "1.74": {
+      "defsym": {},
+      "cflags": [],
+      "sites": [
+        {
+          "addr": "0x40042118",
+          "len": 4,
+          "stockSha256": "e4f59d4574b4c8cf59b4356095321807d4e6a59e0272f7942485d707e2c9c837",
+          "op": "ptr",
+          "target": "efgh_key"
+        },
+        {
+          "addr": "0x4006704a",
+          "len": 6,
+          "stockSha256": "7543aed17251516acc3f6b59034e4c410648b6c914fb60731e230a1943ed5149",
+          "op": "jsr",
+          "target": "efgh_trig_light_site"
+        },
+        {
+          "addr": "0x400670d2",
+          "len": 4,
+          "stockSha256": "10d99c06be70cec5253be1c2685c22f2557de8c999e92199e5e86ddb8ecd7813",
+          "op": "ptr",
+          "target": "efgh_bank_light"
+        },
+        {
+          "addr": "0x4009ab4e",
+          "len": 6,
+          "stockSha256": "2694332b557cf4d9fd1eeec078a3884a1ccda5749af5c6843114baf851b4c90e",
+          "op": "jsr",
+          "target": "efgh_mute_a"
+        },
+        {
+          "addr": "0x4009abf8",
+          "len": 8,
+          "stockSha256": "59ca019833b47863a5e314f46d8c42c4dc0db9a709db54771a5bbf5019b84244",
+          "op": "jsr",
+          "target": "efgh_step"
+        },
+        {
+          "addr": "0x4009ad7e",
+          "len": 6,
+          "stockSha256": "326d1640bb935045832c3122e150c04378fea453c2d9264c6cfba934eac03463",
+          "op": "jmp",
+          "target": "efgh_swing"
+        },
+        {
+          "addr": "0x4009ae50",
+          "len": 6,
+          "stockSha256": "46423e2b06923b6709bf0bf2acd5d2f20ab9fa57b84c73bed7d56a96f7df3606",
+          "op": "jmp",
+          "target": "efgh_swing_next"
+        },
+        {
+          "addr": "0x4009aef0",
+          "len": 6,
+          "stockSha256": "49fffc18ec05b105b059ce24ed0486c12ec2df5b793211df24e96c43e8ebe0af",
+          "op": "jsr",
+          "target": "efgh_mute_b"
+        },
+        {
+          "addr": "0x4009cbda",
+          "len": 6,
+          "stockSha256": "b15ea6882d2b0bad4670831891e41d855a7234ca6dc7a7083dd860cb2eec889a",
+          "op": "jmp",
+          "target": "efgh_place_before"
+        },
+        {
+          "addr": "0x4009cc0c",
+          "len": 6,
+          "stockSha256": "b15ea6882d2b0bad4670831891e41d855a7234ca6dc7a7083dd860cb2eec889a",
+          "op": "jmp",
+          "target": "efgh_place_after"
+        },
+        {
+          "addr": "0x401ccebc",
+          "len": 4,
+          "stockSha256": "d35286b0e9f5a92a5f3a229e083b127032f4c2f1f41034559f26bdce2dfd3126",
+          "op": "ptr",
+          "target": "efgh_leds"
+        },
+        {
+          "addr": "0x401ccee0",
+          "len": 4,
+          "stockSha256": "0a66c4939439495e4a82e8aa97a23e11969af64d8cb554af68369d02e9e110b7",
+          "op": "ptr",
+          "target": "efgh_clear"
+        },
+        {
+          "addr": "0x401d0154",
+          "len": 4,
+          "stockSha256": "e4f59d4574b4c8cf59b4356095321807d4e6a59e0272f7942485d707e2c9c837",
+          "op": "ptr",
+          "target": "efgh_key"
+        },
+        {
+          "addr": "0x401d0160",
+          "len": 4,
+          "stockSha256": "d35286b0e9f5a92a5f3a229e083b127032f4c2f1f41034559f26bdce2dfd3126",
+          "op": "ptr",
+          "target": "efgh_leds"
+        },
+        {
+          "addr": "0x401d0184",
+          "len": 4,
+          "stockSha256": "ae9940de44e481b29574f7ba5cccdaa57865dfe51828e78409965de41db693ae",
+          "op": "ptr",
+          "target": "efgh_clear"
+        },
+        {
+          "addr": "0x401d4ae0",
+          "len": 4,
+          "stockSha256": "5541ca1673b4627790f3b423d2532da74d77c85092d11a71a19a1f272ea6164c",
+          "op": "ptr",
+          "target": "efgh_key"
+        },
+        {
+          "addr": "0x401d4ae8",
+          "len": 4,
+          "stockSha256": "5422920c16167b6acc8ccd7867c58008aafc9a849a6ec5c7b51116fe9395b665",
+          "op": "ptr",
+          "target": "efgh_swing_draw"
+        },
+        {
+          "addr": "0x401d4aec",
+          "len": 4,
+          "stockSha256": "d35286b0e9f5a92a5f3a229e083b127032f4c2f1f41034559f26bdce2dfd3126",
+          "op": "ptr",
+          "target": "efgh_leds"
+        },
+        {
+          "addr": "0x401d4b0c",
+          "len": 4,
+          "stockSha256": "e2cb79f3f223fdc5d9158c11f41937f7e4cbb4111231fc0d1ae9ed26f27a2ac0",
+          "op": "ptr",
+          "target": "efgh_swing_copy"
+        },
+        {
+          "addr": "0x401d4b10",
+          "len": 4,
+          "stockSha256": "d426224b61fc7adf773269e0c88494f3d6f0160920844703c7e2cc716343d218",
+          "op": "ptr",
+          "target": "efgh_swing_clear"
+        },
+        {
+          "addr": "0x401d4b14",
+          "len": 4,
+          "stockSha256": "7017ec108485d01e5a604b0d396edd1829c259c80b4a5ab645946b9c008ba471",
+          "op": "ptr",
+          "target": "efgh_swing_paste"
+        },
+        {
+          "addr": "0x401d4b34",
+          "len": 4,
+          "stockSha256": "ca080096e78d3ed65d7a34cb96d09f246bdf1c4e3b3658d50deae646a9facb72",
+          "op": "ptr",
+          "target": "efgh_swing_enc"
+        },
+        {
+          "addr": "0x401d5c98",
+          "len": 4,
+          "stockSha256": "e4f59d4574b4c8cf59b4356095321807d4e6a59e0272f7942485d707e2c9c837",
+          "op": "ptr",
+          "target": "efgh_key"
+        },
+        {
+          "addr": "0x401d5ca4",
+          "len": 4,
+          "stockSha256": "d35286b0e9f5a92a5f3a229e083b127032f4c2f1f41034559f26bdce2dfd3126",
+          "op": "ptr",
+          "target": "efgh_leds"
+        },
+        {
+          "addr": "0x401d5cc8",
+          "len": 4,
+          "stockSha256": "f103dccc8a70bf78cf9525ae3dcf4e0897cce56a04606468ad96a7f4adf2b93b",
+          "op": "ptr",
+          "target": "efgh_clear"
+        },
+        {
+          "addr": "0x401e1430",
+          "len": 4,
+          "stockSha256": "186b0d8b35dba7834540f87cd5574c67f2b8fe57bc6f21b19437fbd3853dec0c",
+          "op": "ptr",
+          "target": "efgh_chro_pads"
+        },
+        {
+          "addr": "0x401e1834",
+          "len": 4,
+          "stockSha256": "9feacaba8ae0b3691724044e6902478b88aa7942af50488d4698b9192578afa2",
+          "op": "ptr",
+          "target": "efgh_pads"
+        }
+      ]
+    }
+  }
+}

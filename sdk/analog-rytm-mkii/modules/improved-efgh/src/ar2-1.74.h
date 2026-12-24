@@ -7,24 +7,56 @@
 #define ACTIVE_TRACK_AT 0x400b693e          // (editor state) -> the active track, 0..12
 #define PATTERN_TRACK_AT 0x400ab29e         // (pattern, track) -> the track's accessor
 #define TRACK_STEPS_AT 0x400c0524           // (track) -> its steps: stock's setters touch none past them
-#define TRACK_FLAGS 40                      // track method: its 64 step words, 0 when there are none
-#define STEP_MUTE 4                         // the trig mute's bit in a step word
-#define HAS_TRIG_AT 0x400bff7e              // (track, step)
 #define PATTERNS 128                        // PATTERN_AT's sum: project + PATTERN_FIRST + PATTERN_SIZE * index
 #define PATTERN_FIRST 16092
 #define PATTERN_SIZE 1468
 #define PLAYING_PATTERN_AT 0x405c8d04       // a byte
 #define MUTE_MASK_AT 0x41318997             // MUTE mode's mutes, a bit a voice (not aligned)
 #define SOLO_MASK_AT 0x4131899b
-#define SET_MUTE_AT 0x400c28b0              // (track, step, on)
+#define HAS_TRIG_AT 0x400bff7e              // (track, step)
+#define SET_FLAG_AT 0x400c2482              // (track, step, flags, on): bits of a step word
 
-// TrigMuteMenuView, the window FUNC + BANK E opens.
-#define WINDOW_VTABLE 0x401d5c90
+// A track's accessor: methods by byte offset in its table.
+#define TRACK_NOTIFY 16                     // (track, what changed): 0 is all of it
+#define TRACK_DATA 40                       // (track) -> its live data, 917 bytes; first the 64 step words
+
+// A pattern's live data: 13 tracks of 917 bytes, then its own settings.
+#define DATA_TRACK 917
+#define DATA_LEN 384                        // a track's retrig fields, a byte a step
+#define DATA_RATE 448
+#define DATA_VEL 512
+#define DATA_AMOUNT 85688                   // the SWING amount, percent - 50, 0..30
+
+#define STEP_TRIG 1
+#define STEP_RETRIG 2
+#define STEP_MUTE 4
+#define STEP_ACCENT 8
+#define STEP_SWING 0x10
+#define STEP_SLIDE 0x20
+
+// The windows FUNC + BANK E..H open.
+#define MUTE_VTABLE 0x401d5c90
+#define ACCENT_VTABLE 0x401ccea8
+#define SWING_VTABLE 0x401d4ad8
+#define SLIDE_VTABLE 0x401d014c
 #define WINDOW_KEY_AT 0x40066aca            // (view, event) -> taken: slot 2
 #define WINDOW_LEDS_AT 0x40066e5a           // (view, &what is still to be lit): slot 5
+#define LEDS_TRIGS 1
 #define LEDS_PADS 2
-#define WINDOW_DRAW_AT 0x4006bc4e           // (view, bitmap): slot 4
-#define WINDOW_CLEAR_AT 0x4006bb7e          // (view): slot 14, FUNC + PLAY: the active track's mutes
+#define SWING_DRAW_AT 0x40067712            // (view, bitmap): slot 4
+#define MUTE_CLEAR_AT 0x4006bb7e            // (view): slot 14, FUNC + PLAY: the active track's marks
+#define ACCENT_CLEAR_AT 0x40042330
+#define SLIDE_CLEAR_AT 0x4004ea7e
+#define GET_AMOUNT_AT 0x40067370            // (any) -> the SWING amount, 0..30
+#define SET_AMOUNT_AT 0x40067392            // (any, amount)
+#define VIEW_REDRAW_AT 0x40078580           // (view)
+#define VIEW_RELIGHT_AT 0x400785b8          // (view): all its lights again
+
+// An encoder event.
+#define ENC_IS_LEVEL_AT 0x4006ef1e          // (event)
+#define ENC_COUNT_AT 0x4006efca             // (event, factor, factor with the knob pushed)
+#define ENC_OTHER_AT 0x4006f450             // (view's encoder part, event)
+#define ENC_IS_PUSH_AT 0x4006ef32           // (event)
 
 // A pad hit, and where KeyboardView and ChromPadsView take it (their second tables' words).
 #define KEYBOARD_PADS_AT 0x400c7b7a         // (the view's pad part, hit) -> taken
@@ -47,21 +79,33 @@
 #define FLAG_DOWN 1
 #define FLAG_FUNC 2
 #define FLAG_REPEAT 8
-#define KEY_FX 0x10
-#define KEY_MUTE 0x11
+#define KEY_LEFT 0x40
+#define KEY_RIGHT 0x41
+#define KEY_UP 0x42
+#define KEY_DOWN 0x43
+#define KEY_YES 0x44
+#define KEY_NO 0x45
 #define KEY_PLAY 0x51
 #define KEY_FUNC 0x80
 #define KEY_TRK 0x86
+#define KEY_BANK 0xc0                       // BANK A, to 0xc7 for H
 #define KEY_PAD 0x90                        // BD, to 0x9b for CB
 
+// Lights.
 #define LED_MANAGER_AT 0x401822f6
 #define LED_THEME_AT 0x400faac4             // () -> twice the brightness step
+#define LED_AT 0x400a0618                   // (manager, light, on, hue, level): palette entry 16 * hue + level
+#define LED_BANK_E 0xaa
 #define PAD_LED_AT 0x400a0690               // (manager, track, red, green, blue, blink)
 #define PAD_GREEN_AT 0x417e3688             // MUTE mode's green, three words a brightness step
+#define PALETTE_AT 0x40287b70               // what was last sent for each entry: red, green, blue bytes
+#define SET_PALETTE_AT 0x40095ed4           // (entry, red, green, blue), 0..31 each; sends only a change
 
 // The screen.
 #define FILLRECT_AT 0x40070726              // (bmp, x0, y0, x1, y1, colour), rows counted from the bottom
 #define TEXT_DRAW_AT 0x4007154c             // (bmp, font, x, y, centred, 0, width, fmt, ...)
+#define POPUP_FONT_AT 0x40278ea0            // the font of stock's short messages
+#define FONT_WIDTHS 8                       // in a font: a table of letter widths, a byte each
 #define TEXT_FONT_AT 0x40071be8
 #define TEXT_CTX_AT 0x417e389c
 
