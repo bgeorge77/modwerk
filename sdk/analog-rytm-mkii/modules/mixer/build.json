@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "sources": [
+    "src/main.c"
+  ],
+  "defsym": {},
+  "cflags": [],
+  "weak": [
+    "mw_send_send"
+  ],
+  "subscribe": [
+    {
+      "event": "ev_key",
+      "fn": "mixer_key",
+      "order": 20
+    },
+    {
+      "event": "ev_enc",
+      "fn": "mixer_enc",
+      "order": 20
+    },
+    {
+      "event": "ev_tick",
+      "fn": "mixer_tick",
+      "order": 80
+    },
+    {
+      "event": "ev_draw",
+      "fn": "mixer_draw",
+      "order": 90
+    }
+  ],
+  "contribute": [],
+  "collections": {},
+  "copied": [],
+  "regions": [],
+  "claims": [
+    "ui:PLAY MODE pressed twice",
+    "ui:knobs A-H and their presses, LEVEL, while the MIXER page shows"
+  ],
+  "requires": [],
+  "derive": null,
+  "releases": {
+    "1.74": {
+      "defsym": {},
+      "cflags": [],
+      "sites": []
+    }
+  }
+}
