@@ -49,6 +49,7 @@
 #define KEY_NO 0x45
 #define KEY_PUSH_A 0x70
 #define KEY_FUNC 0x80
+#define KEY_PAD_FIRST 0x90                  // the twelve pads, BD first
 #define KEY_PLAY_MODE 0xb5
 
 // The meter: the pad light's size in bits. One fader row a METER_BITS_A_STEP bits (3 dB a bit).
@@ -73,3 +74,8 @@
 // from a trig until the flash has run out.
 #define PAD_FLASH_AT 0x419f2928
 #define PAD_FLASH_COUNTS 32
+
+// Scene and performance mode: a pad held there edits the scene or macro with the knobs
+// (the machine guide), so the page stands back while one is down.
+#define SCENE_VIEW 0x401e305c
+#define PERFORMANCE_VIEW 0x401e26c4

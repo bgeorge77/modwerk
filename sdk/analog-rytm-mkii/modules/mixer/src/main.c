@@ -43,15 +43,20 @@ static unsigned char row;               // what the knobs set
 static signed char slip[SLOTS];         // counts held back while a knob is pushed
 static unsigned char mode[SLOTS];       // a pair's knob: both tracks, the first, the second
 static unsigned char swallow;           // PLAY MODE's release belongs to a press taken here
-static unsigned char pushed;            // knob buttons down, a bit each
+static unsigned char pushed;            // knob presses taken here, a bit each: their releases too
 static unsigned char turned;            // ... turned while down: no click
 static unsigned char dirty;             // ask for a redraw at the next tick
 static unsigned last_hash;
+static unsigned char val[TRACKS];        // the row's values as last read: what is drawn
+static signed char lev[TRACKS];         // ... and the meters
+static unsigned char fresh;             // val and lev hold the row as it is now
+static unsigned char beat;              // ticks, for the meters' pace
 static signed char acc_knob = -1;       // the knob whose counts are being gathered
 static int acc;                         // ... and its counts short of a step
 
 #define COUNTS 2                        // encoder counts a value step, as the base's SEND page
 #define CLICK_SLACK 8                   // counts a pushed knob may slip and still be a click
+#define METER_TICKS 2                   // ticks a meter reading: 10 a second
 #define ROW_COUNTS 4                    // LEVEL counts a row
 
 // The knobs A..H and the tracks under them: the pads' layout as far as two rows hold it.
@@ -112,10 +117,10 @@ static int value(int r, int track)
     return v < 0 ? 0 : v > 127 ? 127 : v;
 }
 
-static void set_value(int r, int track, int v)
+static void set_value(int r, int track, int now, int v)
 {
     v = v < 0 ? 0 : v > 127 ? 127 : v;
-    if (v == value(r, track))
+    if (v == now)
         return;
     if (r == ROW_LEV)
         ((fn4_t)TRACK_LEVEL_SET_AT)(kit(), (word_t)track, (word_t)(v << 8), 1);
@@ -175,7 +180,7 @@ static const unsigned through[] = { THROUGH_VIEWS };
 static int in_sight(void)
 {
     word_t brain = *(volatile word_t *)BRAIN_AT, views = brain ? *(word_t *)(brain + BRAIN_VIEWS) : 0, node;
-    int n, i, k = 0;
+    int n, i, k = 0, edit = 0;
     if (!views)
         return 0;
     for (node = *(word_t *)(views + MANAGER_LAST), n = 0; node && node != views + MANAGER_LIST && n < 32;
@@ -188,6 +193,8 @@ static int in_sight(void)
         if (k < 12) DBG[4 + k] = vt;
 #endif
         k++;
+        if (vt == SCENE_VIEW || vt == PERFORMANCE_VIEW)
+            edit = 1;
         for (i = 0; i < (int)(sizeof through / sizeof *through); i++)
             if (through[i] == vt)
                 break;
@@ -196,9 +203,13 @@ static int in_sight(void)
     }
 #ifdef MIXER_DEBUG
     DBG[3] = (unsigned)k;
-    while (k < 12) DBG[4 + k++] = 0;
+    { int j = k; while (j < 12) DBG[4 + j++] = 0; }
 #endif
-    return 1;
+    if (edit)
+        for (i = 0; i < TRACKS; i++)
+            if (IS_KEY_HELD(KEY_PAD_FIRST + i))
+                return 0;               // the knobs are the scene's or the macro's
+    return k > 0 && n < 32;             // an empty or endless stack is no page
 }
 
 static int up(void)
@@ -216,10 +227,16 @@ static int is_pair(int slot)
 static void turn(int slot, int steps)
 {
     int a = slot_track[slot][0], b = slot_track[slot][1], m = is_pair(slot) ? mode[slot] : FIRST;
-    if (m != SECOND)
-        set_value(row, a, value(row, a) + steps);
-    if (m != FIRST)
-        set_value(row, b, value(row, b) + steps);
+    int v;
+    if (m != SECOND) {
+        v = value(row, a);
+        set_value(row, a, v, v + steps);
+    }
+    if (m != FIRST) {
+        v = value(row, b);
+        set_value(row, b, v, v + steps);
+    }
+    fresh = 0;
 }
 
 // ev_key. PLAY MODE pressed twice opens the page; pressed once more it closes. A page key
@@ -241,12 +258,25 @@ int mixer_key(void *brain, char *ev)
             return 0;                   // stock's kit menu, save and reload
         if (open ? in_sight() : (flags & FLAG_DOUBLE) && in_sight()) {
             open = !open;
-            pushed = turned = 0;
+            fresh = 0;
             dirty = 1;
             swallow = 1;
             return 1;
         }
         return 0;
+    }
+    // A knob press taken here keeps its release, whatever has happened to the page since:
+    // stock never gets a release without its press. Only on the page in sight is it a click.
+    if (key >= KEY_PUSH_A && key < KEY_PUSH_A + SLOTS && (pushed & 1 << (key - KEY_PUSH_A)) && !(down && !repeat)) {
+        int slot = key - KEY_PUSH_A, bit = 1 << slot;
+        if (!down) {
+            pushed &= (unsigned char)~bit;
+            if (!(turned & bit) && is_pair(slot) && up()) {     // a click: both, the first, the second
+                mode[slot] = (unsigned char)((mode[slot] + 1) % MODES);
+                dirty = 1;
+            }
+        }
+        return 1;
     }
     if (!open)
         return 0;
@@ -267,16 +297,7 @@ int mixer_key(void *brain, char *ev)
             slip[slot] = 0;
             return 1;
         }
-        if (!(pushed & bit))
-            return 0;                   // its press was stock's
-        if (!down) {
-            pushed &= (unsigned char)~bit;
-            if (!(turned & bit) && is_pair(slot)) {     // a click: both, the first, the second
-                mode[slot] = (unsigned char)((mode[slot] + 1) % MODES);
-                dirty = 1;
-            }
-        }
-        return 1;
+        return 0;                       // a release or repeat whose press was stock's
     }
     return 0;
 }
@@ -309,6 +330,7 @@ int mixer_enc(void *brain, char *ev)
     if (knob == ENC_LEVEL) {
         int r = row + (steps > 0) - (steps < 0);
         row = (unsigned char)(r < 0 ? 0 : r >= rows() ? rows() - 1 : r);
+        fresh = 0;
     } else {
         if (steps)
             turn(knob, steps);
@@ -318,41 +340,63 @@ int mixer_enc(void *brain, char *ev)
     return 1;
 }
 
+// Reads the row once for the tick's compare and the draw. The meters only when asked: they
+// move all the time while a pattern plays, and each move is a whole screen composed again.
+static void read_row(int meters)
+{
+    int t;
+    for (t = 0; t < TRACKS; t++) {
+        val[t] = (unsigned char)value(row, t);
+        if (row > ROW_AMP)
+            lev[t] = 0;
+        else if (meters || !fresh)
+            lev[t] = (signed char)level(t);
+    }
+    fresh = 1;
+}
+
 // What the page shows, in one number: a redraw only when it changes, as stock's pages do.
 static unsigned shown(void)
 {
     unsigned h = row;
-    int s, i;
-    for (s = 0; s < SLOTS; s++) {
+    int s, t;
+    for (s = 0; s < SLOTS; s++)
         h = h * 31 + mode[s];
-        for (i = 0; i < 2; i++)
-            if (slot_track[s][i] >= 0) {
-                h = h * 131 + (unsigned)value(row, slot_track[s][i]);
-                if (row <= ROW_AMP)
-                    h = h * 11 + (unsigned)(level(slot_track[s][i]) + 1);
-            }
-    }
+    for (t = 0; t < TRACKS; t++)
+        h = (h * 131 + val[t]) * 11 + (unsigned)(lev[t] + 1);
     return h;
 }
 
-// ev_tick, about 20 Hz.
+// ev_tick, about 20 Hz. The meters are read every METER_TICKS-th.
 void mixer_tick(char *ctrl)
 {
+    if (!open) {
+        if (dirty)
+            ctrl[0x20] = 1;             // closed: stock's page, drawn clean
+        dirty = 0;
+#ifdef MIXER_DEBUG
+        DBG[1] = (unsigned)row << 16 | (unsigned)have_send() << 8 | (unsigned)in_sight();
+        DBG[2] = (unsigned)mode[2] << 24 | (unsigned)mode[3] << 16 | (unsigned)mode[6] << 8 | mode[7];
+        DBG[3] = pushed;
+#endif
+        return;
+    }
     if (row >= rows())
         row = 0;
-    if (up()) {
-        unsigned h = shown();
+    if (in_sight()) {
+        unsigned h;
+        read_row(++beat % METER_TICKS == 0);
+        h = shown();
         if (h != last_hash || dirty)
             ctrl[0x20] = 1;
         last_hash = h;
-    } else if (dirty)
-        ctrl[0x20] = 1;                 // closed: stock's page, drawn clean
+    }
     dirty = 0;
 #ifdef MIXER_DEBUG
     DBG[0] = 0x4d495831;
     DBG[1] = (unsigned)open << 24 | (unsigned)row << 16 | (unsigned)have_send() << 8 | (unsigned)in_sight();
     DBG[2] = (unsigned)mode[2] << 24 | (unsigned)mode[3] << 16 | (unsigned)mode[6] << 8 | mode[7];
-    { int t; for (t = 0; t < TRACKS; t++) { DBG[16 + t] = (unsigned)value(row, t); DBG[32 + t] = ((volatile unsigned *)PAD_GLOW_AT)[t]; DBG[48 + t] = (unsigned)level(t); }
+    { int t; for (t = 0; t < TRACKS; t++) { DBG[16 + t] = val[t]; DBG[32 + t] = ((volatile unsigned *)PAD_GLOW_AT)[t]; DBG[48 + t] = (unsigned)level(t); }
     { char *f = *(char *volatile *)PAD_FLASH_AT; int t; DBG[60] = (unsigned)f; for (t = 0; f && t < TRACKS; t++) DBG[64 + t] = *(volatile unsigned *)(f + PAD_FLASH_COUNTS + 4 * t); } }
 #endif
 }
@@ -375,20 +419,15 @@ static void px(int x, int y, int on)
     else *w &= ~b;
 }
 
-static void flip(int x0, int y0, int x1, int y1)
-{
-    int x, y;
-    for (x = x0; x <= x1; x++)
-        for (y = y0; y <= y1; y++) {
-            int r = 63 - y;
-            if (x < g_w && r >= 0 && r < g_h)
-                g_words[x * g_stride + (r >> 5)] ^= 0x80000000u >> (r & 31);
-        }
-}
-
 static void rect(int x0, int y0, int x1, int y1, int on)
 {
     ((fillrect_t)FILLRECT_AT)(g_bmp, x0, 63 - y1, x1, 63 - y0, on);
+}
+
+// Stock's fill with a colour below 0 turns each pixel over.
+static void flip(int x0, int y0, int x1, int y1)
+{
+    rect(x0, y0, x1, y1, -1);
 }
 
 // Stock's label font, white: t's bottom row at y, centred on x or starting there.
@@ -398,59 +437,29 @@ static void text(int x, int y, int centred, const char *t)
     ((text_draw_t)TEXT_DRAW_AT)(g_bmp, font, x, 63 - y, centred, 0, t, "%s", t);
 }
 
-// Stock's VOL fader, 9 x 13, its top left corner at x, top: `level` rows filled from the
-// bottom, a mark on its left for a pair's other track, a meter on its right.
-static void fader(int x, int top, int v, int other, int level)
+// Stock's VOL fader, 13 high and w wide (9, or 7 for a pair's two), its top left corner at
+// x, top: filled from the bottom, a meter on its right, or the blink at the meter's foot.
+static void fader(int x, int top, int w, int v, int level)
 {
-    int n = (v * FADER_STEPS + 63) / 127, k;
-    rect(x, top, x + 8, top, 1);
-    rect(x, top + 12, x + 8, top + 12, 1);
+    int n = (v * FADER_STEPS + 63) / 127, k, r = x + w - 1, mx = r + 2, mw = w > 7 ? 1 : 0;
+    rect(x, top, r, top, 1);
+    rect(x, top + 12, r, top + 12, 1);
     rect(x, top, x, top + 12, 1);
-    rect(x + 8, top, x + 8, top + 12, 1);
-    for (k = 0; k < FADER_STEPS; k++) {
-        int y = top + 10 - k;
-        if (k < n)
-            rect(x + 2, y, x + 6, y, 1);
-        else if (!(k & 1)) {
-            px(x + 2, y, 1);
-            px(x + 6, y, 1);
-        }
-    }
-    if (other >= 0) {
-        k = (other * FADER_STEPS + 63) / 127;
-        rect(x - 3, top + 10 - (k ? k - 1 : 0), x - 2, top + 10 - (k ? k - 1 : 0), 1);
+    rect(r, top, r, top + 12, 1);
+    if (n)
+        rect(x + 2, top + 11 - n, r - 2, top + 10, 1);
+    for (k = n + (n & 1); k < FADER_STEPS; k += 2) {
+        px(x + 2, top + 10 - k, 1);
+        px(r - 2, top + 10 - k, 1);
     }
     if (level > 0)
-        rect(x + 10, top + 11 - level, x + 11, top + 10, 1);
+        rect(mx, top + 11 - level, mx + mw, top + 10, 1);
     else if (level < 0)                 // the blink
-        rect(x + 10, top + 9, x + 11, top + 10, 1);
+        rect(mx, top + 9, mx + mw, top + 10, 1);
 }
 
-// A pair's fader, 7 x 13: two side by side, one a track, with a 1-pixel meter each.
-static void mini(int x, int top, int v, int level)
-{
-    int n = (v * FADER_STEPS + 63) / 127, k;
-    rect(x, top, x + 6, top, 1);
-    rect(x, top + 12, x + 6, top + 12, 1);
-    rect(x, top, x, top + 12, 1);
-    rect(x + 6, top, x + 6, top + 12, 1);
-    for (k = 0; k < FADER_STEPS; k++) {
-        int y = top + 10 - k;
-        if (k < n)
-            rect(x + 2, y, x + 4, y, 1);
-        else if (!(k & 1)) {
-            px(x + 2, y, 1);
-            px(x + 4, y, 1);
-        }
-    }
-    if (level > 0)
-        rect(x + 8, top + 11 - level, x + 8, top + 10, 1);
-    else if (level < 0)
-        rect(x + 8, top + 9, x + 8, top + 10, 1);
-}
-
-// Stock's PAN picture, 17 x 11: the marker where the track sits, a tick under the line
-// for a pair's other track.
+// Stock's PAN picture, 17 x 11: the marker where the knob's track sits, a tick under the
+// line for a pair's other track.
 static void pan(int x, int top, int v, int other)
 {
     int i, m = x + 8 + (v - 64) * 8 / 64;
@@ -482,12 +491,12 @@ static void draw_page(void *bmp)
         int a = slot_track[s][0], c = slot_track[s][1], m = c < 0 ? FIRST : mode[s];
         char *p = name;
         if (r == ROW_PAN)
-            pan(32 * col + 8, top + 1, value(r, m == SECOND ? c : a), m == BOTH ? value(r, c) : -1);
+            pan(32 * col + 8, top + 1, val[m == SECOND ? c : a], c < 0 ? -1 : val[m == SECOND ? a : c]);
         else if (c >= 0) {              // a pair always shows both; the label says which the knob moves
-            mini(32 * col + 7, top, value(r, a), r <= ROW_AMP ? level(a) : 0);
-            mini(32 * col + 20, top, value(r, c), r <= ROW_AMP ? level(c) : 0);
+            fader(32 * col + 7, top, 7, val[a], lev[a]);
+            fader(32 * col + 20, top, 7, val[c], lev[c]);
         } else
-            fader(32 * col + 12, top, value(r, a), -1, r <= ROW_AMP ? level(a) : 0);
+            fader(32 * col + 12, top, 9, val[a], lev[a]);
         // A pair's label keeps its place: CH/OH, CH/--, --/OH.
         if (m == SECOND) { *p++ = '-'; *p++ = '-'; }
         else { *p++ = track_name[a][0]; *p++ = track_name[a][1]; }
@@ -517,6 +526,9 @@ static void draw_page(void *bmp)
 void mixer_draw(void *bmp, void *ctrl)
 {
     (void)ctrl;
-    if (up())
+    if (up()) {
+        if (!fresh)
+            read_row(1);
         draw_page(bmp);
+    }
 }
