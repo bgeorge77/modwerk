@@ -1,8 +1,8 @@
 {
   "schemaVersion": 3,
   "id": "cond-lights",
-  "name": "Condition Lights",
-  "version": "0.1.0-experimental",
+  "name": "Improved GRID REC Indicators",
+  "version": "0.2.0-experimental",
   "machine": "analog-rytm-mkii",
   "category": "playback",
   "exclusive": false,
@@ -16,24 +16,24 @@
     "bgeorge77"
   ],
   "presentation": {
-    "label": "COND LIGHTS",
+    "label": "GRID REC IND",
     "family": "Performance",
-    "summary": "In GRID RECORDING, trigs with a trig condition light amber instead of red.",
-    "overview": "A trig with any trig condition (FILL, 1:2, 33%, PRE, 1ST and so on) lights amber on the TRIG keys in GRID RECORDING, so it stands out from plain red trigs and yellow lock trigs. Trigs with locks still blink.",
+    "summary": "In GRID RECORDING, trigs with a condition light amber and trigs with retrig on light deep magenta red.",
+    "overview": "A trig with any trig condition (FILL, 1:2, 33%, PRE and so on) lights amber on the TRIG keys in GRID RECORDING, and a trig with its retrig switched on lights a deep magenta red. Both stand out from plain red trigs, yellow lock trigs and purple Euclidean pulses. Trigs with locks still blink.",
     "highlights": [
-      "See conditional trigs at a glance",
-      "Amber sits between stock's red trigs and yellow lock trigs"
+      "See conditional trigs and retrigs at a glance",
+      "With both, the condition's amber wins"
     ],
     "usage": [
       "Press RECORD for GRID RECORDING.",
-      "Trigs with a condition are amber; plain trigs are red."
+      "Amber: the trig has a condition. Deep magenta red: its retrig is on. Red: neither."
     ]
   },
   "access": {
     "location": "The TRIG keys in GRID RECORDING.",
     "steps": [
       "Press RECORD for GRID RECORDING.",
-      "Trigs with a condition are amber; plain trigs are red."
+      "Amber: the trig has a condition. Deep magenta red: its retrig is on. Red: neither."
     ],
     "screenshots": []
   },
@@ -45,8 +45,9 @@
     "requires": [],
     "conflicts": [],
     "limitations": [
-      "Lock trigs stay yellow and Euclidean pulses stay purple, with or without a condition.",
-      "A PRB (probability) lock is a lock, not a condition: the trig blinks, as on stock."
+      "Lock trigs stay yellow and Euclidean pulses stay purple, with or without a condition or retrig.",
+      "A PRB (probability) lock is a lock, not a condition: the trig blinks, as on stock.",
+      "The track's own RETRIG menu does not change the lights; only a trig's own retrig does."
     ]
   },
   "platform": {
@@ -69,7 +70,7 @@
   },
   "evidence": {
     "tier": "none",
-    "moduleVersion": "0.1.0-experimental",
+    "moduleVersion": "0.2.0-experimental",
     "sourceSha256": null,
     "reports": [],
     "hardware": null,
@@ -88,8 +89,8 @@
     {
       "path": "media/thumbnail.svg",
       "kind": "thumbnail",
-      "caption": "Condition Lights thumbnail",
-      "alt": "Placeholder thumbnail for Condition Lights",
+      "caption": "Improved GRID REC Indicators thumbnail",
+      "alt": "Placeholder thumbnail for Improved GRID REC Indicators",
       "credit": "bgeorge77",
       "license": "GPL-3.0-or-later",
       "source": "Original placeholder from the Modwerk SDK template; replace with your own artwork."
