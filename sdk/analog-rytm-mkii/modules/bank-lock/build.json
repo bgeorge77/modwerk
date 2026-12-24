@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "sources": [
+    "src/main.c"
+  ],
+  "defsym": {},
+  "cflags": [],
+  "weak": [],
+  "subscribe": [
+    {
+      "event": "ev_key",
+      "fn": "bank_lock_key",
+      "order": 2
+    },
+    {
+      "event": "ev_tick",
+      "fn": "bank_lock_tick",
+      "order": 50
+    },
+    {
+      "event": "ev_render_out",
+      "fn": "bank_lock_block",
+      "order": 50
+    }
+  ],
+  "contribute": [],
+  "collections": {},
+  "copied": [],
+  "regions": [],
+  "claims": [
+    "ui:BANK double tap"
+  ],
+  "requires": [],
+  "derive": null,
+  "releases": {
+    "1.74": {
+      "defsym": {},
+      "cflags": [],
+      "sites": [
+        {
+          "addr": "0x401cccbc",
+          "len": 4,
+          "stockSha256": "f0054fa5785a83d53a327e0fc8a4e4721b5c919e1586a658ae62069da5bad960",
+          "op": "ptr",
+          "target": "bank_lock_view_key"
+        },
+        {
+          "addr": "0x401cccc8",
+          "len": 4,
+          "stockSha256": "f5a5bdbb988f5c41742f5a3281e026b689c89123288cac9ebe249db81fe1785c",
+          "op": "ptr",
+          "target": "bank_lock_view_leds"
+        }
+      ]
+    }
+  }
+}

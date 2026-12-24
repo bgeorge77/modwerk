@@ -1,0 +1,109 @@
+{
+  "schemaVersion": 3,
+  "id": "bank-lock",
+  "name": "Bank Lock",
+  "version": "0.1.0-experimental",
+  "machine": "analog-rytm-mkii",
+  "category": "playback",
+  "exclusive": false,
+  "author": {
+    "github": "bgeorge77",
+    "credits": [
+      "bgeorge77"
+    ]
+  },
+  "maintainers": [
+    "bgeorge77"
+  ],
+  "presentation": {
+    "label": "BANK LOCK",
+    "family": "Performance",
+    "summary": "Tap a BANK key twice and pattern select stays on, as if you held the key, until you tap twice again or press NO. The locked bank's key flashes.",
+    "overview": "Keeps the TRIG keys choosing patterns without a finger on BANK. Any other BANK key changes bank and keeps the lock; NO ends it. A window that is waiting for NO gets it first.",
+    "highlights": [
+      "Pattern select without holding BANK",
+      "Change bank with one press, no countdown",
+      "FUNC + BANK stays stock's",
+      "DIRECT START: a tap just after a 16th restarts at once, on the grid"
+    ],
+    "usage": [
+      "Tap a BANK key twice, quickly: the TRIG keys stay lit for that bank and its key flashes.",
+      "Press TRIG keys to choose patterns, as with BANK held.",
+      "Press another BANK key to change bank.",
+      "Tap a BANK key twice, or press NO, to go back to normal."
+    ]
+  },
+  "access": {
+    "location": "Any BANK key, tapped twice.",
+    "steps": [
+      "Tap a BANK key twice, quickly: the TRIG keys stay lit for that bank and its key flashes.",
+      "Press TRIG keys to choose patterns, as with BANK held.",
+      "Press another BANK key to change bank.",
+      "Tap a BANK key twice, or press NO, to go back to normal."
+    ],
+    "screenshots": []
+  },
+  "controls": [],
+  "compatibility": {
+    "releases": [
+      "1.74"
+    ],
+    "requires": [],
+    "conflicts": [],
+    "limitations": [
+      "While locked the TRIG keys choose patterns, so they place no trigs and play no sounds until NO.",
+      "Right after a mode change with FUNC + BANK A to D, the first NO closes the mode message and the second ends the lock.",
+      "Mods that follow a BANK hold through ev_key see the key as held while locked."
+    ]
+  },
+  "platform": {
+    "kind": "elemod",
+    "core": "0.7",
+    "build": "build.json",
+    "events": [
+      "ev_key",
+      "ev_tick",
+      "ev_render_out"
+    ],
+    "claims": [
+      "ui:BANK double tap"
+    ]
+  },
+  "resources": {
+    "memoryBytes": 0,
+    "fastBytes": 0,
+    "load": {
+      "display": "None",
+      "method": "static",
+      "conditions": "Runs on key events and the UI tick only; nothing in the audio interrupt."
+    }
+  },
+  "evidence": {
+    "tier": "none",
+    "moduleVersion": "0.1.0-experimental",
+    "sourceSha256": null,
+    "reports": [],
+    "hardware": null,
+    "verifiedBy": null
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "Emulator only; not tested on a unit."
+  },
+  "license": {
+    "spdx": "GPL-3.0-or-later",
+    "file": "LICENSE",
+    "declaration": "Original work by the author."
+  },
+  "media": [
+    {
+      "path": "media/thumbnail.svg",
+      "kind": "thumbnail",
+      "caption": "Roll Repeat thumbnail",
+      "alt": "Placeholder thumbnail for Roll Repeat",
+      "credit": "bgeorge77",
+      "license": "GPL-3.0-or-later",
+      "source": "Original placeholder from the Modwerk SDK template; replace with your own artwork."
+    }
+  ]
+}
