@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "sources": [
+    "src/main.c"
+  ],
+  "defsym": {},
+  "cflags": [],
+  "weak": [],
+  "subscribe": [
+    {
+      "event": "ev_tick",
+      "fn": "accent_velocity_tick",
+      "order": 60
+    }
+  ],
+  "contribute": [],
+  "collections": {},
+  "copied": [],
+  "regions": [],
+  "claims": [
+    "ui:knobs A..H in the ACCENT box"
+  ],
+  "requires": [],
+  "derive": null,
+  "releases": {
+    "1.74": {
+      "defsym": {},
+      "cflags": [],
+      "sites": [
+        {
+          "addr": "0x401cceb0",
+          "len": 4,
+          "stockSha256": "e1c74a966402c6e020f447bed6cacb5bb5fbff2ac35ce1493d7772d3e0b0930d",
+          "op": "ptr",
+          "target": "accent_velocity_key"
+        },
+        {
+          "addr": "0x401cceb8",
+          "len": 4,
+          "stockSha256": "1f93849912c47ebfa6023e1af993a2522a77ec75784f444861e55dd368d149dd",
+          "op": "ptr",
+          "target": "accent_velocity_draw"
+        },
+        {
+          "addr": "0x401ccf04",
+          "len": 4,
+          "stockSha256": "2e4b0c89a256356eb712b0ef630bd800b4bbaa300a7df1a8f95a1bc2d07be762",
+          "op": "ptr",
+          "target": "accent_velocity_enc"
+        }
+      ]
+    }
+  }
+}

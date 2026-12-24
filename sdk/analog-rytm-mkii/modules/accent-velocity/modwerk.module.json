@@ -1,0 +1,105 @@
+{
+  "schemaVersion": 3,
+  "id": "accent-velocity",
+  "name": "Accent Velocity",
+  "version": "0.1.0-experimental",
+  "machine": "analog-rytm-mkii",
+  "category": "playback",
+  "exclusive": false,
+  "author": {
+    "github": "bgeorge77",
+    "credits": [
+      "bgeorge77"
+    ]
+  },
+  "maintainers": [
+    "bgeorge77"
+  ],
+  "presentation": {
+    "label": "ACCENT VEL",
+    "family": "Sequencer",
+    "summary": "The ACCENT box also shows the sound's four velocity mods and sets them.",
+    "overview": "Accents raise a trig's velocity, and velocity mods follow it. Both are now on one page, laid out as stock's MODULATION SETUP.",
+    "highlights": [
+      "Accent amount and velocity mods together",
+      "Stock's own mod slots and list",
+      "See what a plain and an accented hit get"
+    ],
+    "usage": [
+      "Open the ACCENT box with FUNC + BANK F.",
+      "LEVEL sets the active track's accent amount, as on stock.",
+      "Knobs A to D pick what each of the sound's four velocity mods moves: YES keeps the choice, NO puts the old one back.",
+      "Knobs E to H set the amounts; FUNC + the knob sets 0."
+    ]
+  },
+  "access": {
+    "location": "FUNC + BANK F.",
+    "steps": [
+      "Open the ACCENT box with FUNC + BANK F.",
+      "LEVEL sets the active track's accent amount, as on stock.",
+      "Knobs A to D pick what each of the sound's four velocity mods moves: YES keeps the choice, NO puts the old one back.",
+      "Knobs E to H set the amounts; FUNC + the knob sets 0."
+    ],
+    "screenshots": []
+  },
+  "controls": [],
+  "compatibility": {
+    "releases": [
+      "1.74"
+    ],
+    "requires": [],
+    "conflicts": [],
+    "limitations": [
+      "Sound tracks only: on the FX track the box is stock's.",
+      "The readout uses the track's trig velocity, not a step's own."
+    ]
+  },
+  "platform": {
+    "kind": "elemod",
+    "core": "0.7",
+    "build": "build.json",
+    "events": [
+      "ev_tick"
+    ],
+    "claims": [
+      "ui:knobs A..H in the ACCENT box"
+    ]
+  },
+  "resources": {
+    "memoryBytes": 0,
+    "fastBytes": 0,
+    "load": {
+      "display": "None",
+      "method": "static",
+      "conditions": "Runs on the UI tick, only while the box is open; nothing in the audio interrupt."
+    }
+  },
+  "evidence": {
+    "tier": "none",
+    "moduleVersion": "0.1.0-experimental",
+    "sourceSha256": null,
+    "reports": [],
+    "hardware": null,
+    "verifiedBy": null
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "Emulator only; not tested on a unit."
+  },
+  "license": {
+    "spdx": "GPL-3.0-or-later",
+    "file": "LICENSE",
+    "declaration": "Original work by the author."
+  },
+  "media": [
+    {
+      "path": "media/thumbnail.svg",
+      "kind": "thumbnail",
+      "caption": "Accent Velocity thumbnail",
+      "alt": "Placeholder thumbnail for Accent Velocity",
+      "credit": "bgeorge77",
+      "license": "GPL-3.0-or-later",
+      "source": "Original placeholder from the Modwerk SDK template; replace with your own artwork."
+    }
+  ]
+}
