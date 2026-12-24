@@ -1,0 +1,139 @@
+{
+  "schemaVersion": 3,
+  "id": "rec-trigs",
+  "name": "Rec Trigs",
+  "version": "0.1.0-experimental",
+  "machine": "analog-rytm-mkii",
+  "category": "playback",
+  "exclusive": false,
+  "author": {
+    "github": "bgeorge77",
+    "credits": [
+      "bgeorge77"
+    ]
+  },
+  "maintainers": [
+    "bgeorge77"
+  ],
+  "presentation": {
+    "label": "REC TRIGS",
+    "family": "Sampler",
+    "summary": "A machine whose trigs start the sampler; any track plays the recording at once.",
+    "overview": "Pick REC as a track's machine and its trigs record: SRC picks the source, LEN the length in sixteenths, SLOT the empty sample slot the recording shows up in. Any other track plays that slot, also while the recording is running.",
+    "highlights": [
+      "Recordings start from the sequencer, with locks, conditions, FILL and mutes",
+      "Play the recording from any track without saving it",
+      "SRC and LEN can be locked per step"
+    ],
+    "usage": [
+      "Choose REC, near the end of a spare track's machine list.",
+      "Put a trig on its first step.",
+      "On another track turn SMP to the slot SLOT shows, push the knob, and place a trig there."
+    ]
+  },
+  "access": {
+    "location": "The machine list of any sound track, then its SYNTH page.",
+    "steps": [
+      "Select a track, open its machine list on the SYNTH page and choose REC.",
+      "SYNTH page: A is SRC, B is LEN, C is SLOT."
+    ],
+    "screenshots": []
+  },
+  "controls": [
+    {
+      "name": "SRC",
+      "default": 11,
+      "doc": "SYNTH A. The source, as on the SAMPLING page.",
+      "labels": [
+        "AUD L+R",
+        "AUD L",
+        "AUD R",
+        "BD",
+        "SD",
+        "RS/CP",
+        "BT",
+        "LT",
+        "MT/HT",
+        "CH/OH",
+        "CY/CB",
+        "MAIN",
+        "USB L",
+        "USB R",
+        "USB L+R"
+      ]
+    },
+    {
+      "name": "LEN",
+      "default": 15,
+      "doc": "SYNTH B. The length, 1 to 128 sixteenths at the tempo.",
+      "labels": null
+    },
+    {
+      "name": "SLOT",
+      "default": 127,
+      "doc": "SYNTH C. The empty project sample slot that plays the recording, 1 to 127. A ! after it: the slot holds a sample, which is left alone.",
+      "labels": null
+    }
+  ],
+  "compatibility": {
+    "releases": [
+      "1.74"
+    ],
+    "requires": [],
+    "conflicts": [],
+    "limitations": [
+      "One recorder, mono, 33 seconds; a new take replaces the last.",
+      "The recording is lost at power-off unless saved from the SAMPLING page.",
+      "LEN counts sixteenths at the tempo, whatever the track's scale."
+    ]
+  },
+  "platform": {
+    "kind": "elemod",
+    "core": "0.7",
+    "build": "build.json",
+    "events": [
+      "ev_tick"
+    ],
+    "claims": [
+      "machine:43",
+      "ui:SYNTH page of the REC machine"
+    ]
+  },
+  "resources": {
+    "memoryBytes": 0,
+    "fastBytes": 0,
+    "load": {
+      "display": "about 0.2 %",
+      "method": "static",
+      "conditions": "rytm-emu, one take running, instruction count"
+    }
+  },
+  "evidence": {
+    "tier": "none",
+    "moduleVersion": "0.1.0-experimental",
+    "sourceSha256": null,
+    "reports": [],
+    "hardware": null,
+    "verifiedBy": null
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "Emulator only."
+  },
+  "license": {
+    "spdx": "GPL-3.0-or-later",
+    "file": "LICENSE",
+    "declaration": "Original work by the author."
+  },
+  "media": [
+    {
+      "path": "media/thumbnail.svg",
+      "kind": "thumbnail",
+      "caption": "Rec Trigs thumbnail",
+      "alt": "Placeholder thumbnail for Rec Trigs",
+      "credit": "bgeorge77",
+      "license": "GPL-3.0-or-later",
+      "source": "Original placeholder from the Modwerk SDK template; replace with your own artwork."
+    }
+  ]
+}
