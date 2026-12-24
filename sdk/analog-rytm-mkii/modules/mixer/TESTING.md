@@ -68,3 +68,17 @@ Emulator, CH 100 and OH 107 on LEV:
 | PAN, both at 64: up to the end, down to the end | 127 and 127, then 0 and 0 |
 
 Not on a unit.
+
+## MX07: the page stays while PAGE is held (24 December 2026, rytm-emu only)
+
+bg on the unit: holding PAGE with the mixer up made it disappear, with the page under it in its place. Cause: the view stock puts up while PAGE is held (LoopPagesMenuView, vtable 0x401cfb3c) was not among the views the page shows through. It is now, also when another module has given that view its own copy of the table (Roll Repeat RR18): the copy is known by its second routine, 0x40184cd0, which only this class has.
+
+| Check | Result |
+|---|---|
+| Mixer up, PAGE held, knobs E and B turned (mixer alone, and beside Roll Repeat) | The mixer stays, BD and LT faders move |
+| Beside Roll Repeat: PAGE + TRIG 15 with the mixer up | Roll runs, mixer stays, knobs move faders |
+| PAGE + TRIG 1 (page loop on and off) with the mixer up | Toggles, mixer stays |
+| PAGE held, SRC tapped | Mixer closes and SRC opens, as without PAGE; beside Roll Repeat PAGE stays on and a roll still works |
+| FUNC + two TRIG keys (step loop) with the mixer up | Loop runs, mixer stays |
+
+MX07 image: base 0a1bc0c4 (GAIN STAGES), bg's private send effects (SF01 Chorus, Flanger, Phaser, SF02 WIDTH), Wavefolder, the private LFO RND copy, and the mixer; lock identical to RR17's. Not on a unit.
