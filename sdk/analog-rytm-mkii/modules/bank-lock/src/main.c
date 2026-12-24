@@ -40,6 +40,7 @@
 #define KEY_CHAIN 0x82
 #define KEY_BANK 0xc0               // BANK A, to 0xc7 for H
 #define BANKS 8
+#define TRIG_KEYS 16                // keys 0 to 15
 #define DOWN 1
 #define FUNC 2
 #define REPEAT 8
@@ -82,6 +83,7 @@ static unsigned char second;        // a double tap's second press, still down
 static unsigned char leaving;       // it came while locked: its release ends the lock
 static unsigned char ended;         // NO's press ended the lock: its release stops here too
 static unsigned char flashing;      // the bank whose key flashes, + 1
+static unsigned short looping;      // TRIG keys pressed with FUNC under a lock, not shown to stock
 static unsigned char dark;          // and it is in the dark half
 static unsigned ticks, tapped_at, flashing_at;
 static volatile unsigned char catching;     // DIRECT START: 1 the restart is asked for, 2 it is catching up
@@ -306,10 +308,26 @@ out:
 unsigned bank_lock_view_key(void *at, void *event)
 {
     unsigned flags = U32((unsigned)event + EVENT_FLAGS);
-    unsigned asked, answer;
+    unsigned key = U32((unsigned)event + EVENT_KEY), asked, answer;
 
     view = (unsigned)at;
-    if (locked && U32((unsigned)event + EVENT_KEY) == KEY_NO && (flags & (DOWN | FUNC | REPEAT)) == DOWN
+    // FUNC + TRIG keys loop steps (Roll Repeat). It lets the first key through,
+    // which in DIRECT START and DIRECT JUMP would pick a pattern. Under a lock it
+    // does not while playing, as stock's other two modes never do.
+    if (key < TRIG_KEYS) {
+        if (locked && (flags & (DOWN | FUNC)) == (DOWN | FUNC) && U32(SEQ_PLAYING) == 1) {
+            looping |= 1 << key;
+            return 1;
+        }
+        if (looping >> key & 1) {
+            if (!(flags & DOWN))
+                looping &= ~(1 << key);
+            if (!(flags & DOWN) || (flags & REPEAT))
+                return 1;
+            looping &= ~(1 << key);     // a new press: its release went elsewhere
+        }
+    }
+    if (locked && key == KEY_NO && (flags & (DOWN | FUNC | REPEAT)) == DOWN
         && !IS_KEY_HELD(KEY_CHAIN)) {   // CHAIN + NO is stock's, here
         second = 0;
         unlock();

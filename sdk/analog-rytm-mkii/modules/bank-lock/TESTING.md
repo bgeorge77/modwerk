@@ -58,3 +58,11 @@ An independent review of the source against the OS found no fault in the offsets
 Cost: nothing runs in the audio interrupt. From the compiled code, about 4 instructions a UI tick (20 a second) unlocked and about 14 locked, about 12 a key event, and about 10 more for a key that reaches pattern select.
 
 Not tested: a unit, DIRECT START on an external clock (the code leaves it to stock) or at pattern speeds other than 1x, the independent review (it read BL02; the DIRECT START code is newer), how the flashing looks on the real key, the feel of the half-second limit, a project load while locked (rytm-emu hangs on LOAD PROJECT with this card image, with or without the mod), the kit menu, other modules beside it.
+
+Build PF03 (24 December 2026, rytm-emu only), in one set with Roll Repeat RR18, Mixer MX06, Fill Rec FR04, Quick Trig Conditions 0.2.0 and the private LFO RND copy:
+
+| Check | Result |
+|---|---|
+| Lock on, FUNC + TRIG 5 + TRIG 8, in SEQUENTIAL, DIRECT START, DIRECT JUMP, TEMP JUMP | Steps 5 to 8 loop, the pattern stays (before this change DIRECT START and DIRECT JUMP went to pattern 5) |
+| TRIG 3 alone after it | Picks pattern 3 |
+| DIRECT START picks at 6 points of a step, bare, with a roll held, with a FUNC loop held | Same position as BL04 every time; the roll or loop ends with the old pattern |

@@ -22,6 +22,10 @@ Tap a BANK key twice and pattern select stays on, as if you were holding the key
 - NO with a TRIG key held ends the lock when that key is let go, as stock does for BANK.
 - If stock leaves pattern select by itself, the lock ends with it.
 
+## FUNC + TRIG while locked
+
+While the lock is on and the sequencer plays, FUNC + TRIG never picks a pattern. Stock already ignores it in SEQUENTIAL and TEMP JUMP, but picks in DIRECT START and DIRECT JUMP, which would change the pattern when FUNC and two TRIG keys are meant to loop steps (Roll Repeat). A TRIG key alone picks as always. While stopped, FUNC + TRIG is stock's.
+
 ## DIRECT START
 
 In DIRECT START stock restarts on the next 16th, counted from one pulse (1/24 of a quarter note, about 20 ms at 120 BPM) before a 16th sounds. A pick that close before a 16th, or any time after it, waits for the following one, so a tap on the beat that comes a little late restarts a whole 16th late.
