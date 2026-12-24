@@ -1,0 +1,101 @@
+{
+  "schemaVersion": 3,
+  "id": "crush",
+  "name": "Crush",
+  "version": "0.1.0-experimental",
+  "machine": "analog-rytm-mkii",
+  "category": "playback",
+  "exclusive": false,
+  "author": {
+    "github": "bgeorge77",
+    "credits": [
+      "bgeorge77"
+    ]
+  },
+  "maintainers": [
+    "bgeorge77"
+  ],
+  "presentation": {
+    "label": "CRUSH",
+    "family": "Sound",
+    "summary": "BR on the SAMPLE page becomes one crush control: bit depth and sample rate fall together, from clean through an old 12-bit sampler to grunge.",
+    "overview": "Replaces how BR sounds. 0 is clean, 32 is 12 bits at 26 kHz, 127 is 3 bits at 2 kHz, and silence stays silent instead of buzzing.",
+    "highlights": [
+      "One knob, bit depth and sample rate together",
+      "An old 12-bit sampler at BR 32",
+      "Quiet tails fade out instead of turning into a buzz"
+    ],
+    "usage": [
+      "Press SMPL and turn BR.",
+      "0 is clean. 32 is 12 bits at 26 kHz. 127 is 3 bits at 2 kHz.",
+      "Tune a sample down with BR at 32 or more: it gets grittier, as on an old sampler."
+    ]
+  },
+  "access": {
+    "location": "SAMPLE page, BR (encoder C).",
+    "steps": [
+      "Press SMPL and turn BR.",
+      "0 is clean. 32 is 12 bits at 26 kHz. 127 is 3 bits at 2 kHz.",
+      "Tune a sample down with BR at 32 or more: it gets grittier, as on an old sampler."
+    ],
+    "screenshots": []
+  },
+  "controls": [],
+  "compatibility": {
+    "releases": [
+      "1.74"
+    ],
+    "requires": [],
+    "conflicts": [],
+    "limitations": [
+      "BR no longer sounds as stock: a sound saved with BR above 0 plays differently with this mod.",
+      "Emulator only so far; not heard on a unit."
+    ]
+  },
+  "platform": {
+    "kind": "elemod",
+    "core": "0.7",
+    "build": "build.json",
+    "events": [],
+    "claims": [
+      "param:BR (id 41) sound: one crush control, bit depth and sample rate together"
+    ]
+  },
+  "resources": {
+    "memoryBytes": 400,
+    "fastBytes": 0,
+    "load": {
+      "display": "Not measured yet",
+      "method": "unmeasured",
+      "conditions": "Runs in the sample engine for each voice whose BR is above 0, in place of stock's gain stage."
+    }
+  },
+  "evidence": {
+    "tier": "none",
+    "moduleVersion": "0.1.0-experimental",
+    "sourceSha256": null,
+    "reports": [],
+    "hardware": null,
+    "verifiedBy": null
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "Emulator only; not tested on a unit."
+  },
+  "license": {
+    "spdx": "GPL-3.0-or-later",
+    "file": "LICENSE",
+    "declaration": "Original work by the author."
+  },
+  "media": [
+    {
+      "path": "media/thumbnail.svg",
+      "kind": "thumbnail",
+      "caption": "Crush thumbnail",
+      "alt": "Placeholder thumbnail for Crush",
+      "credit": "bgeorge77",
+      "license": "GPL-3.0-or-later",
+      "source": "Original placeholder from the Modwerk SDK template; replace with your own artwork."
+    }
+  ]
+}

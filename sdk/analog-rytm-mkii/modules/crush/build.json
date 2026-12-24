@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "sources": [
+    "src/crush.s"
+  ],
+  "defsym": {},
+  "cflags": [],
+  "weak": [],
+  "subscribe": [],
+  "contribute": [],
+  "collections": {},
+  "copied": [],
+  "regions": [],
+  "claims": [
+    "param:BR (id 41) sound: one crush control, bit depth and sample rate together"
+  ],
+  "requires": [],
+  "derive": null,
+  "releases": {
+    "1.74": {
+      "defsym": {
+        "crush_resume": "0x4011ced2",
+        "crush_tail": "0x4011cf5e",
+        "crush_table": "0x4022cf14",
+        "crush_in": "0x8000e1d0",
+        "crush_trigs": "0x80005868"
+      },
+      "cflags": [],
+      "sites": [
+        {
+          "addr": "0x4011cecc",
+          "len": 6,
+          "stockSha256": "2ccf19165769a52f2e43f1e687d2174f857f0e98cbaa7429e2f72fcf34a884e4",
+          "op": "jmp",
+          "target": "crush_gate"
+        }
+      ]
+    }
+  }
+}
