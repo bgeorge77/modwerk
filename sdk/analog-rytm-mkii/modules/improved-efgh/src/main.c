@@ -720,14 +720,16 @@ int efgh_swing_clear(word_t view)
     return 1;
 }
 
-static void turn_knob(int by)
+static int nearest(int n, int by)
+{
+    return n < 0 ? -((-n + by / 2) / by) : (n + by / 2) / by;
+}
+
+static void set_knob(int knob)
 {
     groove_t g;
-    int knob;
 
-    look_after_groove(pattern());
     copy(&g, &now, sizeof g);
-    knob = g.knob + by;
     g.knob = (signed char)(knob > KNOB_MAX ? KNOB_MAX : knob < -KNOB_MAX ? -KNOB_MAX : knob);
     if (trigs)
         trig_used = 1;
@@ -735,8 +737,43 @@ static void turn_knob(int by)
         set_groove(&g);
 }
 
+// In half percents.
+static void turn_knob(int by)
+{
+    look_after_groove(pattern());
+    set_knob(now.knob + by);
+}
+
+// The own shift of the held steps, each up to its end.
+static void shift_held(int by)
+{
+    groove_t g;
+    int s;
+
+    trig_used = 1;
+    copy(&g, &now, sizeof g);
+    for (s = 0; s < GROOVE; s++)
+        if (trigs >> s & 1) {
+            int own = g.own[s] + by;
+            g.own[s] = (signed char)(own > OWN_MAX ? OWN_MAX : own < -OWN_MAX ? -OWN_MAX : own);
+        }
+    if (!same_groove(&g, &now))
+        set_groove(&g);
+}
+
+// The fraction on the screen's right, 1/384 a step: the held steps' own shift, else the
+// swing, moved to the next whole 1/384.
+static void turn_shift(int by)
+{
+    look_after_groove(pattern());
+    if (trigs)
+        shift_held(by);
+    else
+        set_knob(nearest((nearest(now.knob * 6, 25) + by) * 25, 6));
+}
+
 // SWING's keys. Tap a TRIG: the step follows the knob or not. Hold TRIG keys + LEFT or
-// RIGHT: their own shift. FUNC + LEFT or RIGHT: the whole groove a step on, as stock
+// RIGHT, or knob D: their own shift. FUNC + LEFT or RIGHT: the whole groove a step on, as stock
 // moves its swing trigs.
 static int swing_key(word_t view, char *ev)
 {
@@ -775,20 +812,14 @@ static int swing_key(word_t view, char *ev)
         look_after_groove(pattern());
         copy(&g, &now, sizeof g);
         if (trigs) {
-            trig_used = 1;
-            for (s = 0; s < GROOVE; s++)
-                if (trigs >> s & 1) {
-                    int own = g.own[s] + by;
-                    if (own >= -OWN_MAX && own <= OWN_MAX)
-                        g.own[s] = (signed char)own;
-                }
-        } else {
-            g.follow = 0;
-            for (s = 0; s < GROOVE; s++) {
-                int to = (s + by) & (GROOVE - 1);
-                g.own[to] = now.own[s];
-                g.follow |= (now.follow >> s & 1) << to;
-            }
+            shift_held(by);
+            return 1;
+        }
+        g.follow = 0;
+        for (s = 0; s < GROOVE; s++) {
+            int to = (s + by) & (GROOVE - 1);
+            g.own[to] = now.own[s];
+            g.follow |= (now.follow >> s & 1) << to;
         }
         if (!same_groove(&g, &now))
             set_groove(&g);
@@ -825,13 +856,17 @@ int efgh_key(word_t view, char *ev)
     return (int)((fn2_t)WINDOW_KEY_AT)(view, (word_t)ev);
 }
 
-// SWING's knob, through the view's encoder part.
+// SWING's knobs, through the view's encoder part. A and D stand under what they turn: the
+// percent, as LEVEL does, and the fraction.
 int efgh_swing_enc(word_t part, word_t ev)
 {
-    if (((fn1_t)ENC_IS_LEVEL_AT)(ev) & 0xff)
+    int knob = *(int *)(ev + ENC_KNOB);
+
+    (void)part;
+    if (knob == KNOB_LEVEL || knob == KNOB_A)
         turn_knob((int)((fn3_t)ENC_COUNT_AT)(ev, 1, 8));
-    else if (((fn1_t)ENC_IS_PUSH_AT)(ev) & 0xff)
-        return (int)((fn2_t)ENC_OTHER_AT)(part, ev);
+    else if (knob == KNOB_D)
+        turn_shift((int)((fn3_t)ENC_COUNT_AT)(ev, 1, 4));
     return 1;
 }
 
@@ -1127,11 +1162,6 @@ static void fraction(char *to, int ticks)
     to = number(to, a / x);
     *to++ = '/';
     number(to, b / x);
-}
-
-static int nearest(int n, int by)
-{
-    return n < 0 ? -((-n + by / 2) / by) : (n + by / 2) / by;
 }
 
 #define MID 36                          // the row of a step on the grid

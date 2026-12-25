@@ -53,10 +53,11 @@
 #define VIEW_RELIGHT_AT 0x400785b8          // (view): all its lights again
 
 // An encoder event.
-#define ENC_IS_LEVEL_AT 0x4006ef1e          // (event)
+#define ENC_KNOB 12
+#define KNOB_A 0                            // to 7 for H
+#define KNOB_D 3
+#define KNOB_LEVEL 8
 #define ENC_COUNT_AT 0x4006efca             // (event, factor, factor with the knob pushed)
-#define ENC_OTHER_AT 0x4006f450             // (view's encoder part, event)
-#define ENC_IS_PUSH_AT 0x4006ef32           // (event)
 
 // A pad hit, and where KeyboardView and ChromPadsView take it (their second tables' words).
 #define KEYBOARD_PADS_AT 0x400c7b7a         // (the view's pad part, hit) -> taken

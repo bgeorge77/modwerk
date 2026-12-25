@@ -25,7 +25,7 @@
   "claims": [
     "ui:pads in the TRIG MUTES, ACCENT, SWING and SLIDE windows",
     "ui:FUNC + PLAY held in the TRIG MUTES, ACCENT and SLIDE windows",
-    "ui:TRIG keys, arrows and LEVEL in the SWING window",
+    "ui:TRIG keys, arrows, LEVEL and knobs A and D in the SWING window",
     "ui:the footer's right end",
     "storage:retrig LEN, RATE and VEL of FX steps without a retrig"
   ],

@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "id": "improved-efgh",
   "name": "Improved EFGH",
-  "version": "0.1.1-experimental",
+  "version": "0.1.2-experimental",
   "machine": "analog-rytm-mkii",
   "category": "playback",
   "exclusive": false,
@@ -29,8 +29,8 @@
       "FUNC + BANK E, F, G or H opens TRIG MUTES, ACCENT, SWING or SLIDE as on stock.",
       "Pads: lit tracks take part, dark tracks don't. Press one to switch it.",
       "FUNC + PLAY clears the active track; keep it down to clear every track; again to undo.",
-      "SWING: LEVEL sets the swing in half percents. Tap a TRIG key: that step follows it or not.",
-      "SWING: hold TRIG keys and press LEFT or RIGHT to give those steps a shift of their own."
+      "SWING: LEVEL or knob A sets the swing in half percents. Tap a TRIG key: that step follows it or not.",
+      "SWING: hold TRIG keys and press LEFT or RIGHT, or turn knob D, to give those steps a shift of their own."
     ]
   },
   "access": {
@@ -39,8 +39,8 @@
       "FUNC + BANK E, F, G or H opens TRIG MUTES, ACCENT, SWING or SLIDE as on stock.",
       "Pads: lit tracks take part, dark tracks don't. Press one to switch it.",
       "FUNC + PLAY clears the active track; keep it down to clear every track; again to undo.",
-      "SWING: LEVEL sets the swing in half percents. Tap a TRIG key: that step follows it or not.",
-      "SWING: hold TRIG keys and press LEFT or RIGHT to give those steps a shift of their own."
+      "SWING: LEVEL or knob A sets the swing in half percents. Tap a TRIG key: that step follows it or not.",
+      "SWING: hold TRIG keys and press LEFT or RIGHT, or turn knob D, to give those steps a shift of their own."
     ],
     "screenshots": []
   },
@@ -68,7 +68,7 @@
     "claims": [
       "ui:pads in the TRIG MUTES, ACCENT, SWING and SLIDE windows",
       "ui:FUNC + PLAY held in the TRIG MUTES, ACCENT and SLIDE windows",
-      "ui:TRIG keys, arrows and LEVEL in the SWING window",
+      "ui:TRIG keys, arrows, LEVEL and knobs A and D in the SWING window",
       "ui:the footer's right end",
       "storage:retrig LEN, RATE and VEL of FX steps without a retrig"
     ]
@@ -84,7 +84,7 @@
   },
   "evidence": {
     "tier": "none",
-    "moduleVersion": "0.1.1-experimental",
+    "moduleVersion": "0.1.2-experimental",
     "sourceSha256": null,
     "reports": [],
     "hardware": null,
