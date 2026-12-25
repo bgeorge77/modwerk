@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "sources": [
+    "src/main.c"
+  ],
+  "defsym": {},
+  "cflags": [],
+  "weak": [],
+  "subscribe": [],
+  "contribute": [],
+  "collections": {},
+  "copied": [],
+  "regions": [],
+  "claims": [],
+  "requires": [],
+  "derive": null,
+  "releases": {
+    "1.74": {
+      "defsym": {},
+      "cflags": [],
+      "sites": [
+        {
+          "addr": "0x4006a126",
+          "len": 6,
+          "stockSha256": "e1332a63d1a0fcae2791ee55f55e0440b735e7895c00f053dd80806bd8eafcfb",
+          "op": "jsr",
+          "target": "tap_tempo_count_draw"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,98 @@
+{
+  "schemaVersion": 3,
+  "id": "tap-tempo-count",
+  "name": "Tap Tempo Count",
+  "version": "0.1.0-experimental",
+  "machine": "analog-rytm-mkii",
+  "category": "system",
+  "exclusive": false,
+  "author": {
+    "github": "bgeorge77",
+    "credits": [
+      "bgeorge77"
+    ]
+  },
+  "maintainers": [
+    "bgeorge77"
+  ],
+  "presentation": {
+    "label": "TAP COUNT",
+    "family": "Performance",
+    "summary": "Shows in stock's TAP window how many taps the tempo is averaged from, up to 16.",
+    "overview": "Stock's tap tempo goes on refining the average after the fourth tap, but its window does not say so. This adds the count and a row of sixteen boxes. Drawing only: the tempo is worked out as on stock.",
+    "highlights": [
+      "See that more taps make a better average",
+      "One box a tap, in groups of four"
+    ],
+    "usage": [
+      "Hold FUNC and tap TEMPO in time. The tempo is set at the fourth tap, as on stock.",
+      "Keep FUNC held and keep tapping: the window shows AVG OF 5, OF 6 and so on, with a box for each tap, up to 16.",
+      "Let go of FUNC when the tempo is right. The next hold starts a new count."
+    ]
+  },
+  "access": {
+    "location": "The TAP window: FUNC held, TEMPO tapped.",
+    "steps": [
+      "Hold FUNC and tap TEMPO in time. The tempo is set at the fourth tap, as on stock.",
+      "Keep FUNC held and keep tapping: the window shows AVG OF 5, OF 6 and so on, with a box for each tap, up to 16.",
+      "Let go of FUNC when the tempo is right. The next hold starts a new count."
+    ],
+    "screenshots": []
+  },
+  "controls": [],
+  "compatibility": {
+    "releases": [
+      "1.74"
+    ],
+    "requires": [],
+    "conflicts": [],
+    "limitations": [
+      "On an external MIDI clock stock ignores the taps.",
+      "Stock averages at most the last 16 taps."
+    ]
+  },
+  "platform": {
+    "kind": "elemod",
+    "core": "0.7",
+    "build": "build.json",
+    "events": [],
+    "claims": []
+  },
+  "resources": {
+    "memoryBytes": 0,
+    "fastBytes": 0,
+    "load": {
+      "display": "None",
+      "method": "static",
+      "conditions": "Draws only while the TAP window shows a tempo."
+    }
+  },
+  "evidence": {
+    "tier": "none",
+    "moduleVersion": "0.1.0-experimental",
+    "sourceSha256": null,
+    "reports": [],
+    "hardware": null,
+    "verifiedBy": null
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "Emulator only; not tested on a unit."
+  },
+  "license": {
+    "spdx": "GPL-3.0-or-later",
+    "file": "LICENSE",
+    "declaration": "Original work by the author."
+  },
+  "media": [
+    {
+      "path": "media/thumbnail.svg",
+      "kind": "thumbnail",
+      "caption": "Tap Tempo Count thumbnail",
+      "alt": "Placeholder thumbnail for Tap Tempo Count",
+      "credit": "bgeorge77",
+      "license": "GPL-3.0-or-later",
+      "source": "Original placeholder from the Modwerk SDK template; replace with your own artwork."
+    }
+  ]
+}
