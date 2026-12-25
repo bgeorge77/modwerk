@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "id": "improved-efgh",
   "name": "Improved EFGH",
-  "version": "0.1.2-experimental",
+  "version": "0.1.3-experimental",
   "machine": "analog-rytm-mkii",
   "category": "playback",
   "exclusive": false,
@@ -30,7 +30,8 @@
       "Pads: lit tracks take part, dark tracks don't. Press one to switch it.",
       "FUNC + PLAY clears the active track; keep it down to clear every track; again to undo.",
       "SWING: LEVEL or knob A sets the swing in half percents. Tap a TRIG key: that step follows it or not.",
-      "SWING: hold TRIG keys and press LEFT or RIGHT, or turn knob D, to give those steps a shift of their own."
+      "SWING: hold TRIG keys and press LEFT or RIGHT, or turn knob D, to give those steps a shift of their own.",
+      "MUTE glows green while tracks are muted; BANK E to H glow while the playing pattern has trig mutes, accents, swing or slides at work."
     ]
   },
   "access": {
@@ -40,7 +41,8 @@
       "Pads: lit tracks take part, dark tracks don't. Press one to switch it.",
       "FUNC + PLAY clears the active track; keep it down to clear every track; again to undo.",
       "SWING: LEVEL or knob A sets the swing in half percents. Tap a TRIG key: that step follows it or not.",
-      "SWING: hold TRIG keys and press LEFT or RIGHT, or turn knob D, to give those steps a shift of their own."
+      "SWING: hold TRIG keys and press LEFT or RIGHT, or turn knob D, to give those steps a shift of their own.",
+      "MUTE glows green while tracks are muted; BANK E to H glow while the playing pattern has trig mutes, accents, swing or slides at work."
     ],
     "screenshots": []
   },
@@ -69,7 +71,7 @@
       "ui:pads in the TRIG MUTES, ACCENT, SWING and SLIDE windows",
       "ui:FUNC + PLAY held in the TRIG MUTES, ACCENT and SLIDE windows",
       "ui:TRIG keys, arrows, LEVEL and knobs A and D in the SWING window",
-      "ui:the footer's right end",
+      "lights:MUTE and BANK E to H while stock leaves them dark",
       "storage:retrig LEN, RATE and VEL of FX steps without a retrig"
     ]
   },
@@ -84,7 +86,7 @@
   },
   "evidence": {
     "tier": "none",
-    "moduleVersion": "0.1.2-experimental",
+    "moduleVersion": "0.1.3-experimental",
     "sourceSha256": null,
     "reports": [],
     "hardware": null,

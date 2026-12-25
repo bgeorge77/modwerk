@@ -14,6 +14,11 @@
 #define MUTE_MASK_AT 0x41318997             // MUTE mode's mutes, a bit a voice (not aligned)
 #define SOLO_MASK_AT 0x4131899b
 #define HAS_TRIG_AT 0x400bff7e              // (track, step)
+#define GET_FLAG_AT 0x400bfa78              // (track, step, flag)
+#define TRACK_PART_AT 0x400af51a            // (project, voice, which)
+#define PART_ACCENT 7
+#define PART_GET 40                         // (part, parameter)
+#define ACCENT_AMOUNT 0x37
 #define SET_FLAG_AT 0x400c2482              // (track, step, flags, on): bits of a step word
 
 // A track's accessor: methods by byte offset in its table.
@@ -97,6 +102,10 @@
 #define LED_THEME_AT 0x400faac4             // () -> twice the brightness step
 #define LED_AT 0x400a0618                   // (manager, light, on, hue, level): palette entry 16 * hue + level
 #define LED_BANK_E 0xaa
+#define LED_MUTE 0x51
+#define LED_MODES 44                        // the manager's record of a light, a word each: 0 is off
+#define LOW_LEVEL_AT 0x400a0fb0             // () -> the lower of stock's two key levels
+#define SEND_LIGHT_AT 0x40095fc0            // (light, palette entry)
 #define PAD_LED_AT 0x400a0690               // (manager, track, red, green, blue, blink)
 #define PAD_GREEN_AT 0x417e3688             // MUTE mode's green, three words a brightness step
 #define PALETTE_AT 0x40287b70               // what was last sent for each entry: red, green, blue bytes

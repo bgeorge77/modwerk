@@ -26,7 +26,7 @@
     "ui:pads in the TRIG MUTES, ACCENT, SWING and SLIDE windows",
     "ui:FUNC + PLAY held in the TRIG MUTES, ACCENT and SLIDE windows",
     "ui:TRIG keys, arrows, LEVEL and knobs A and D in the SWING window",
-    "ui:the footer's right end",
+    "lights:MUTE and BANK E to H while stock leaves them dark",
     "storage:retrig LEN, RATE and VEL of FX steps without a retrig"
   ],
   "requires": [],
@@ -105,6 +105,13 @@
           "stockSha256": "b15ea6882d2b0bad4670831891e41d855a7234ca6dc7a7083dd860cb2eec889a",
           "op": "jmp",
           "target": "efgh_place_after"
+        },
+        {
+          "addr": "0x400a043e",
+          "len": 6,
+          "stockSha256": "7619cbf22260e90f67d031bd714ec17cba34c0a1f0bca423acdf58a525a545b1",
+          "op": "jmp",
+          "target": "efgh_send_light_site"
         },
         {
           "addr": "0x401ccebc",

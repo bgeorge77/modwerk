@@ -28,7 +28,6 @@
 #define GROOVE 16                       // steps in a groove
 #define OWN_MAX 23                      // 1/384 notes either way, as stock's micro timing
 #define KNOB_MAX 60                     // half percents either way
-#define LOOK 4                          // UI ticks between looks at the playing pattern
 #define OWED 200                        // UI ticks: about 10 s
 #define WHOLE 10
 #define TAP 9                           // UI ticks, about 50 ms each: a TRIG key let go later was held
@@ -92,10 +91,9 @@ static signed char trig_last;
 static word_t shown;                    // what the screen and the lights showed last
 static unsigned char lent;              // our colours are in the palette
 static word_t palette_before[5];
-static unsigned char mark, beat;        // what the footer should say
+static unsigned char glows;             // a bit a page: BANK keys that glow
+static unsigned char beat;              // ... the next to look at
 
-#define MARK_TRIG 1
-#define MARK_TRACK 2
 
 // ---------------------------------------------------------------- the pattern
 
@@ -540,26 +538,43 @@ __asm__(
     "    rts\n"
 );
 
-// A step of the playing pattern has a trig that its mute holds back.
-static int holds_back(void)
+static int accent_amount(int t)
+{
+    word_t part = ((fn3_t)TRACK_PART_AT)(project(), (word_t)t, PART_ACCENT);
+
+    return part ? (int)((fn2_t)METHOD(part, PART_GET))(part, ACCENT_AMOUNT) : 0;
+}
+
+// Does a page's feature do anything in the playing pattern? A trig held back, an accented
+// one, one moved in time, one that slides (a trig of locks alone does too).
+static int page_acts(int p)
 {
     unsigned index = *(volatile unsigned char *)PLAYING_PATTERN_AT;
     word_t pat = index < PATTERNS ? project() + PATTERN_FIRST + PATTERN_SIZE * index : pattern();
+    const unsigned char *data = data_of(track_at(pat, 0));
     int t, s;
 
-    for (t = 0; t < TRACKS; t++) {
+    for (t = 0; data && t < (p == ACCENT ? VOICES : TRACKS); t++) {
         word_t track;
         const unsigned short *flags;
         int steps;
 
-        if (efgh_off[MUTES] >> t & 1)
+        if (efgh_off[p] >> t & 1)
             continue;
         track = track_at(pat, t);
         flags = (const unsigned short *)data_of(track);
         steps = flags ? (int)((fn1_t)TRACK_STEPS_AT)(track) : 0;
-        for (s = 0; s < steps && s < STEPS; s++)
-            if ((flags[s] & STEP_MUTE) && (((fn2_t)HAS_TRIG_AT)(track, (word_t)s) & 0xff))
+        for (s = 0; s < steps && s < STEPS; s++) {
+            if (p == SWING ? !efgh_shift(data, s, t, flags[s]) : !(flags[s] & bits[p]))
+                continue;
+            if (p != MUTES && (flags[s] & STEP_MUTE) && !(efgh_off[MUTES] >> t & 1))
+                continue;
+            if (!((p <= ACCENT ? ((fn2_t)HAS_TRIG_AT)(track, (word_t)s) : ((fn3_t)GET_FLAG_AT)(track, (word_t)s, STEP_TRIG)) & 0xff))
+                continue;
+            if (p != ACCENT || accent_amount(t))
                 return 1;
+            break;
+        }
     }
     return 0;
 }
@@ -912,6 +927,7 @@ enum { TEAL, TEAL_FAINT, LATE_FAINT, EARLY_PINK, AMBER, COLOURS };
 #define HUE_ACCENT 5
 #define HUE_SWING 3
 #define HUE_SLIDE 2
+#define HUE_MUTE 1
 #define FULL 15
 
 static int theme(void)
@@ -1014,6 +1030,76 @@ void efgh_leds(word_t view, word_t *todo)
     ((fn2_t)WINDOW_LEDS_AT)(view, (word_t)todo);
 }
 
+// BANK E..H glow in their page's colour while it acts, wherever stock leaves the key dark.
+// MUTE: stock lights it at its low level while tracks are muted outside MUTE mode, in the
+// colour it has in there; that light turns green. Five of stock's low cyans, which it does
+// not use, hold the colours.
+#define GLOW_ENTRY 0x41
+
+static void glow_palette(void)
+{
+    static const unsigned char entry[PAGES + 1] = {
+        0, 16 * HUE_ACCENT + FULL, 16 * HUE_SWING + FULL, 16 * HUE_SLIDE + FULL, 16 * HUE_MUTE + FULL
+    };
+    static const word_t teal[3] = { 0x001a12, 0x00140e, 0x000d09 };     // by brightness
+    int i;
+
+    for (i = 0; i <= PAGES; i++) {
+        word_t c = i == MUTES ? teal[theme()] : ((const word_t *)PALETTE_AT)[entry[i]];
+        int k = i < PAGES ? 5 : 8;          // sixteenths; MUTE as bright as stock's low level
+        ((palette_t)SET_PALETTE_AT)(GLOW_ENTRY + i, ((c >> 16 & 31) * k + 8) >> 4, ((c >> 8 & 31) * k + 8) >> 4, ((c & 31) * k + 8) >> 4);
+    }
+}
+
+// Over the start of the routine that sends a light. Stock's record of the light, which other
+// code reads, stays as stock has it. 1 when it was sent here.
+int efgh_send_light(int light, int mode, int hue, int level)
+{
+    int entry = 0;
+
+    if (light == LED_MUTE) {
+        if (mode == 1 && hue != HUE_SLIDE && level == (int)((fn0_t)LOW_LEVEL_AT)() && tracks_muted())
+            entry = GLOW_ENTRY + PAGES;
+    } else if (!mode && light >= LED_BANK_E && light < LED_BANK_E + PAGES && glows >> (light - LED_BANK_E) & 1)
+        entry = GLOW_ENTRY + light - LED_BANK_E;
+    if (entry)
+        ((fn2_t)SEND_LIGHT_AT)((word_t)light, (word_t)entry);
+    return entry != 0;
+}
+
+__asm__(
+    ".globl efgh_send_light_site\n"
+    "efgh_send_light_site:\n"
+    "    move.l %sp@(20),%sp@-\n"
+    "    move.l %sp@(20),%sp@-\n"
+    "    move.l %sp@(20),%sp@-\n"
+    "    move.l %sp@(20),%sp@-\n"
+    "    jsr efgh_send_light\n"
+    "    lea %sp@(16),%sp\n"
+    "    tst.l %d0\n"
+    "    jbeq 1f\n"
+    "    rts\n"
+    "1:  lea %sp@(-12),%sp\n"
+    "    moveq #3,%d1\n"
+    "    jmp 0x400a0444\n"
+);
+
+// One page a tick is looked at again.
+static void look_at_glows(void)
+{
+    int i = beat, on = page_acts(i);
+    word_t light = LED_BANK_E + i, leds;
+
+    beat = (unsigned char)((i + 1) & (PAGES - 1));
+    glow_palette();
+    if ((glows >> i & 1) == on)
+        return;
+    glows ^= 1u << i;
+    leds = ((fn0_t)LED_MANAGER_AT)();
+    if (!*(word_t *)(leds + LED_MODES + 4 * light))
+        ((fn2_t)SEND_LIGHT_AT)(light, on ? GLOW_ENTRY + i : 0);
+}
+
 // ---------------------------------------------------------------- the UI tick
 
 // All that is shown, in one number.
@@ -1050,13 +1136,7 @@ void efgh_tick(char *ctrl)
         if (IS_KEY_HELD(s))
             whole = WHOLE;
     look_after_groove(pattern());
-    if (beat-- == 0) {
-        unsigned char m = (unsigned char)((holds_back() ? MARK_TRIG : 0) | (tracks_muted() ? MARK_TRACK : 0));
-        beat = LOOK - 1;
-        if (m != mark)
-            ctrl[0x20] = 1;
-        mark = m;
-    }
+    look_at_glows();
     if (page == NO_PAGE) {
         taken = 0;
         holding = 0;
@@ -1205,19 +1285,6 @@ void efgh_swing_draw(word_t view, void *bmp)
     }
 }
 
-// Every pixel of a row, or every one of a block, is lit.
-static int lit(const char *bmp, int x0, int y0, int x1, int y1)
-{
-    int stride = *(const int *)(bmp + 12), x, y;
-    const word_t *words = *(const word_t *const *)(bmp + 16);
-
-    for (x = x0; x <= x1; x++)
-        for (y = y0; y <= y1; y++)
-            if (!(words[x * stride + ((63 - y) >> 5)] & 0x80000000u >> ((63 - y) & 31)))
-                return 0;
-    return 1;
-}
-
 // As stock's CLEAR PATTERN? box: its squares empty one by one, from the right.
 static void draw_box(void *bmp, int left)
 {
@@ -1237,35 +1304,10 @@ static void draw_box(void *bmp, int left)
     }
 }
 
-// ev_draw, after each compose: the box, and the footer's mark. Stock's footer is known by
-// its white band and the line after its first box; a chain there leaves room for the short
-// word. The mark fills its whole box, rows 56 to 62 out to the right edge.
+// ev_draw, after each compose: the box.
 void efgh_overlay(char *bmp, void *ctrl)
 {
-    const char *t;
-    int x;
-
     (void)ctrl;
-    if (*(int *)(bmp + 4) < 128 || *(int *)(bmp + 8) < 64)
-        return;
-    if (box() > 0)
+    if (*(int *)(bmp + 4) >= 128 && *(int *)(bmp + 8) >= 64 && box() > 0)
         draw_box(bmp, box());
-    if (!mark || !lit(bmp, 50, 55, 127, 55) || !lit(bmp, 50, 63, 127, 63) || lit(bmp, 48, 55, 48, 55)
-        || lit(bmp, 107, 54, 127, 54) || !lit(bmp, 107, 56, 115, 62))
-        return;
-    if (!lit(bmp, 86, 56, 106, 62)) {
-        t = "MUTE";
-        x = 107;
-    } else if (mark == (MARK_TRIG | MARK_TRACK)) {
-        t = "MUTES";
-        x = 102;
-    } else if (mark == MARK_TRIG) {
-        t = "TRIG MUTE";
-        x = 88;
-    } else {
-        t = "TRK MUTE";
-        x = 90;
-    }
-    rect(bmp, x, 56, 127, 62, 0);
-    text(bmp, font(), x + 1, 61, t);
 }

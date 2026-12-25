@@ -8,7 +8,11 @@ The four windows of FUNC + BANK E to H (TRIG MUTES, ACCENT, SWING, SLIDE) work a
 - Pad levels stay within stock's 0 to 15 (0.1.1). 0.1.0 sent up to 122, which on a real unit made teal far too bright and magenta white.
 - TRIG MUTES (teal): bright = muted, faint = a trig that plays. ACCENT (magenta), SLIDE (blue): lit = marked.
 - FUNC + PLAY clears the active track's marks. Keep it down: CLEAR ALL TRACK MASKS? counts down four squares, then every track is cleared. FUNC + PLAY again undoes.
-- The footer says TRIG MUTE, TRK MUTE or MUTES while something is muted.
+
+## Key lights
+- MUTE is light green while tracks are muted and MUTE mode is closed (stock: a dimmer version of the color it has in MUTE mode). BANK E, F, G, H glow faintly in their page's color while the playing pattern has a trig held back, an accented trig, a trig moved by the groove, a sliding trig. Tracks that are out do not count, nor do muted trigs for F, G and H, nor accents at amount 0.
+- Stock's lights win: MUTE red in MUTE mode, the current bank red. So a pattern in banks E to H hides the glow of its own bank's key.
+- The colors sit in palette entries 0x41 to 0x45, low cyans that stock was not seen to use.
 
 ## SWING
 - 16 steps, repeated, for every track that is in.
