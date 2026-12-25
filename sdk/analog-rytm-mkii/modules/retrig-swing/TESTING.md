@@ -12,3 +12,5 @@ QS01 = PF17's modules and base + this module. Same project lock as PF17. Hits re
 - 16 random key runs with RECORD, RTRG, the SWING window and the menu row: no crash. The six that ended silent or nearly so end the same way on PF17.
 - Patched sites: no overlap with any library module or stock branch found.
 - Not tested: a real unit, its CPU load, SONG mode, external clock.
+
+0.1.1 only rewords the menu row, from QUANT RTRG SWING to QUANT RTRG TO SWING. Linked on PF17's set (QS02, not sent out): the row selected and not, YES, LEFT, RIGHT, and the 11 rolls at 50, 57 and 75 % again.

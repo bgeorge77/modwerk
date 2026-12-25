@@ -4,7 +4,7 @@ Analog Rytm MKII, OS 1.74, core-ar2 0.7. By bgeorge77. Tested in rytm-emu only.
 
 Put one hi-hat trig on step 1, give it a retrig that runs the whole bar, and turn up SWING: the roll now swings with the other tracks. On stock only the trig itself is moved, and the roll after it runs straight.
 
-GLOBAL (the gear) > CONTROL > SEQUENCER CONFIG > **QUANT RTRG SWING**. Checked to begin with. YES turns it over, RIGHT checks it, LEFT unchecks it. Unchecked, retrigs play as on stock. The setting is kept with the GLOBAL slot, over power off too.
+GLOBAL (the gear) > CONTROL > SEQUENCER CONFIG > **QUANT RTRG TO SWING**. Checked to begin with. YES turns it over, RIGHT checks it, LEFT unchecks it. Unchecked, retrigs play as on stock. The setting is kept with the GLOBAL slot, over power off too.
 
 ## Details
 

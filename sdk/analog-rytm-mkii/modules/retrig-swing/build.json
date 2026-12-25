@@ -26,7 +26,7 @@
   "copied": [],
   "regions": [],
   "claims": [
-    "ui:GLOBAL > CONTROL > SEQUENCER CONFIG row QUANT RTRG SWING",
+    "ui:GLOBAL > CONTROL > SEQUENCER CONFIG row QUANT RTRG TO SWING",
     "sequencer:timing of trig retrigs"
   ],
   "requires": [],

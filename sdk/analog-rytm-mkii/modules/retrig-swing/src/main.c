@@ -260,7 +260,8 @@ void retrig_swing_tick(void *ctrl)      // a GLOBAL slot can be picked at any ti
 // integer, in d0, where hooks.s reads it.
 uint32_t retrig_swing_text(void)
 {
-    return (uint32_t)"QUANT RTRG SWING";
+    // \x1f is an empty letter, so each one is a pixel. Spaces make the text run into the box.
+    return (uint32_t)"QUANT\x1f\x1fRTRG\x1fTO\x1fSWING";
 }
 
 static void set(void **menu, int value)

@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "id": "retrig-swing",
   "name": "Quantize Retrig to Swing",
-  "version": "0.1.0-experimental",
+  "version": "0.1.1-experimental",
   "machine": "analog-rytm-mkii",
   "category": "playback",
   "exclusive": false,
@@ -27,22 +27,22 @@
     ],
     "usage": [
       "Open GLOBAL (the gear), then CONTROL > SEQUENCER CONFIG.",
-      "QUANT RTRG SWING is checked to begin with. YES turns it over, RIGHT checks, LEFT unchecks.",
+      "QUANT RTRG TO SWING is checked to begin with. YES turns it over, RIGHT checks, LEFT unchecks.",
       "Give a trig a retrig and set SWING: the roll swings with the other tracks."
     ]
   },
   "access": {
-    "location": "GLOBAL > CONTROL > SEQUENCER CONFIG, QUANT RTRG SWING.",
+    "location": "GLOBAL > CONTROL > SEQUENCER CONFIG, QUANT RTRG TO SWING.",
     "steps": [
       "Open GLOBAL (the gear), then CONTROL > SEQUENCER CONFIG.",
-      "QUANT RTRG SWING is checked to begin with. YES turns it over, RIGHT checks, LEFT unchecks.",
+      "QUANT RTRG TO SWING is checked to begin with. YES turns it over, RIGHT checks, LEFT unchecks.",
       "Give a trig a retrig and set SWING: the roll swings with the other tracks."
     ],
     "screenshots": []
   },
   "controls": [
     {
-      "name": "QUANT RTRG SWING",
+      "name": "QUANT RTRG TO SWING",
       "default": 1,
       "doc": "Checkbox in GLOBAL > CONTROL > SEQUENCER CONFIG. Kept with the GLOBAL slot.",
       "labels": [
@@ -71,7 +71,7 @@
       "ev_tick"
     ],
     "claims": [
-      "ui:GLOBAL > CONTROL > SEQUENCER CONFIG row QUANT RTRG SWING",
+      "ui:GLOBAL > CONTROL > SEQUENCER CONFIG row QUANT RTRG TO SWING",
       "sequencer:timing of trig retrigs"
     ]
   },
@@ -86,7 +86,7 @@
   },
   "evidence": {
     "tier": "none",
-    "moduleVersion": "0.1.0-experimental",
+    "moduleVersion": "0.1.1-experimental",
     "sourceSha256": null,
     "reports": [],
     "hardware": null,
