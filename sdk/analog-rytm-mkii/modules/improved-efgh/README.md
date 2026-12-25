@@ -5,6 +5,7 @@ The four windows of FUNC + BANK E to H (TRIG MUTES, ACCENT, SWING, SLIDE) work a
 ## All four windows
 - Pads: lit in the page's color = the track takes part, dark = it does not. Press to switch. Marks are kept while a track is out. The switches hold for every pattern and are back on after a power cycle.
 - TRK + pad selects a track. Pads make no sound while a window is open.
+- Pad levels stay within stock's 0 to 15 (0.1.1). 0.1.0 sent up to 122, which on a real unit made teal far too bright and magenta white.
 - TRIG MUTES (teal): bright = muted, faint = a trig that plays. ACCENT (magenta), SLIDE (blue): lit = marked.
 - FUNC + PLAY clears the active track's marks. Keep it down: CLEAR ALL TRACK MASKS? counts down four squares, then every track is cleared. FUNC + PLAY again undoes.
 - The footer says TRIG MUTE, TRK MUTE or MUTES while something is muted.

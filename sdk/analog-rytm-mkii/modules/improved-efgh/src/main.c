@@ -956,12 +956,14 @@ void efgh_bank_light(word_t leds, int light, int on, int hue, int level)
     ((light_t)LED_AT)(leds, light, on, hue, level);
 }
 
-// The windows' LEDs: the pads in the page's own colour, as its TRIG keys.
+// The windows' LEDs: the pads in the page's own colour, as its TRIG keys. A pad's red, green and blue go to 15,
+// not 31 (stock's own pad colours are 15, 10 or 6 by LED INTENSITY): above that the colour washes out to white on a unit.
 void efgh_leds(word_t view, word_t *todo)
 {
     static const unsigned char entry[PAGES] = {
         16 * OUR_HUE + OUR_LEVEL + TEAL, 16 * HUE_ACCENT + FULL, 16 * HUE_SWING + FULL, 16 * HUE_SLIDE + FULL
     };
+    static const unsigned char most[PAGES] = { 7, 12, 10, 11 };     // a palette's 31 on a pad: teal is the loudest
     int p = page_of(view), t;
 
     if (p != NO_PAGE && (*todo & LEDS_PADS) && !IS_KEY_HELD(KEY_TRK) && !IS_KEY_HELD(KEY_FUNC)) {
@@ -969,8 +971,8 @@ void efgh_leds(word_t view, word_t *todo)
         lend_palette();
         c = ((const word_t *)PALETTE_AT)[entry[p]];
         for (t = 0; t < VOICES; t++) {
-            word_t k = off >> t & 1 ? 0 : 63;       // 31 comes out as 122
-            ((pad_led_t)PAD_LED_AT)(leds, t, (c >> 16 & 31) * k >> 4, (c >> 8 & 31) * k >> 4, (c & 31) * k >> 4, 0);
+            word_t k = off >> t & 1 ? 0 : most[p];
+            ((pad_led_t)PAD_LED_AT)(leds, t, ((c >> 16 & 31) * k + 15) / 31, ((c >> 8 & 31) * k + 15) / 31, ((c & 31) * k + 15) / 31, 0);
         }
         *todo &= ~LEDS_PADS;
     }
