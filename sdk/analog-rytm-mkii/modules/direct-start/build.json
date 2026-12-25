@@ -8,6 +8,11 @@
   "weak": [],
   "subscribe": [
     {
+      "event": "ev_key",
+      "fn": "direct_start_key",
+      "order": 3
+    },
+    {
       "event": "ev_render_out",
       "fn": "direct_start_block",
       "order": 50

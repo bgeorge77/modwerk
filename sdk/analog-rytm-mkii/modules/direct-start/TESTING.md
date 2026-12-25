@@ -27,3 +27,21 @@ From Bank Lock 0.1.0, same code:
 | STOP 15 to 35 ms after the pick | Stops; clock bytes as stock's; the clock setting is back |
 
 Not tested: a unit since the split, pattern speeds other than 1x, an external clock (the code leaves it to stock), SONG mode.
+
+## 0.2.0: repeat with FUNC held (25 December 2026, rytm-emu only)
+
+Image DR02 = PF16 + this version and Bank Lock 0.2.1. ND02 = the same without this mod.
+
+| Check | Result |
+|---|---|
+| Repeat with BANK held, through CHOOSE PTN, under Bank Lock | The first step sounds every 6.0 pulses, steps 2 on do not |
+| FUNC let go at 12 points of a step | Always one last step 1, then step 2 a 16th later |
+| Other TRIG keys tapped during it, 60 to 700 ms apart | The repeat moves to the new pattern, on its tempo |
+| STOP, then PLAY with FUNC still down | Stops, and plays normally without a repeat |
+| Plain picks, late picks, DIRECT JUMP, SEQUENTIAL, a PAGE roll, a catch loop without pattern select | As PF16 |
+| Audio interrupt, instructions a block, patterns A01 to A03 | Not repeating: as PF16. Repeating: mean -0.2 to +1.0 %, dearest block -3.6 to +3.8 % against the same pattern playing; mean below the 1/16 PAGE roll |
+| A knob turned during it | Keeps its value |
+| 16 random key runs with RECORD | No crash; one ends silent, on PF16 too with the same keys |
+| ND02 | FUNC + TRIG under a lock stays hidden from stock, as in PF16 |
+
+Under a lock in DIRECT START, FUNC + two TRIG keys now picks the first key's pattern before the catch loop starts. At other pattern speeds the repeat follows the pattern's own step. Not tested: a unit, an external clock, chains, SONG mode.

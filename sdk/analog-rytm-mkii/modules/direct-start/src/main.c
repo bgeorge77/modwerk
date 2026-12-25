@@ -5,7 +5,8 @@
 //
 // Stock's pattern select asks the sequencer for the restart with one call. This
 // mod takes that call's place: it asks as stock does, then moves the restart up
-// if the pick was early enough in the step. No key, no screen, nothing saved.
+// if the pick was early enough in the step. With FUNC held at the pick, the
+// pattern restarts on every step until FUNC is let go. Nothing saved.
 
 #include "ar2-1.74.h"
 
@@ -16,12 +17,17 @@
 #define U32(at) (*(volatile unsigned *)(at))
 #define ASK_CHANGE ((void (*)(int pattern, int restart))ASK_CHANGE_AT)
 #define CLOCK_SOURCE ((int (*)(void))CLOCK_SOURCE_AT)
+#define IS_KEY_HELD ((unsigned (*)(int key))IS_KEY_HELD_AT)
+#define PATTERN_MODE ((int (*)(unsigned settings))PATTERN_MODE_AT)
 
 static volatile unsigned char catching;     // 1 the restart is asked for, 2 it is catching up
 static volatile unsigned owed;              // sequencer time the new pattern is still behind
 static volatile unsigned char quiet;        // pulses still to pass without a MIDI clock byte
 static unsigned last;                       // SEQ_PULSE_LEFT as the last block found it
 static unsigned clock_send;                 // stock's MIDI clock setting, while this holds it off
+static volatile unsigned char repeating;    // FUNC was held at the pick and still is
+static volatile unsigned char asked_again;  // the restart stock waits with is the repeat's
+static int repeated;                        // the pattern that repeats
 
 static inline unsigned mask_interrupts(void)
 {
@@ -73,7 +79,43 @@ static void start_now(void)
     restore_interrupts(sr);
 }
 
-// Once an audio block, at its end. Nothing but a test while no restart is on.
+static int restart_waits(void)
+{
+    return U32(START_ASKED) || (int)U32(START_IN) > 0;
+}
+
+// The repeat ends, and with it a restart that waits, if it is the repeat's own
+// and not a pick from elsewhere: the pattern runs on from the step it is on.
+static void stop_repeating(void)
+{
+    if (asked_again && restart_waits() && (int)U32(START_PATTERN) == repeated)
+        U32(START_ASKED) = U32(START_IN) = 0;
+    repeating = asked_again = 0;
+}
+
+// FUNC is held: whenever no restart waits, ask stock for the next one, which it
+// makes when its step counter moves on. So the pattern's first step sounds on
+// every step, on stock's own grid.
+static void repeat(void)
+{
+    unsigned sr = mask_interrupts();
+
+    if (U32(SEQ_PLAYING) != 1 || !IS_KEY_HELD(KEY_FUNC))
+        stop_repeating();
+    else if (!catching && !restart_waits()) {
+        if (*(volatile signed char *)SEQ_PATTERN != repeated)
+            repeating = asked_again = 0;    // something else changed the pattern
+        else {
+            U32(START_PATTERN) = repeated;
+            U32(START_RESTARTS) = 1;
+            U32(START_ASKED) = 1;
+            asked_again = 1;
+        }
+    }
+    restore_interrupts(sr);
+}
+
+// Once an audio block, at its end. Nothing but two tests while no restart is on.
 // First it waits for stock's next pulse, which must be the restart: if anything
 // else took the request meanwhile, this stands down and stock's timing holds.
 // Then it catches up: the new pattern started `owed` of sequencer time after the
@@ -87,6 +129,8 @@ void direct_start_block(void)
 {
     unsigned sr, left, pulse, began;
 
+    if (repeating)
+        repeat();
     if (!catching)
         return;
     sr = mask_interrupts();
@@ -123,14 +167,78 @@ out:
     restore_interrupts(sr);
 }
 
+// Stock's short message, as for a pattern mode.
+static void banner(unsigned view, const char *text)
+{
+    struct { unsigned object, count; } made = { 0, 0 };
+    unsigned scratch = 0;
+
+    MAKE_MESSAGE(&made.count, 0, 0, &scratch, text);
+    if (!made.count)
+        return;
+    made.object = SHARED_OBJECT(&made.count, MESSAGE_KIND);
+    SHOW_MESSAGE(view, &made, 0);
+    SHARED_DROP(&made.count);
+}
+
 // Stock's pattern select picks a pattern, in stock's call's place: restart is 1 in
 // DIRECT START and 0 in DIRECT JUMP, which goes on from the step it is on and so
-// stays stock's. A pick while an earlier one still waits for its step does too.
-void direct_start_pick(int pattern, int restart)
+// stays stock's. A pick while an earlier one still waits for its step does too,
+// but not one while the repeat's own restart waits: that one gives way.
+// The site keeps its view in a2, which direct_start_pick hands on.
+__attribute__((used)) static void picked(unsigned view, int pattern, int restart)
 {
-    unsigned asked = U32(START_ASKED) | U32(START_IN);
+    unsigned sr = mask_interrupts(), was = repeating, asked;
 
+    stop_repeating();
+    restore_interrupts(sr);
+    asked = U32(START_ASKED) | U32(START_IN);
     ASK_CHANGE(pattern, restart);
-    if (restart && !asked)
+    if (!restart)
+        return;
+    if (!asked)
         start_now();
+    if (U32(SEQ_PLAYING) == 1 && IS_KEY_HELD(KEY_FUNC)) {
+        repeated = pattern;
+        repeating = 1;
+        if (!was)
+            banner(view, "REPEAT STEP 1");
+    }
+}
+
+__asm__(
+    "\t.text\n"
+    "\t.globl direct_start_pick\n"
+    "direct_start_pick:\n"
+    "\tmove.l 8(%sp),-(%sp)\n"         // restart
+    "\tmove.l 8(%sp),-(%sp)\n"         // pattern
+    "\tmove.l %a2,-(%sp)\n"            // PatternSelectionView
+    "\tjsr picked\n"
+    "\tlea 12(%sp),%sp\n"
+    "\trts\n");
+
+// For Bank Lock, which keeps FUNC + TRIG from pattern select while it is locked:
+// 1 if such a press repeats a pattern here.
+int direct_start_repeats(unsigned view)
+{
+    return PATTERN_MODE(U32(view + VIEW_SETTINGS)) == MODE_DIRECT_START;
+}
+
+// A second TRIG key while one is down is no longer a pick (stock's chains, or a
+// catch loop where Page, Roll, Catch Looping is installed): the repeat makes way.
+int direct_start_key(void *brain, void *event)
+{
+    unsigned key = U32((unsigned)event + EVENT_KEY), other, sr;
+
+    (void)brain;
+    if (!repeating || key >= TRIG_KEYS || (U32((unsigned)event + EVENT_FLAGS) & (DOWN | REPEAT)) != DOWN)
+        return 0;
+    for (other = 0; other < TRIG_KEYS; other++)
+        if (other != key && IS_KEY_HELD(other)) {
+            sr = mask_interrupts();
+            stop_repeating();
+            restore_interrupts(sr);
+            break;
+        }
+    return 0;
 }
