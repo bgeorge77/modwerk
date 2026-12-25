@@ -149,16 +149,63 @@ static void place(int32_t slot, int32_t length)
     next = at + size;
 }
 
+// ---- a player on the rec trig's own step ----
+// It plays the take before while the new one is written over it, at the same speed and a few samples off: written
+// at once, each block it played would be mostly new with a few samples of the old, a splice 1,500 times a second.
+// So a block is written LATE blocks after it was recorded, and such a player stays in front, in the old take.
+// Stock mixes the block and leaves the writing here (it writes only while its state is RECORDING).
+#define LATE 2
+static int32_t late[LATE][BLOCK], late_at[LATE] = { -1, -1 }, turn;
+
+static void write_late(void)                  // the oldest block kept goes to its place; its room is free then
+{
+    int32_t at = late_at[turn], n, v;
+    const int32_t *from = late[turn];
+    volatile int16_t *high = (volatile int16_t *)REC_HIGH + at;
+    volatile int8_t *low = (volatile int8_t *)REC_LOW + at;
+    if (at < 0)
+        return;
+    late_at[turn] = -1;
+    for (n = BLOCK; n; n--) {
+        v = *from++ >> 8;
+        *low++ = (int8_t)v;
+        *high++ = (int16_t)(v >> 8);
+    }
+}
+
+static void next_late(void)
+{
+    turn = turn + 1 < LATE ? turn + 1 : 0;
+}
+
+static void record(int32_t at, const int32_t *in, const int32_t *usb)
+{
+    int32_t setting = REC_SOURCE, n, *to = late[turn];   // the SAMPLING page's SRC is the player's: lent for this call
+    const volatile int32_t *from = REC_MIX;
+    REC_SOURCE = source;
+    REC_STATE = IDLE;
+    rec_trigs_stock(in, usb);
+    REC_STATE = RECORDING;
+    REC_SOURCE = setting;
+    for (n = BLOCK; n; n--)
+        *to++ = *from++;
+    late_at[turn] = at;
+    REC_FRAMES = at + BLOCK;
+}
+
 // ---- no click where a take is cut ----
 // A take starts and ends in the middle of the sound. What it starts or ends on is taken off, fading out over
 // FADE frames, so it meets silence without a step and a drum on the first step keeps its attack. The sixteen
 // high bits do; near silence it is left out. In the audio interrupt, so the fade's square is summed up, not
 // worked out: with f = value * k * k, the next one down is f - value * (2k - 1).
-// The block in which a step fires is the dearest there is, so neither fade starts there: the start's follows
-// HEAD_WAIT frames behind the recording, the end's begins TAIL_WAIT blocks after the take ended.
+// Neither fade may pass under a player that reads the same frames. One whose trig sits a little after the rec trig
+// (nudged by micro timing) follows the recording closely, and with LEN as long as the loop it gives the source
+// through: it meets the raw start and the raw end, which join. So the start's fade follows HEAD_WAIT frames
+// (43 ms) behind the recording, the end's begins TAIL_WAIT blocks after the take ended, before a player a
+// sixteenth later comes. Both are out of the block in which a step fires, too, the dearest there is.
 #define FADE 256
-#define HEAD_WAIT (16 * BLOCK)
-#define TAIL_WAIT 26
+#define HEAD_WAIT (64 * BLOCK)
+#define TAIL_WAIT 74
 #define QUIET 12                              // of 32768
 static int32_t head_value, tail_value, tail_at, tail_end, tail_slot, tail_wait;
 
@@ -199,9 +246,6 @@ static void ended(int32_t slot)
     const struct take *k = &takes[slot];
     if (k->length < 2 * FADE)
         return;
-    tail_value = ((volatile int16_t *)REC_HIGH)[k->start + k->length - 1];
-    if (!loud(tail_value))
-        return;
     tail_end = k->start + k->length;
     tail_at = tail_end - FADE;
     tail_slot = slot;
@@ -209,14 +253,19 @@ static void ended(int32_t slot)
 }
 
 // A block of the end's fade. Given up when the take's end has moved meanwhile: recorded again, or its place
-// given to another.
+// given to another, or the new take over it is nearly there.
 static void tail(void)
 {
     const struct take *k = &takes[tail_slot];
-    if (!made || REC_STATE == NORMALIZING || !k->size || k->start + k->length != tail_end) {
+    if (!made || REC_STATE == NORMALIZING || !k->size || k->start + k->length != tail_end
+        || (ours && now == tail_slot && REC_FRAMES + 2 * BLOCK > tail_at)) {
         tail_at = tail_end;
     } else if (tail_wait) {
-        tail_wait--;
+        if (!--tail_wait) {                   // the last block is in its place by now
+            tail_value = ((volatile int16_t *)REC_HIGH)[tail_end - 1];
+            if (!loud(tail_value))
+                tail_at = tail_end;
+        }
     } else {
         take_off(tail_at, tail_value, FADE - (tail_end - tail_at) + 1, 1);
         tail_at += BLOCK;
@@ -258,11 +307,15 @@ static void begin(int32_t t)
 // In front of stock's recorder block (0x4013f738), with its arguments.
 void rec_trigs_block(const int32_t *in, const int32_t *usb)
 {
-    int32_t t = rec_trigs_pending, setting, start, end, at;
+    int32_t t = rec_trigs_pending, start, end, at;
     if (t) {
         rec_trigs_pending = 0;
         begin(t - 1);
     }
+    if (made)
+        write_late();
+    else
+        late_at[turn] = -1;
     if (ours && REC_STATE != RECORDING)       // stopped or cancelled by hand
         ours = 0;
     if (tail_at < tail_end)
@@ -271,6 +324,7 @@ void rec_trigs_block(const int32_t *in, const int32_t *usb)
         if (made && REC_STATE == RECORDING)   // a take by hand has the memory now
             made = 0;
         rec_trigs_stock(in, usb);
+        next_late();
         return;
     }
     start = takes[now].start;
@@ -282,12 +336,10 @@ void rec_trigs_block(const int32_t *in, const int32_t *usb)
         takes[now].length = at - start;
         point(now);
     } else {
-        setting = REC_SOURCE;                 // the SAMPLING page's SRC is the player's: lent for this call
-        REC_SOURCE = source;
-        rec_trigs_stock(in, usb);
-        REC_SOURCE = setting;
+        record(at, in, usb);
         head(at - start);
     }
+    next_late();
     PAD_LIGHT[track] = LIGHT;
     if (REC_FRAMES >= end) {
         ours = 0;
@@ -296,6 +348,10 @@ void rec_trigs_block(const int32_t *in, const int32_t *usb)
             end = takes[at].start + takes[at].length;
         REC_FRAMES = end;
         if (hold) {
+            for (t = 0; t < LATE; t++) {      // stock reads the whole take now
+                write_late();
+                next_late();
+            }
             REC_FINISH();                     // the SAMPLING page is up: as a take by hand, or the page never sees it end
         } else {
             REC_STATE = DONE;

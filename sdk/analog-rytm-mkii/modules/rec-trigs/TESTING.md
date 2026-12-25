@@ -1,5 +1,22 @@
 # Testing
 
+## 0.5.0-experimental, 25 December 2026
+
+rytm-emu, build RE06: a take is written two blocks late, and the fades run later. This answers a crackle reported from a unit (bgeorge77): a looped player of the slot and the rec trig both on step 1; less with the rec trig nudged -1/384 or -1/192, almost none at -1/128.
+
+| Check | Result |
+| --- | --- |
+| The report's steps on 0.4.0 | Reproduced: in each block of 32 samples about 28 came from the new take and 3 to 4 from the old. Jumps of the second difference over 25 in 110 ms: 384 |
+| The same on 0.5.0 | 37, as with the rec trig nudged (42 to 48) |
+| Rec trig nudged -1/384, -1/192, -1/128 at 127 and 114 BPM | No splices. 0.4.0's start fade bent the start of the loop by up to 100 at 114 BPM; gone |
+| The take against 0.4.0's, 24 bits | The same to within the source's own differences (mean 2 to 19 of 2^23) |
+| Start cut at -175, end cut at -183 | Both on 0, largest step in the fades 5 |
+| Two slots with a player each; a slot no longer recorded; 112 slots swept; LEN 128 on several slots; SAMPLING page; a take by hand | As in 0.4.0 |
+| Load, a rec trig on every step (cache model) | Dearest block 77.2 %, 0.4.0 77.3 %; mean 67.8, 67.6 |
+| Random keys with RECORD, 16 s each | 16 runs, no crash; the same two silent ends as before |
+
+A player tuned slightly down crosses the recording once a loop and can crackle for a moment there. Power off and on: settings kept, records and plays. Not tested: 0.5.0 on a unit.
+
 ## 0.4.0-experimental, 24 December 2026
 
 rytm-emu, build RE05: the fades at a take's start and end run later, out of the block in which a step fires. The build also has a new base (`c97cb067`: a change of sends waits two blocks before it takes the bus's longer path) and a finer Phaser. 0.3.0's parts on 0.2.0's successor base (RE04) ran on a unit (bgeorge77): the CPU sign still blinks with Flanger, a little crackle.

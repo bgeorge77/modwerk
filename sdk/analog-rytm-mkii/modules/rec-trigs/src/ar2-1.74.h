@@ -9,6 +9,7 @@
 #define REC_SOURCE (*(volatile int32_t *)0x413189bf)  // the SAMPLING page's SRC setting, part of the project
 #define REC_HIGH 0x42c62190u                          // the take: 16-bit samples ...
 #define REC_LOW 0x42adf610u                           // ... and their low bytes
+#define REC_MIX ((const volatile int32_t *)0x80007f80) // the block to record, 32 samples, mixed from the source by stock
 #define REC_MAX 1584000                               // 33 s at 48 kHz
 #define REC_FINISH ((void (*)(void))0x4013f61c)        // the take is over: normalize it, then DONE
 #define SOURCES 15
