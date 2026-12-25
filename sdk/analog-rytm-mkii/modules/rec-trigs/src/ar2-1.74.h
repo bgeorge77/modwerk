@@ -85,3 +85,17 @@ struct sample {
 #define WAVE_NONE (*(volatile uint32_t *)0x4027c548) // the first long of a slot without a drawing
 #define WAVE_DIRTY 49                                // byte in the waveform widget: draw it again
 #define SLOT_IS_EMPTY ((int8_t (*)(void *, int32_t))0x400b8192)
+
+// Saving: stock's own steps, in stock's background job.
+#define SAVE_FILE ((int32_t (*)(const char *, uint32_t, int32_t))0x4009d1c2) // (path, first sample, frames)
+#define FILE_PRINT ((int32_t (*)(const char *, void *))0x4007fb64) // (path, 16 bytes out), negative: no such file
+#define PROJECT ((uint32_t (*)(void))0x4017fa0a)
+#define SAMPLE_POOL ((uint32_t (*)(uint32_t))0x400ae492)
+#define LOAD_SAMPLE ((int8_t (*)(uint32_t, void *, int32_t))0x400b719a) // (pool, print, slot), 1: loaded
+#define EVENT_CTOR ((void (*)(void *, int32_t, uint32_t, int32_t, int32_t))0x40071e7c)
+#define EVENT_DTOR ((void (*)(void *))0x4018984e)
+#define EVENT_WORDS 6
+#define EVENT_PRESSED ((int8_t (*)(void *))0x40071f24)
+#define EVENT_FUNC ((int8_t (*)(void *))0x40071f90)
+#define PRESSED 0x10
+#define KEY_YES 68

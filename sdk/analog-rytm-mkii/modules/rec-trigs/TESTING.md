@@ -1,5 +1,21 @@
 # Testing
 
+## 0.7.0-experimental, 25 December 2026
+
+rytm-emu, build RE08. New: save all takes at once.
+
+- 2 takes (slots 126, 127) and 17 takes: files written, every slot holds its own sample, bit-identical to the take. After a power cycle the slots still hold them.
+- Saving while the pattern plays: 4 s of all 16 output channels bit-identical to a run without saving.
+- NO at the question, a single take, and a take by hand: stock's name screen and pad prompt.
+- NO on the name screen, then saving again: works. A name that is in use: message, nothing written.
+- A 74 character path: works.
+- File writer, disk space and sample loading made to fail: "0 OF 2 TAKES SAVED, NO ROOM FOR THE REST", takes stay.
+- Leaving the page and pressing SAMPLING + NO in mid-save: both takes are saved, playing goes on.
+- 36 random key runs of 16 s with RECORD, 12 of them starting in the save: no crash, no overlapping takes. Five ended silent; four of those were run on RE07 with the same keys and end silent there too, the fifth did so in 0.6.0's own test.
+- The checks of 0.6.0 repeated with the same results. Load: mean 68.3 against 68.0, dearest block 78.5 against 77.4 (model points).
+
+Not tested: 0.7.0 on a unit, a +Drive that is really full, loading the project again after saving it.
+
 ## 0.6.0-experimental, 25 December 2026
 
 rytm-emu, build RE07. New: FUNC + SAMPLING no longer changes the level of the takes, a message says why rec trigs wait, SMPL WAVEFORM shows the take and the playhead. 0.5.0 ran on a unit (bgeorge77).

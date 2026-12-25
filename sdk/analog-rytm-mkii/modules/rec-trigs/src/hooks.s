@@ -76,3 +76,31 @@ rec_trigs_wave_poll:
         jsr     rec_trigs_wave_look
         addq.l  #4,%sp
         jmp     0x400d1f76
+
+| SAMPLING page, YES with nothing left to trim: stock goes on to the name (over `movel %sp,%d5; addil #64,%d5`).
+| a2 is the page. With several takes the question comes first.
+        .align  2
+        .globl  rec_trigs_save_ask
+rec_trigs_save_ask:
+        move.l  %a2,-(%sp)
+        jsr     rec_trigs_ask
+        addq.l  #4,%sp
+        tst.l   %d0
+        bne.s   1f
+        move.l  %sp,%d5
+        addi.l  #64,%d5
+        jmp     0x40135674
+1:      jmp     0x40135814
+
+| Stock's background job writes the file (over `jsr 0x4009d1c2`, its three arguments on the stack), then asks for
+| a pad. After saving every take there is nothing to ask: on to where it takes its own message down.
+        .align  2
+        .globl  rec_trigs_save_file
+rec_trigs_save_file:
+        jsr     rec_trigs_save
+        tst.l   %d0
+        bne.s   1f
+        jmp     0x401347e6
+1:      lea     12(%sp),%sp
+        lea     -12(%fp),%a3
+        jmp     0x40134846

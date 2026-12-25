@@ -378,51 +378,85 @@ static volatile uint8_t *sound_of(int t)
 // any page. The first rec trig that finds one says so, and which keys end it: once while it runs, once when it waits.
 static int32_t told;
 
-// The box takes NO to close itself. With SAMPLING held it goes on to stock, which discards the take.
+// The box takes NO to close itself. With SAMPLING held it goes on to stock, which discards the take. The question
+// takes YES and NO as its answer.
 static uint32_t box_table[POPUP_VTABLE_WORDS];
+static uint32_t *question, *progress;         // their boxes while they are up
+static int32_t answer;                        // 1 YES, 2 NO, until the tick has acted on it
+
+static void close_box(uint32_t *box)
+{
+    if ((int32_t)box[POPUP_TICKS] != 1)
+        box[POPUP_TICKS] = 1;
+}
 
 static int box_key(uint32_t *box, void *event)
 {
-    if (EVENT_KEY(event) == KEY_NO && KEY_HELD(KEY_SAMPLING)) {
-        if ((int32_t)box[POPUP_TICKS] > 1)
-            box[POPUP_TICKS] = 1;
+    int32_t key = EVENT_KEY(event);
+    if (key == KEY_NO && KEY_HELD(KEY_SAMPLING)) {
+        close_box(box);
         return 0;
+    }
+    if (box == question && (key == KEY_YES || key == KEY_NO)) {
+        if (EVENT_PRESSED(event) && !EVENT_FUNC(event) && !answer) {
+            answer = key == KEY_YES ? 1 : 2;
+            close_box(box);
+        }
+        return 1;
     }
     return POPUP_KEY(box, event);
 }
 
-static void tell(void)
+static void box_gone(uint32_t *box)
 {
-    int32_t state = REC_STATE, now_told;
+    if (box == question)
+        question = 0;
+    if (box == progress)
+        progress = 0;
+    ((void (*)(uint32_t *))POPUP_VTABLE[3])(box);
+}
+
+static uint32_t *show(const char *text)
+{
     uint32_t string, brain = BRAIN, views = brain ? *(volatile uint32_t *)(brain + 32) : 0;
     struct { void *object, *counts; } shared;
     char allocator;
     uint32_t *box;
     int32_t i;
-    if (rec_trigs_made || state == IDLE)
-        told = held_back = 0;
-    if (!held_back || !views)
-        return;
-    held_back = 0;
-    now_told = state == RECORDING ? 1 : state == DONE ? 2 : 0;
-    if (!now_told || told == now_told)
-        return;
-    told = now_told;
-    STRING_FROM_CSTR(&string, state == RECORDING ? "REC WAITS FOR SAMPLER\nFUNC+SAMPLING: STOP"
-                                                 : "REC WAITS FOR SAMPLER\nSAMPLING+NO: DISCARD", &allocator);
+    if (!views)
+        return 0;
+    STRING_FROM_CSTR(&string, text, &allocator);
     box = (uint32_t *)MEM_NEW(POPUP_BYTES);
     POPUP_CTOR(box, &string);
     for (i = 0; i < POPUP_VTABLE_WORDS; i++)
         box_table[i] = POPUP_VTABLE[i];
+    box_table[3] = (uint32_t)box_gone;
     box_table[4] = (uint32_t)box_key;
     box[0] = (uint32_t)(box_table + 2);
     SHARED_PTR_CTOR(&shared, box);
     SHOW_POPUP(views, &shared, 0);
     SHARED_PTR_RELEASE(&shared.counts);
     STRING_DTOR(&string);
+    return box;
 }
 
-static int sampling_page(void)
+static void tell(void)
+{
+    int32_t state = REC_STATE, now_told;
+    if (rec_trigs_made || state == IDLE)
+        told = held_back = 0;
+    if (!held_back)
+        return;
+    held_back = 0;
+    now_told = state == RECORDING ? 1 : state == DONE ? 2 : 0;
+    if (!now_told || told == now_told)
+        return;
+    told = now_told;
+    show(state == RECORDING ? "REC WAITS FOR SAMPLER\nFUNC+SAMPLING: STOP"
+                            : "REC WAITS FOR SAMPLER\nSAMPLING+NO: DISCARD");
+}
+
+static uint32_t sampling_page(void)           // the page, 0: not up
 {
     uint32_t brain = BRAIN, views = brain ? *(volatile uint32_t *)(brain + 32) : 0, node;
     int n;
@@ -432,7 +466,7 @@ static int sampling_page(void)
     for (n = 0; n < 16 && node && node != views + 20; n++) {
         uint32_t view = *(volatile uint32_t *)(node + 8);
         if (view && *(volatile uint32_t *)view == SAMPLER_VIEW)
-            return 1;
+            return view;
         node = *(volatile uint32_t *)(node + 4);
     }
     return 0;
@@ -496,13 +530,198 @@ static void values(void)
     value(ID_SLOT, LIKE_SMP, draw_slot);
 }
 
+// ---- every take into its slot ----
+// YES on the SAMPLING page saves one file, the part of the memory that is on the page. With several takes there it
+// asks first: YES saves each as a file of its own, NAME + its slot, and loads it into that slot, so what plays the
+// slot plays on. The files are written in stock's background job, by stock's routine; the UI says how far it is.
+#define PATH_MAX 200
+static uint32_t asked;                        // the SAMPLING page that waits for the answer
+static int32_t answered, all;                 // the name on its way is for every take
+static volatile int32_t saving;               // takes to save, 0: none; the memory stays as it is meanwhile
+static volatile int32_t save_at, save_slot;   // the one being saved, from 1, and its slot
+static volatile int32_t save_end;             // 1 saved, 2 the name is in use, 3 stopped
+static int32_t save_done, shown_at, save_base; // the name begins there in the path
+static uint8_t save_slots[SLOTS];
+static char save_path[PATH_MAX + 8], *save_number, save_text[80];
+
+static char *put(char *b, const char *s)
+{
+    while ((*b = *s++) != 0)
+        b++;
+    return b;
+}
+
+static char *put_number(char *b, int32_t v)
+{
+    if (v >= 100)
+        *b++ = '0' + v / 100;
+    if (v >= 10)
+        *b++ = '0' + v / 10 % 10;
+    *b++ = '0' + v % 10;
+    *b = 0;
+    return b;
+}
+
+static int32_t list_takes(void)
+{
+    int32_t i, n = 0;
+    if (!rec_trigs_made || REC_STATE != DONE)
+        return 0;
+    for (i = 1; i < SLOTS; i++)
+        if (takes[i].size && takes[i].length > 0 && !taken(i))
+            save_slots[n++] = i;
+    return n;
+}
+
+int32_t rec_trigs_ask(uint32_t page)          // 1: stock waits
+{
+    int32_t n;
+    char *b;
+    if (saving)
+        return 1;
+    if (answered) {
+        answered = 0;
+        return 0;
+    }
+    all = 0;
+    n = list_takes();
+    if (n < 2)
+        return 0;
+    if (!question) {
+        b = put(save_text, "SAVE ALL ");
+        b = put_number(b, n);
+        put(b, " TAKES?\nYES: EACH TO ITS SLOT\nNO: SELECTION ONLY");
+        question = show(save_text);
+        if (!question)
+            return 0;
+        question[POPUP_TICKS] = 0;            // stays until it is answered
+        answer = 0;
+        asked = page;
+    }
+    return 1;
+}
+
+int32_t rec_trigs_save(const char *path, uint32_t first, int32_t frames)
+{
+    uint32_t print[4], pool;
+    int32_t i, n, length;
+    char *end;
+    if (!all) {
+        SAVE_FILE(path, first, frames);
+        return 0;
+    }
+    all = 0;
+    n = list_takes();
+    if (!n)
+        return 1;
+    save_done = save_at = shown_at = 0;
+    saving = n;
+    for (length = 0; path[length] && length < PATH_MAX; length++)
+        if ((save_path[length] = path[length]) == '/')
+            save_base = length + 1;
+    end = save_number = save_path + length;
+    *end++ = ' ';
+    for (i = 0; i < n; i++) {                 // a file that is there is never written over
+        put_number(end, save_slots[i]);
+        if (FILE_PRINT(save_path, print) >= 0) {
+            save_end = 2;
+            return 1;
+        }
+    }
+    pool = SAMPLE_POOL(PROJECT());
+    for (i = 0; i < n; i++) {
+        int32_t slot = save_slots[i];
+        const struct take *k = &takes[slot];
+        put_number(end, slot);
+        save_slot = slot;
+        save_at = i + 1;
+        if (!k->size || taken(slot))
+            break;
+        SAVE_FILE(save_path, REC_HIGH + 2 * k->start, k->length);
+        if (FILE_PRINT(save_path, print) < 0 || LOAD_SAMPLE(pool, print, slot) != 1)
+            break;
+        save_done++;
+    }
+    save_end = save_done == n ? 1 : 3;
+    return 1;
+}
+
+static void saves(uint32_t page)
+{
+    uint32_t event[EVENT_WORDS], *box;
+    int32_t i;
+    char *b;
+    if (question && page != asked)
+        close_box(question);
+    if (answer) {
+        all = answer == 1;
+        answer = 0;
+        if (page && page == asked) {          // the same YES again: stock asks for the name
+            answered = 1;
+            EVENT_CTOR(event, KEY_YES, PRESSED, 0, 127);
+            ((int (*)(uint32_t, void *))(*(uint32_t **)page)[2])(page, event);
+            EVENT_DTOR(event);
+            answered = 0;
+        }
+    }
+    if (!saving)
+        return;
+    if (save_end) {
+        if (progress)
+            close_box(progress);
+        progress = 0;
+        if (save_end == 2)
+            put(save_text, "THAT NAME IS IN USE\nPICK ANOTHER ONE");
+        else {
+            b = put_number(save_text, save_done);
+            if (save_end == 1) {
+                b = put(b, " TAKES SAVED ");
+                if (saving <= 4) {
+                    b = put(b, "TO\nSLOTS");
+                    for (i = 0; i < saving; i++) {
+                        *b++ = ' ';
+                        b = put_number(b, save_slots[i]);
+                    }
+                } else
+                    b = put(b, "\nEACH TO ITS SLOT");
+                put(b, "\nNOW SAVE THE PROJECT");
+            } else {
+                b = put(b, " OF ");
+                b = put_number(b, saving);
+                put(b, " TAKES SAVED\nNO ROOM FOR THE REST");
+            }
+        }
+        save_end = saving = 0;                // before the box: stock can call the tick again while it opens one
+        box = show(save_text);
+        if (box)
+            box[POPUP_TICKS] *= 3;
+    } else if (save_at != shown_at) {
+        shown_at = save_at;
+        if (progress)
+            close_box(progress);
+        b = put(save_text, "SAVING TAKE ");
+        b = put_number(b, shown_at);
+        b = put(b, " OF ");
+        b = put_number(b, saving);
+        *b++ = '\n';
+        for (i = save_base; save_path[i] && save_path + i < save_number && i < save_base + 18; i++)
+            *b++ = save_path[i];
+        *b++ = ' ';
+        put_number(b, save_slot);
+        progress = show(save_text);
+        if (progress)
+            progress[POPUP_TICKS] = 0;
+    }
+}
+
 void rec_trigs_tick(void *ctrl)
 {
     int i, sr;
+    uint32_t page = sampling_page();
     (void)ctrl;
     clear();
     // With the SAMPLING page up no new take begins: the running one ends and waits there to be trimmed and saved.
-    hold = sampling_page();
+    hold = page || saving;
     for (i = 1; i < SLOTS; i++) {
         if (!takes[i].size)
             continue;
@@ -517,6 +736,7 @@ void rec_trigs_tick(void *ctrl)
     }
     values();
     tell();
+    saves(page);
 }
 
 // ---- the knobs' texts ----
