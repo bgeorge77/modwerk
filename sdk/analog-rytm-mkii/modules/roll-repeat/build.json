@@ -38,7 +38,7 @@
   "copied": [],
   "regions": [],
   "claims": [
-    "ui:PAGE + TRIG 13-16",
+    "ui:PAGE + TRIG 12-16",
     "ui:FUNC + two TRIG keys while playing",
     "ui:pads and FX during a FUNC + two TRIG keys loop"
   ],
@@ -49,6 +49,13 @@
       "defsym": {},
       "cflags": [],
       "sites": [
+        {
+          "addr": "0x4009b62a",
+          "len": 6,
+          "stockSha256": "a31f0103d282423cfbf9692671e8e63163dec24c7643a637956d083f3002dca5",
+          "op": "jsr",
+          "target": "roll_repeat_site"
+        },
         {
           "addr": "0x400a4784",
           "len": 6,

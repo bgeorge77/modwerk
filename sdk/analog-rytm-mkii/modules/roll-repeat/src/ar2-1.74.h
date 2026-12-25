@@ -12,6 +12,10 @@
 
 #define PLAYING_AT 0x405c8cf8
 #define MASTER_STEP_AT 0x405c8c94
+#define MASTER_PULSE_AT 0x405c8c96
+#define MASTER_SPEED_AT 0x405c8d24
+#define CLOCK_AT 0x405c8b20             // the pulse the sequencer is at, in units of 1/900000 pulse
+#define CLOCK_DONE_AT 0x42ac13e4        // the same once every track has been moved to it
 #define PATTERN_PLAYING_AT 0x405c8d04
 #define STEP_PULSES_AT 0x401db6f8       // by speed
 #define TRACK_SPEED_AT 0x405c8d25
@@ -22,6 +26,15 @@
 #define TRACK_LOOPS_AT 0x4193c024
 #define FILL_CUED_AT 0x4193c006         // moved on when a loop is counted
 #define FILL_RUNNING_AT 0x4193c013
+
+// A step goes from PREPARE's result to one of the track's slots; the audio block plays
+// it when its time has come. Four slots a track, the last for the pads.
+#define PREPARE_AT 0x4009aa28           // (track, pattern, step, slot): the step's event, below
+#define NEW_EVENT_AT 0x42ac1704         // its first long is 0 for none
+#define NEW_EVENT_OFFSET_AT 0x42ac17ac  // swing and micro timing, in the clock's units
+#define EVENTS_AT 0x42ac5fb0            // [track][4], 56 bytes each
+#define EVENT_TIMES_AT 0x8000fd50       // [track][3]
+#define PENDING_AT 0x800067a4           // per track: a bit for each slot in use
 
 #define PATTERNS_AT 0x407dd8e3
 #define PATTERN_BYTES 85760

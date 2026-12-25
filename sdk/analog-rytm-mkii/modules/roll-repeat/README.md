@@ -2,14 +2,14 @@
 
 (Roll Repeat until 0.1.0; the id stays `roll-repeat`.)
 
-Hold PAGE and hold one of TRIG 13 to 16 to repeat a short piece of the pattern. Let go and the pattern carries on where it would have been. Version 0.2.0-experimental, for the Analog Rytm MKII on OS 1.74. An earlier build, without the range loop, has run on one unit.
+Hold PAGE and hold one of TRIG 13 to 16 to repeat a short piece of the pattern. Hold TRIG 12 as well for triplets. Let go and the pattern carries on where it would have been. Version 0.3.0-experimental, for the Analog Rytm MKII on OS 1.74. An earlier build, without the range loop, has run on one unit.
 
-| Hold PAGE and | Repeats | At normal track speed |
-| --- | --- | --- |
-| TRIG 13 | 1/16 | 1 step |
-| TRIG 14 | 1/8 | 2 steps |
-| TRIG 15 | 1/4 | 4 steps |
-| TRIG 16 | 1/2 | 8 steps |
+| Hold PAGE and | Repeats | At normal track speed | With TRIG 12 held too |
+| --- | --- | --- | --- |
+| TRIG 13 | 1/32 | 1 step, twice as fast | 1/48 |
+| TRIG 14 | 1/16 | 1 step | 1/24 |
+| TRIG 15 | 1/8 | 2 steps | 1/12 |
+| TRIG 16 | 1/4 | 4 steps | 1/6 |
 
 Hold FUNC and two TRIG keys to loop the steps between them: FUNC + TRIG 5 + TRIG 8 loops 5 6 7 8.
 
@@ -29,24 +29,30 @@ Hold FUNC while the pattern plays, outside the recording modes, and all 16 TRIG 
 ## Tutorial
 
 1. Play a pattern, outside GRID and LIVE RECORDING.
-2. Hold PAGE. TRIG 13 to 16 light dim purple.
-3. Hold TRIG 16: the current half bar repeats, and the key turns bright.
+2. Hold PAGE. TRIG 13 to 16 light dim purple, TRIG 12 lower.
+3. Hold TRIG 16: the current beat repeats, and the key turns bright.
 4. Keep holding and press TRIG 15, 14, then 13. Each one narrows the piece inside the last. Let one go and a key you still hold takes over.
-5. Let go. The pattern is where it would have been without the roll.
+5. Hold TRIG 12 as well: the same piece in triplets. It goes in and out while the roll runs.
+6. Let go. The pattern is where it would have been without the roll.
 
 ## How it behaves
 
-- TRIG 13 repeats the step nearest the press: up to half a step before it is heard, or after. Pressed after it, the next step still plays once, since the Rytm prepares each step one step early. `EARLY` in `src/main.c` sets how early a press may come; 0 always takes the step being heard.
-- TRIG 14 to 16 line up with the beat and start and end one to two steps after the finger.
+- TRIG 13 and 14 repeat the step nearest the press: up to half a step before it is heard, or after. Pressed after it with TRIG 14, the next step still plays once, since the Rytm prepares each step one step early. `EARLY` in `src/main.c` sets how early a press may come; 0 always takes the step being heard.
+- TRIG 15 and 16 line up with the beat and start and end one to two steps after the finger.
+- 1/32 and the triplets start at the next hit on the beat's own 1/32 or triplet grid, and end at once: the next step plays as if no roll had run. Swing and micro timing shrink with the faster steps.
+- A triplet holds the same steps as the plain roll, played in two thirds of the time.
+- TRIG 12 alone does nothing. It counts from the press, before or after the roll key.
 - A dim white light runs over TRIG 1 to 16 while PAGE is held, on the step the selected track is playing. In a roll it stays on the steps that repeat.
 - Green pads and FX roll. Press a pad while PAGE is held to leave that track out, as for page playback: it plays on underneath.
-- Page playback comes back after a roll. PAGE + TRIG 13 to 16 no longer end page playback; PAGE + TRIG 5 to 12 and PAGE + NO still do.
+- Page playback comes back after a roll. PAGE + TRIG 12 to 16 no longer end page playback; PAGE + TRIG 5 to 11 and PAGE + NO still do.
 - PAGE can be let go first: the roll lasts while the trig key is down.
 - With PAGE held, TRIG, SRC, SMPL, FLTR, AMP and LFO open their pages and PAGE stays on, so a roll can go on while the knobs of another page are turned. On stock those keys only close the PAGE screen.
 - Locks, retrigs, swing and micro timing repeat with the step. Trig probability is rolled again on every pass. 1ST and A:B conditions and cued fills follow the pattern's true position, during a roll and after it.
-- Lengths are note values. A track at 2X repeats two steps for 1/16; a track whose steps do not fit rounds up to whole steps.
+- Lengths are note values, and every track in the roll keeps to them whatever its speed: a track at 2X repeats two steps for 1/16, a track at 1/2X one step twice as fast.
+- PRE and NEI conditions look at the last hit, so a roll can change what the next one says.
 - A track shorter than the piece repeats whole. Where the pattern's end cuts the last piece short, the piece is taken from the last steps.
 - STOP, a pattern change and entering a recording mode end the roll. Press the key again for another.
+- With many tracks in it a fast roll makes the dearest audio blocks come more often, not dearer: the same hits as one full step, twice (1/32) or three times (1/48) as often as steps come.
 - Press TRIG 13 to 16 less than about a quarter of a second after PAGE and the roll starts, but the purple lights do not show, because stock has not opened its page screen.
 
 ## The range loop
@@ -61,7 +67,7 @@ Hold FUNC while the pattern plays, outside the recording modes, and all 16 TRIG 
 
 ## How it works
 
-Stock's page playback keeps a list of steps for each track and plays `list[step % count]` while the real step counter runs on. The mod writes a list of a few steps there. Three calls in stock's message loop are replaced (`0x400a4784`, `0x400a47ce`, `0x400a4804`), where it hands a pad's pressure, strike and lift to its windows: a pad tapped during a catch loop stops there. The pads' lights are swapped to stock's green palette entry and back; stock's own colours for them keep running underneath.
+Stock's page playback keeps a list of steps for each track and plays `list[step % count]` while the real step counter runs on. The mod writes a list of a few steps there. A roll whose hits do not fall on the track's own steps keeps its short list, but stock's preparing of that track's steps is held back (`0x4009b62a`), and the mod asks the same stock routine for a step whenever a hit is due and puts it in the queue the audio block plays from. Stock's counters are never touched, so nothing has to be put right afterwards. Three calls in stock's message loop are replaced (`0x400a4784`, `0x400a47ce`, `0x400a4804`), where it hands a pad's pressure, strike and lift to its windows: a pad tapped during a catch loop stops there. The pads' lights are swapped to stock's green palette entry and back; stock's own colours for them keep running underneath.
 
 ## Page loops in the header
 
@@ -74,5 +80,5 @@ Stock's page playback keeps a list of steps for each track and plays `list[step 
 ## Lights
 
 - With PAGE held, TRIG 1 to 4 are a low yellow, and green for a page in the loop (stock: dim red, red). The green is the panel's brightest; the yellow is kept low so it stands out.
-- TRIG 13 to 16 and the keys of a FUNC range are purple at three quarters of full; the held roll key is full purple.
+- TRIG 13 to 16 and the keys of a FUNC range are purple at three quarters of full; TRIG 12 is a lower purple, since it changes the rolls and is none itself. A held key is full purple.
 - Every colour is an entry of stock's own palette, set through stock's LED routine. The panel's controller drives the LEDs as it does for stock; the module does no dimming or blinking of its own.

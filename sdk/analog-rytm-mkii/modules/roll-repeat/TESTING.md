@@ -233,3 +233,20 @@ rytm-emu (`2ac0f1f`) only, on the send-bus base `0a1bc0c4` with bg's send effect
 | Random keys with RECORD: 19 runs alone (13 of them loop-heavy) and 16 in PF09's set (13 loop-heavy) | No CPU exception; the unit goes on playing and answering, except where stock 1.74 in the emulator stops at the same keys (a pattern copy or paste box) |
 
 Includes the faster page list from the efficiency review.
+
+## 1/32 to 1/4 and TRIG 12 triplets (RR20, 25 December 2026)
+
+rytm-emu `2ac0f1f`, base `0a1bc0c4`, stock 1.74 at 120 BPM. The times are those of the events the audio block plays, in pulses (6 a step). Not run on a unit.
+
+| Check | Result |
+| --- | --- |
+| 1/32, 1/48, 1/24, 1/12, 1/6 held for a bar | Every hit on its grid to the unit of stock's clock; swing of 0.84 pulse becomes 0.56 in triplets |
+| Random holds of PAGE, TRIG 12 to 16, 2 s, then 1 s more: demo pattern, over the pattern's end, all 13 tracks full, random micro timing, conditions, 13 lengths and speeds | About 60 runs: the events afterwards, step, pass and loop counts, cued fills and speeds as without the roll. Exception: a track at 1/4X with a micro timed step can miss the one step that was due as the key went up |
+| PRE, !PRE, NEI, !NEI | Can differ after a roll, as they look at the last hit |
+| Pattern change in a 1/32, 1/48 and 1/12 roll | Hits go on to the last pulse of the old pattern, the new one starts in time, step lists put back |
+| STOP and PLAY in a roll | As without |
+| FUNC loops, page loops, RECORD, MUTE, BANK during them | Same as RR19 |
+| Random keys with RECORD, 14 s | 16 runs, no exception; one ends in the emulator's own frozen screen, as stock does with the same keys |
+| Audio block, all 13 tracks full, instructions | Dearest 63,848 without a roll, 63,615 at 1/16, 63,811 at 1/32 and 1/48. Mean 48,323, 48,988, 50,011, 50,814. Blocks over 58,000 in half a second: 35, 35, 67, 101. A key press on top of a full step: 66,900 (RR19: 67,200) |
+
+Linked into PF14's set (base `c97cb067`, fifteen modules, lock unchanged) as RR20: the load table, pattern change, STOP and PLAY, 14 random hold runs and 12 random key runs with RECORD, same results.
