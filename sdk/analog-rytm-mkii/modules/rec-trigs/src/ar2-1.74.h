@@ -51,6 +51,24 @@ struct sample {
 #define TRACK_INDEX_OF ((int (*)(uint32_t))0x400b693e)
 #define PROJECT_TRACKSEL 48
 
+// Stock's message box (its use as in Improved Modulation, @npp1993): a string object, the box, a shared pointer to it.
+#define STRING_FROM_CSTR ((void (*)(void *, const char *, void *))0x401bcff0)
+#define STRING_DTOR ((void (*)(void *))0x401bb540)
+#define MEM_NEW ((uint32_t (*)(uint32_t))0x40082a40)
+#define POPUP_CTOR ((void (*)(void *, void *))0x40076754)
+#define POPUP_BYTES 0xa0
+#define POPUP_VTABLE ((const uint32_t *)0x401d70c0) // with the two words before its first entry
+#define POPUP_VTABLE_WORDS 24
+#define POPUP_KEY ((int (*)(uint32_t *, void *))0x400769c0) // (box, event), entry 2: NO closes the box
+#define POPUP_TICKS 24                              // word: UI ticks until it closes by itself
+#define EVENT_KEY ((int32_t (*)(void *))0x40071efc)
+#define KEY_HELD ((int8_t (*)(int32_t))0x40081c28)
+#define KEY_NO 69
+#define KEY_SAMPLING 0xb4
+#define SHARED_PTR_CTOR ((void (*)(void *, void *))0x401832ec)
+#define SHARED_PTR_RELEASE ((void (*)(void *))0x40170bd8)
+#define SHOW_POPUP ((void (*)(uint32_t, void *, int))0x40079462)
+
 // The view stack.
 #define BRAIN (*(volatile uint32_t *)0x419f28f8)
 #define SAMPLER_VIEW 0x40234800u
@@ -61,3 +79,9 @@ struct sample {
 #define LIKE_SMP 41
 #define LARGE_FONT ((uint32_t (*)(uint32_t))0x40071be8)
 #define LARGE_TEXT ((void (*)(void *, uint32_t, int32_t, int32_t, int32_t, int32_t, const char *, const char *, ...))0x4007154c)
+
+// SMPL WAVEFORM. Stock keeps one drawing per sample slot (513 bytes) and none for an empty slot.
+#define WAVE_COLUMNS 124
+#define WAVE_NONE (*(volatile uint32_t *)0x4027c548) // the first long of a slot without a drawing
+#define WAVE_DIRTY 49                                // byte in the waveform widget: draw it again
+#define SLOT_IS_EMPTY ((int8_t (*)(void *, int32_t))0x400b8192)

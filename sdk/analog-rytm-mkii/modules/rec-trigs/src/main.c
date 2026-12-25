@@ -37,10 +37,11 @@ void rec_trigs_stock(const int32_t *in, const int32_t *usb);
 
 volatile int32_t rec_trigs_pending;           // the track that fired in this block, plus 1
 static volatile int32_t ours;                 // a rec trig's take is running
-static volatile int32_t made;                 // the takes in memory are rec trigs'
+volatile int32_t rec_trigs_made;              // the takes in memory are rec trigs'
 static volatile int32_t hold;                 // the SAMPLING page is up: no new take
 static volatile int32_t cleared;              // frames of the memory silenced since power-on
 static int32_t source, track;
+static volatile int32_t held_back;            // a rec trig found a take made by hand in its way
 
 // The recorder's memory holds a take for each slot, side by side. A slot keeps its place while its takes fit
 // there, so a loop that is not recorded again stays as it is. A slot that needs a new place gets the memory
@@ -257,7 +258,7 @@ static void ended(int32_t slot)
 static void tail(void)
 {
     const struct take *k = &takes[tail_slot];
-    if (!made || REC_STATE == NORMALIZING || !k->size || k->start + k->length != tail_end
+    if (!rec_trigs_made || REC_STATE == NORMALIZING || !k->size || k->start + k->length != tail_end
         || (ours && now == tail_slot && REC_FRAMES + 2 * BLOCK > tail_at)) {
         tail_at = tail_end;
     } else if (tail_wait) {
@@ -278,8 +279,11 @@ static void begin(int32_t t)
     // A take made by hand, running, being normalized or not saved yet, is the player's: stock's key leaves
     // it alone too.
     if (hold || cleared < REC_MAX || state == ARMED || state == NORMALIZING || (state == RECORDING && !ours)
-        || (state == DONE && !made))
+        || (state == DONE && !rec_trigs_made)) {
+        if (state >= RECORDING && !rec_trigs_made && !hold)
+            held_back = 1;
         return;
+    }
     slot = held(played(t, SLOT) >> 8, 1, SLOTS - 1);
     if (taken(slot))                          // nothing could play it, so whatever is running goes on
         return;
@@ -301,7 +305,7 @@ static void begin(int32_t t)
     REC_FRAMES = takes[slot].start;
     REC_LIMIT = 0;
     REC_STATE = RECORDING;
-    ours = made = 1;
+    ours = rec_trigs_made = 1;
 }
 
 // In front of stock's recorder block (0x4013f738), with its arguments.
@@ -312,7 +316,7 @@ void rec_trigs_block(const int32_t *in, const int32_t *usb)
         rec_trigs_pending = 0;
         begin(t - 1);
     }
-    if (made)
+    if (rec_trigs_made)
         write_late();
     else
         late_at[turn] = -1;
@@ -321,8 +325,8 @@ void rec_trigs_block(const int32_t *in, const int32_t *usb)
     if (tail_at < tail_end)
         tail();
     if (!ours) {
-        if (made && REC_STATE == RECORDING)   // a take by hand has the memory now
-            made = 0;
+        if (rec_trigs_made && REC_STATE == RECORDING)   // a take by hand has the memory now
+            rec_trigs_made = 0;
         rec_trigs_stock(in, usb);
         next_late();
         return;
@@ -367,6 +371,55 @@ static volatile uint8_t *sound_of(int t)
     const volatile uint8_t *b = KIT_INDEX_BYTES;
     uint32_t k = (uint32_t)b[0] << 24 | (uint32_t)b[1] << 16 | (uint32_t)b[2] << 8 | b[3];
     return k < 128 ? (volatile uint8_t *)(LIVE_KITS + LIVE_KIT_SIZE * k + KIT_TEMPO_FIRST + SOUND_SIZE * t) : 0;
+}
+
+// ---- why nothing is recorded ----
+// A take made by hand keeps the rec trigs waiting until it is saved or discarded; FUNC + SAMPLING starts one from
+// any page. The first rec trig that finds one says so, and which keys end it: once while it runs, once when it waits.
+static int32_t told;
+
+// The box takes NO to close itself. With SAMPLING held it goes on to stock, which discards the take.
+static uint32_t box_table[POPUP_VTABLE_WORDS];
+
+static int box_key(uint32_t *box, void *event)
+{
+    if (EVENT_KEY(event) == KEY_NO && KEY_HELD(KEY_SAMPLING)) {
+        if ((int32_t)box[POPUP_TICKS] > 1)
+            box[POPUP_TICKS] = 1;
+        return 0;
+    }
+    return POPUP_KEY(box, event);
+}
+
+static void tell(void)
+{
+    int32_t state = REC_STATE, now_told;
+    uint32_t string, brain = BRAIN, views = brain ? *(volatile uint32_t *)(brain + 32) : 0;
+    struct { void *object, *counts; } shared;
+    char allocator;
+    uint32_t *box;
+    int32_t i;
+    if (rec_trigs_made || state == IDLE)
+        told = held_back = 0;
+    if (!held_back || !views)
+        return;
+    held_back = 0;
+    now_told = state == RECORDING ? 1 : state == DONE ? 2 : 0;
+    if (!now_told || told == now_told)
+        return;
+    told = now_told;
+    STRING_FROM_CSTR(&string, state == RECORDING ? "REC WAITS FOR SAMPLER\nFUNC+SAMPLING: STOP"
+                                                 : "REC WAITS FOR SAMPLER\nSAMPLING+NO: DISCARD", &allocator);
+    box = (uint32_t *)MEM_NEW(POPUP_BYTES);
+    POPUP_CTOR(box, &string);
+    for (i = 0; i < POPUP_VTABLE_WORDS; i++)
+        box_table[i] = POPUP_VTABLE[i];
+    box_table[4] = (uint32_t)box_key;
+    box[0] = (uint32_t)(box_table + 2);
+    SHARED_PTR_CTOR(&shared, box);
+    SHOW_POPUP(views, &shared, 0);
+    SHARED_PTR_RELEASE(&shared.counts);
+    STRING_DTOR(&string);
 }
 
 static int sampling_page(void)
@@ -463,6 +516,7 @@ void rec_trigs_tick(void *ctrl)
         __asm__ volatile("move.w %0,%%sr" : : "d"(sr));
     }
     values();
+    tell();
 }
 
 // ---- the knobs' texts ----
@@ -485,10 +539,99 @@ static char *number(char *b, int n)
     return b;
 }
 
+// ---- the take on SMPL WAVEFORM ----
+// Stock's drawing of a sample: two rows of 124 signed bytes, the lowest and the highest frame of each column. All
+// of this runs in the UI, while that page shows a slot with a take: a few columns a time, all of them for a new
+// take, and at most WAVE_LOOKS frames a column. A quiet take is drawn 2, 4, 8 or 16 times as tall, so that its shape
+// shows.
+#define WAVE_LOOKS 128
+#define WAVE_STEP 12
+struct wave {
+    uint32_t id;
+    uint8_t unused[12];
+    int8_t low[WAVE_COLUMNS], high[WAVE_COLUMNS];
+    int8_t right[2 * WAVE_COLUMNS];
+    uint8_t stereo;
+};
+struct wave rec_trigs_wave;
+int32_t rec_trigs_wave_slot;                  // the slot it shows, 0 none
+static int32_t wave_start, wave_length, wave_column;
+static int16_t lows[WAVE_COLUMNS], highs[WAVE_COLUMNS];
+
+static int wave_columns(int32_t n)
+{
+    int32_t size = wave_length / WAVE_COLUMNS, step = size / WAVE_LOOKS + 1, changed = 0;
+    while (n--) {
+        const volatile int16_t *p = (const volatile int16_t *)REC_HIGH + wave_start + wave_column * size, *end = p + size;
+        int32_t low = 0, high = 0;
+        for (; p < end; p += step) {
+            int32_t v = *p;
+            if (v < low)
+                low = v;
+            if (v > high)
+                high = v;
+        }
+        if (lows[wave_column] != low || highs[wave_column] != high) {
+            lows[wave_column] = low;
+            highs[wave_column] = high;
+            changed = 1;
+        }
+        if (++wave_column == WAVE_COLUMNS)
+            wave_column = 0;
+    }
+    if (changed) {
+        int32_t top = 0, up = 0, i;
+        for (i = 0; i < WAVE_COLUMNS; i++) {
+            if (highs[i] > top)
+                top = highs[i];
+            if (-lows[i] > top)
+                top = -lows[i];
+        }
+        while (up < 4 && top << (up + 1) < 32768)
+            up++;
+        for (i = 0; i < WAVE_COLUMNS; i++) {
+            rec_trigs_wave.low[i] = (lows[i] * (1 << up)) >> 8;
+            rec_trigs_wave.high[i] = (highs[i] * (1 << up)) >> 8;
+        }
+    }
+    return changed;
+}
+
+int rec_trigs_slot_is_empty(void *names, int32_t slot)
+{
+    if (slot < 1 || slot >= SLOTS || !takes[slot].size || taken(slot)) {
+        rec_trigs_wave_slot = 0;
+        return SLOT_IS_EMPTY(names, slot);
+    }
+    if (rec_trigs_wave_slot != slot) {
+        rec_trigs_wave_slot = slot;
+        wave_length = 0;
+    }
+    return 0;
+}
+
+// Each time the page looks where the playhead is.
+void rec_trigs_wave_look(uint8_t *widget)
+{
+    const struct take *k = &takes[rec_trigs_wave_slot];
+    int32_t n = WAVE_STEP;
+    if (!rec_trigs_wave_slot || !k->size)
+        return;
+    if (wave_start != k->start || wave_length != k->length) {
+        rec_trigs_wave.id = ~WAVE_NONE;
+        wave_start = k->start;
+        wave_length = k->length;
+        wave_column = 0;
+        n = WAVE_COLUMNS;
+    }
+    if (wave_columns(n) || n == WAVE_COLUMNS) // a new take: also when it is silent
+        widget[WAVE_DIRTY] = 1;
+}
+
 static int slot_text(char *b, int v)
 {
     int n;
-    if (!made && REC_STATE != IDLE) {
+    if (!rec_trigs_made && REC_STATE != IDLE) {
         for (n = 0; n < 5; n++)               // a take made by hand is not saved or discarded yet
             b[n] = "WAIT"[n];
         return CORE_TEXT_DONE;

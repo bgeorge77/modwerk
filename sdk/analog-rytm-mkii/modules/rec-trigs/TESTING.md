@@ -1,5 +1,25 @@
 # Testing
 
+## 0.6.0-experimental, 25 December 2026
+
+rytm-emu, build RE07. New: FUNC + SAMPLING no longer changes the level of the takes, a message says why rec trigs wait, SMPL WAVEFORM shows the take and the playhead. 0.5.0 ran on a unit (bgeorge77).
+
+| Check | Result |
+| --- | --- |
+| FUNC + SAMPLING while a rec trig records | Take ends, peak stays 6406 (0.5.0: every slot's take rose to 32538, about 14 dB) |
+| SAMPLING page opened during a take | Peak stays 6406 |
+| A take by hand | Raised to full scale as in stock (6969 to 32768) |
+| Message | Once while the take by hand runs, once when it waits; closes by itself |
+| FUNC + SAMPLING, and SAMPLING + NO, with the message up | Both work at once; NO alone closes the message only |
+| After the discard | The next rec trig records |
+| SMPL WAVEFORM on slot 127 while recording and playing | Waveform and playhead, follow the recording |
+| Work with that view up, against the knob view | 0.8 % more instructions in all, none of the module's in the audio interrupt |
+| Load, dearest block of the busy pattern | 77.4 (0.5.0: 77.2) |
+| Start and end cuts, same-step player, SLOT turned through all slots, two players, LEN 128, take by hand, frozen slot, power off and on | As in 0.5.0 |
+| Random keys with RECORD, 24 runs, half of them mostly SAMPLING, FUNC, NO and SMPL | No crash; the same two silent ends (seeds 5, 10) as in 0.5.0 |
+
+Not tested: 0.6.0 on a unit, stereo samples beside it, Improved SMPL in the same build.
+
 ## 0.5.0-experimental, 25 December 2026
 
 rytm-emu, build RE06: a take is written two blocks late, and the fades run later. This answers a crackle reported from a unit (bgeorge77): a looped player of the slot and the rec trig both on step 1; less with the rec trig nudged -1/384 or -1/192, almost none at -1/128.

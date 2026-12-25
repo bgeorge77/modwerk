@@ -34,3 +34,45 @@ rec_trigs_stock:
         lea     -16(%sp),%sp
         moveq   #14,%d0
         jmp     0x4013f73e
+
+| Stock's job at the end of a take (0x4013fba8) raises the whole memory, from its first frame to the last one
+| recorded, until its loudest sample is at full scale. The takes of all the slots lie there, so theirs stay as
+| they are: past the raise, to where the state becomes DONE. d0 is the loudest sample, the site compares it with
+| full scale.
+        .align  2
+        .globl  rec_trigs_level
+rec_trigs_level:
+        tst.l   rec_trigs_made
+        bne.s   1f
+        cmpi.l  #0x80000000,%d0
+        beq.s   1f
+        jmp     0x4013fc1e
+1:      jmp     0x4013fc94
+
+| SMPL WAVEFORM asks whether the track's slot is empty (over stock's `jsr 0x400b8192`, its two arguments on the
+| stack): a slot with a rec trig's take is not.
+        .align  2
+        .globl  rec_trigs_wave_ask
+rec_trigs_wave_ask:
+        jsr     rec_trigs_slot_is_empty
+        jmp     0x400d2596
+
+| The waveform's draw routine, a3 at stock's drawing of slot d5: that slot's take has its own.
+        .align  2
+        .globl  rec_trigs_wave_draw
+rec_trigs_wave_draw:
+        move.l  0x4027c548,%d6                    | stock's own instruction
+        cmp.l   rec_trigs_wave_slot,%d5
+        bne.s   1f
+        lea     rec_trigs_wave,%a3
+1:      jmp     0x4006cb6a
+
+| The page's look at the playhead, over stock's `jsr 0x4006ca8a` (the widget is its first argument).
+        .align  2
+        .globl  rec_trigs_wave_poll
+rec_trigs_wave_poll:
+        jsr     0x4006ca8a
+        move.l  (%sp),-(%sp)
+        jsr     rec_trigs_wave_look
+        addq.l  #4,%sp
+        jmp     0x400d1f76

@@ -57,6 +57,27 @@
       "cflags": [],
       "sites": [
         {
+          "addr": "0x4006cb64",
+          "len": 6,
+          "stockSha256": "19e340cea03fd66f1fa8333d3ea156bb484cf82acac7615c06f18a04d1d8eb07",
+          "op": "jmp",
+          "target": "rec_trigs_wave_draw"
+        },
+        {
+          "addr": "0x400d1f70",
+          "len": 6,
+          "stockSha256": "2030838fbb6bbae3180831beb1497f63e9fcca53ef1fa95764e5666f2cbd8971",
+          "op": "jmp",
+          "target": "rec_trigs_wave_poll"
+        },
+        {
+          "addr": "0x400d2590",
+          "len": 6,
+          "stockSha256": "52dd27975395ab71a234c19dd82b2b2e00c876fed5aa6bf84b08bcdd56f9e315",
+          "op": "jmp",
+          "target": "rec_trigs_wave_ask"
+        },
+        {
           "addr": "0x40120a66",
           "len": 6,
           "stockSha256": "3aae1148f6e5b024e6309e3a019218763f277627d512f92739018842e1d1c926",
@@ -69,6 +90,13 @@
           "stockSha256": "fbe9344835eac4edebe39663a1c723333bd6f31439a3c2386817079226eb92fa",
           "op": "jmp",
           "target": "rec_trigs_block"
+        },
+        {
+          "addr": "0x4013fc16",
+          "len": 6,
+          "stockSha256": "67c45a27287634ce7fb2898ff143c45fad5cd252011aca0fe8def4976b8cadb2",
+          "op": "jmp",
+          "target": "rec_trigs_level"
         },
         {
           "addr": "0x40288638",
