@@ -78,6 +78,13 @@
           "target": "rec_trigs_wave_ask"
         },
         {
+          "addr": "0x400de700",
+          "len": 6,
+          "stockSha256": "f6ccabaf2e76372cda7d807f75ff3bf64ba7f955701b04ef09aad3224c0677e6",
+          "op": "jmp",
+          "target": "rec_trigs_icon"
+        },
+        {
           "addr": "0x40120a66",
           "len": 6,
           "stockSha256": "3aae1148f6e5b024e6309e3a019218763f277627d512f92739018842e1d1c926",

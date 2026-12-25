@@ -1,5 +1,14 @@
 # Testing
 
+## 0.7.1-experimental, 25 December 2026
+
+rytm-emu, build RE09. New: REC's icon in the machine list, nothing else.
+
+- The machine list on all twelve tracks at eight places each, 96 screens, against 0.7.0: the 37 that show REC differ in the icon's own 31 pixels, the others are identical.
+- Saving two takes as in 0.7.0. 14 random key runs with RECORD, 8 of them mostly in the machine list: no crash.
+
+Not tested: a unit.
+
 ## 0.7.0-experimental, 25 December 2026
 
 rytm-emu, build RE08. New: save all takes at once.

@@ -104,3 +104,30 @@ rec_trigs_save_file:
 1:      lea     12(%sp),%sp
         lea     -12(%fp),%a3
         jmp     0x40134846
+
+| The machine list draws the picture beside a group of machines by its section (d0; over `moveq #13,%d1;
+| subql #1,%d0; mvzb %d0,%d0`). REC has no section, so stock would leave it empty: it gets its own, where DISABLE has
+| its cross. The item is at 20(%sp), d3 and d4 are the place.
+        .align  2
+        .globl  rec_trigs_icon
+rec_trigs_icon:
+        tst.l   %d0
+        bne.s   1f
+        move.l  20(%sp),-(%sp)
+        jsr     0x40072d38                        | its machine
+        addq.l  #4,%sp
+        moveq   #43,%d1
+        cmp.l   %d0,%d1
+        bne.s   2f
+        subq.l  #2,%d4
+        addq.l  #2,%d3                            | in the middle of the column
+        clr.l   32(%sp)
+        move.l  %d4,28(%sp)
+        move.l  %d3,24(%sp)
+        move.l  #rec_trigs_picture,%d0
+        jmp     0x400de862
+1:      moveq   #13,%d1
+        subq.l  #1,%d0
+        mvz.b   %d0,%d0
+        jmp     0x400de706
+2:      jmp     0x400de878

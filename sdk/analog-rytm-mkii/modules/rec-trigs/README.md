@@ -4,7 +4,7 @@ Trigs that start the sampler, for the Analog Rytm MKII on OS 1.74. Idea: bgeorge
 
 ## Use
 
-1. On a spare track, open the machine list (FUNC + SRC) and choose REC, below DISABLE. The track makes no sound.
+1. On a spare track, open the machine list (FUNC + SRC) and choose REC, below DISABLE, with the five bars of the SAMPLING key as its icon. The track makes no sound.
 2. Its SYNTH page has three knobs. SRC and SLOT show their value, LEN is a dial:
    - **A, SRC:** what is recorded, the same list as on the SAMPLING page. Starts on MAIN.
    - **B, LEN:** the length, 1 to 128 sixteenths at the tempo. Starts on 16.
@@ -44,3 +44,5 @@ No storage. The machine uses hidden slot 43. At `0x40120a66`, the end of each tr
 Stock's job at the end of a take raises the whole memory to full scale; at `0x4013fc16` it leaves the takes of rec trigs alone. The waveform is worked out in the UI, 12 columns each time the page looks for the playhead (`0x400d1f70`), and stock's own routine draws it (`0x4006cb64`); `0x400d2590` tells the page that the slot is not empty. The message is stock's message box; with SAMPLING held it lets NO through, so the discard works while it is up.
 
 Save all: at `0x4013566c` the page's YES, with nothing left to trim, asks the question before stock's name screen. Stock's background job then writes the file at `0x401347e0`; the module writes one per slot there with stock's own writer (`0x4009d1c2`), looks each up (`0x4007fb64`) and loads it into its slot (`0x400b719a`). One pass for each time you ask for it.
+
+The icon: stock's list draws one beside each group of machines by its section and nothing for a machine without one; at `0x400de700` REC gets its own picture.

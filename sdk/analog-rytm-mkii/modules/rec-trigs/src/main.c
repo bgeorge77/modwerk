@@ -24,6 +24,22 @@ enum { SRC = 9, LEN = 10, SLOT = 11 };       // sound indices
 #define SRC_MAIN 11
 #define LIGHT 0x10000000
 
+// REC's picture in the machine list: the five bars on the SAMPLING key. Stock's bitmap format, a word per column,
+// the top row in the highest bit.
+#define ICON_COLUMNS 9
+static const uint32_t icon_bits[ICON_COLUMNS] = {
+    0x3e000000, 0, 0xff800000, 0, 0x1c000000, 0, 0xff800000, 0, 0x3e000000,
+};
+static const uint32_t icon_mask[ICON_COLUMNS] = {
+    0xff800000, 0xff800000, 0xff800000, 0xff800000, 0xff800000, 0xff800000, 0xff800000, 0xff800000, 0xff800000,
+};
+const struct {
+    uint32_t vtable;
+    int32_t width, height, words;
+    const uint32_t *bits, *mask;
+    uint32_t owned;
+} rec_trigs_picture = { 0x401d6794, ICON_COLUMNS, 9, 1, icon_bits, icon_mask, 0 };
+
 const struct core_machine rec_trigs_machine = {
     MACHINE, CORE_ENGINE_DISABLE, -1, 0xff, 0, "REC", "REC",
     {
