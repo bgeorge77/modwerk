@@ -1,0 +1,66 @@
+{
+  "schemaVersion": 1,
+  "sources": [
+    "src/main.c",
+    "src/hooks.s"
+  ],
+  "defsym": {},
+  "cflags": [],
+  "weak": [
+    "efgh_shift"
+  ],
+  "subscribe": [
+    {
+      "event": "ev_render_out",
+      "fn": "retrig_swing_render",
+      "order": 60
+    },
+    {
+      "event": "ev_tick",
+      "fn": "retrig_swing_tick",
+      "order": 50
+    }
+  ],
+  "contribute": [],
+  "collections": {},
+  "copied": [],
+  "regions": [],
+  "claims": [
+    "ui:GLOBAL > CONTROL > SEQUENCER CONFIG row QUANT RTRG SWING",
+    "sequencer:timing of trig retrigs"
+  ],
+  "requires": [],
+  "derive": null,
+  "releases": {
+    "1.74": {
+      "defsym": {
+        "STOCK_VIEW_REDRAW": "0x40078580",
+        "STOCK_BITMAP_DRAW": "0x400716e0"
+      },
+      "cflags": [],
+      "sites": [
+        {
+          "addr": "0x4009afce",
+          "len": 6,
+          "stockSha256": "00977a6ece7ba82d38697e01f943822fe43840985c0add24db9e3dfb5e8a3c19",
+          "op": "jsr",
+          "target": "retrig_swing_event"
+        },
+        {
+          "addr": "0x40120470",
+          "len": 6,
+          "stockSha256": "0a60f50aed8807e8f9d4a183bca34e3206fe8d7cbed29091c765a2c28d396fdf",
+          "op": "jsr",
+          "target": "retrig_swing_arm"
+        },
+        {
+          "addr": "0x400ec23e",
+          "len": 6,
+          "stockSha256": "7932432fbb35711b6c7c39b1cbabd08fb16aa929e7baf9f02e91cbd33c7e8b44",
+          "op": "jmp",
+          "target": "retrig_swing_menu"
+        }
+      ]
+    }
+  }
+}

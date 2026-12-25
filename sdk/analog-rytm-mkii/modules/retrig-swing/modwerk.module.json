@@ -1,0 +1,115 @@
+{
+  "schemaVersion": 3,
+  "id": "retrig-swing",
+  "name": "Quantize Retrig to Swing",
+  "version": "0.1.0-experimental",
+  "machine": "analog-rytm-mkii",
+  "category": "playback",
+  "exclusive": false,
+  "author": {
+    "github": "bgeorge77",
+    "credits": [
+      "bgeorge77"
+    ]
+  },
+  "maintainers": [
+    "bgeorge77"
+  ],
+  "presentation": {
+    "label": "RTRG SWING",
+    "family": "Sequencer",
+    "summary": "A trig's retrig hits follow the pattern's swing. A checkbox in SEQUENCER CONFIG turns it off.",
+    "overview": "Stock swings a trig and then plays its retrig evenly, so a long 1/16 roll stays straight while the other tracks swing. With this module each hit lands where a trig on that step would, and faster hits sit in proportion between the steps.",
+    "highlights": [
+      "Rolls swing with the pattern",
+      "Every RATE, triplets too",
+      "One checkbox, kept with the GLOBAL slot"
+    ],
+    "usage": [
+      "Open GLOBAL (the gear), then CONTROL > SEQUENCER CONFIG.",
+      "QUANT RTRG SWING is checked to begin with. YES turns it over, RIGHT checks, LEFT unchecks.",
+      "Give a trig a retrig and set SWING: the roll swings with the other tracks."
+    ]
+  },
+  "access": {
+    "location": "GLOBAL > CONTROL > SEQUENCER CONFIG, QUANT RTRG SWING.",
+    "steps": [
+      "Open GLOBAL (the gear), then CONTROL > SEQUENCER CONFIG.",
+      "QUANT RTRG SWING is checked to begin with. YES turns it over, RIGHT checks, LEFT unchecks.",
+      "Give a trig a retrig and set SWING: the roll swings with the other tracks."
+    ],
+    "screenshots": []
+  },
+  "controls": [
+    {
+      "name": "QUANT RTRG SWING",
+      "default": 1,
+      "doc": "Checkbox in GLOBAL > CONTROL > SEQUENCER CONFIG. Kept with the GLOBAL slot.",
+      "labels": [
+        "OFF",
+        "ON"
+      ]
+    }
+  ],
+  "compatibility": {
+    "releases": [
+      "1.74"
+    ],
+    "requires": [],
+    "conflicts": [],
+    "limitations": [
+      "Pad retrigs (the RETRIG menu) are not touched.",
+      "The setting uses one spare GLOBAL slot bit without declaring it."
+    ]
+  },
+  "platform": {
+    "kind": "elemod",
+    "core": "0.7",
+    "build": "build.json",
+    "events": [
+      "ev_render_out",
+      "ev_tick"
+    ],
+    "claims": [
+      "ui:GLOBAL > CONTROL > SEQUENCER CONFIG row QUANT RTRG SWING",
+      "sequencer:timing of trig retrigs"
+    ]
+  },
+  "resources": {
+    "memoryBytes": 0,
+    "fastBytes": 0,
+    "load": {
+      "display": "Small",
+      "method": "static",
+      "conditions": "Audio block: two reads while no trig retrig runs; at most one hit placed in a block."
+    }
+  },
+  "evidence": {
+    "tier": "none",
+    "moduleVersion": "0.1.0-experimental",
+    "sourceSha256": null,
+    "reports": [],
+    "hardware": null,
+    "verifiedBy": null
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "Emulator only."
+  },
+  "license": {
+    "spdx": "GPL-3.0-or-later",
+    "file": "LICENSE",
+    "declaration": "Original work by the author."
+  },
+  "media": [
+    {
+      "path": "media/thumbnail.svg",
+      "kind": "thumbnail",
+      "caption": "Quantize Retrig to Swing thumbnail",
+      "alt": "Placeholder thumbnail for Quantize Retrig to Swing",
+      "credit": "bgeorge77",
+      "license": "GPL-3.0-or-later",
+      "source": "Original placeholder from the Modwerk SDK template; replace with your own artwork."
+    }
+  ]
+}
