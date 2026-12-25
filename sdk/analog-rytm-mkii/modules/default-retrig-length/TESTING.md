@@ -11,3 +11,9 @@ RT04 = base 0a1bc0c4 + Chorus, Flanger, Phaser, Width, Wavefolder + LFO RND + th
 - Random keys with RECORD, 8 runs each.
 - SWING groove in the FX track (Improved EFGH): its steps never have VEL 0, so they are not filled in (by its source, not run).
 - Not tested: a real unit, sound by ear, project load, song mode.
+
+## 0.5.0 (RH02, with Retrig LEN in Hits; trial set = PF16's modules and base + both)
+
+- Starting LEN and RATE for 23 track LENs from .438 to INF, and two trig LEN locks: one or two settings over 1/16, 1/8, 1/4, 1/2 and one bar (one over 1/32, two over two bars tried) start as the clean LEN; .625, 1.19, 1.50, 2.38, 3.00, 4.75 and 9.50 keep theirs. Two hits played in each case up to 9.50; longer rolls outlast the test's one second of playing.
+- Random keys with RECORD, knob D and its push, 8 runs each. Project lock unchanged.
+- The other checks above were run on 0.4.0 and not repeated.

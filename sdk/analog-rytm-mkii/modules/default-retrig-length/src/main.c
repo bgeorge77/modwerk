@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Default RETRIG Length for the Analog Rytm MKII, OS 1.74: a trig's retrig LEN starts
 // as the track's LEN (TRIG page), or the trig's own LEN lock, in place of stock's 1/4,
-// and its RATE at half of that LEN, so two hits.
+// and its RATE at half of that LEN, so two hits. A LEN up to an eighth over a clean one
+// (1/32, 1/16, 1/8 ...) starts as the clean one: no RATE is near its half.
 //
 // Stock gives every new trig LEN 1/4, RATE 1/16, VEL 0. That set of values is taken as
 // "not set up yet", and LEN and RATE are filled in when the trig's RETRIG window opens,
@@ -37,17 +38,38 @@ static const unsigned char rates[17] = {1, 2, 3, 4, 5, 6, 8, 10, 12, 16, 20, 24,
 // The steps whose window is up: they had their turn when it opened.
 static unsigned shown_low, shown_high;
 
+// The clean LENs: 1/32, 1/16, 1/8, 1/4, 1/2, and one and two bars.
+static const unsigned char clean[7] = {6, 14, 30, 46, 62, 78, 94};
+
+// A LEN setting in sixteenths of a step.
+static int length(int len)
+{
+    int n = len + 2, octave = n / 16 - 1;
+
+    return octave > 0 ? (16 + n % 16) << octave : n;
+}
+
+static int start_len(int len)
+{
+    int i, over;
+
+    for (i = 0; i < 7; i++) {
+        over = length(len) - length(clean[i]);
+        if (over > 0 && over * 8 <= length(clean[i]))
+            return clean[i];
+    }
+    return len;
+}
+
 // The fastest RATE that is not shorter than half of a LEN: always two hits, except for
 // LENs too short for the fastest RATE (one) or too long for the slowest (more).
 static int half_rate(int len)
 {
-    int n = len + 2, octave = n / 16 - 1, rate = 16;
+    int rate = 16;
 
     if (len == LEN_INF)
         return RATE_STOCK;
-    if (octave > 0)
-        n = (16 + n % 16) << octave;    // the LEN in sixteenths of a step
-    while (rate && rates[rate] * n > 512)
+    while (rate && rates[rate] * length(len) > 512)
         rate--;
     return rate;
 }
@@ -71,6 +93,7 @@ static void fill_in(void *track, int step)
     len = d[STEP_LEN + step];
     if (len > 127)
         len = d[TRACK_LEN];
+    len = start_len(len);
     SET_RETRIG_LEN(track, step, len);
     SET_RETRIG_RATE(track, step, half_rate(len));
 }

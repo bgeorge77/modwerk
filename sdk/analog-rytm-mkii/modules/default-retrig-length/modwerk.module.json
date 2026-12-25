@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "id": "default-retrig-length",
   "name": "Default RETRIG Length",
-  "version": "0.4.0-experimental",
+  "version": "0.5.0-experimental",
   "machine": "analog-rytm-mkii",
   "category": "playback",
   "exclusive": false,
@@ -49,7 +49,8 @@
     "conflicts": [],
     "limitations": [
       "Changing the track's LEN afterwards does not change a retrig that has its LEN already.",
-      "The RETRIG menu of a track (RTRG + pad) keeps its own settings."
+      "The RETRIG menu of a track (RTRG + pad) keeps its own settings.",
+      "A LEN up to an eighth over a clean one starts as the clean one: 1.06 and 1.13 as 1/16."
     ]
   },
   "platform": {
@@ -72,7 +73,7 @@
   },
   "evidence": {
     "tier": "none",
-    "moduleVersion": "0.4.0-experimental",
+    "moduleVersion": "0.5.0-experimental",
     "sourceSha256": null,
     "reports": [],
     "hardware": null,
