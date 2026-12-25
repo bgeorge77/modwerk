@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "sources": [
+    "src/main.c"
+  ],
+  "defsym": {},
+  "cflags": [],
+  "weak": [],
+  "subscribe": [],
+  "contribute": [],
+  "collections": {},
+  "copied": [],
+  "regions": [],
+  "claims": [
+    "ui:knob D in a trig's RETRIG window"
+  ],
+  "requires": [],
+  "derive": null,
+  "releases": {
+    "1.74": {
+      "defsym": {},
+      "cflags": [],
+      "sites": [
+        {
+          "addr": "0x400e34a4",
+          "len": 4,
+          "stockSha256": "93e426bf2f99a4fa361c70b1abc1709d9c55d9b321edb32e1406efb984b23765",
+          "op": "ptr",
+          "target": "retrig_len_set"
+        },
+        {
+          "addr": "0x400e34de",
+          "len": 6,
+          "stockSha256": "d5a18eac2075a82c1c22bbcba6ff9257998c2c23003dfcf33a506ccbed5299c8",
+          "op": "jsr",
+          "target": "retrig_len_turn"
+        }
+      ]
+    }
+  }
+}
