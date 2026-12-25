@@ -1,0 +1,68 @@
+{
+  "schemaVersion": 1,
+  "sources": [
+    "src/main.c"
+  ],
+  "defsym": {},
+  "cflags": [],
+  "weak": [],
+  "subscribe": [
+    {
+      "event": "ev_settings",
+      "fn": "color_test_settings",
+      "order": 90
+    },
+    {
+      "event": "ev_tick",
+      "fn": "color_test_tick",
+      "order": 90
+    },
+    {
+      "event": "ev_key",
+      "fn": "color_test_key",
+      "order": 5
+    },
+    {
+      "event": "ev_enc",
+      "fn": "color_test_enc",
+      "order": 5
+    },
+    {
+      "event": "ev_draw",
+      "fn": "color_test_draw",
+      "order": 90
+    }
+  ],
+  "contribute": [],
+  "collections": {},
+  "copied": [],
+  "regions": [],
+  "claims": [
+    "settings:COLOR TEST",
+    "led:TRIG key and pad lights while COLOR TEST is open"
+  ],
+  "requires": [],
+  "derive": null,
+  "releases": {
+    "1.74": {
+      "defsym": {},
+      "cflags": [],
+      "sites": [
+        {
+          "addr": "0x400a043e",
+          "len": 6,
+          "stockSha256": "7619cbf22260e90f67d031bd714ec17cba34c0a1f0bca423acdf58a525a545b1",
+          "op": "jmp",
+          "target": "color_test_light"
+        },
+        {
+          "addr": "0x400a06da",
+          "len": 6,
+          "stockSha256": "a95bd09bdd3e03df983d886d0efcb342916c97fc28dfbd90725e7cf8eaace2af",
+          "op": "jsr",
+          "target": "color_test_pad"
+        }
+      ]
+    }
+  }
+}

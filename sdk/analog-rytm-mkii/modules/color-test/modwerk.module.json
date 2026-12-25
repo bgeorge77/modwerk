@@ -1,0 +1,111 @@
+{
+  "schemaVersion": 3,
+  "id": "color-test",
+  "name": "Color Test",
+  "version": "0.1.0-experimental",
+  "machine": "analog-rytm-mkii",
+  "category": "system",
+  "exclusive": false,
+  "author": {
+    "github": "bgeorge77",
+    "credits": [
+      "bgeorge77"
+    ]
+  },
+  "maintainers": [
+    "bgeorge77"
+  ],
+  "presentation": {
+    "label": "COLOR TEST",
+    "family": "Lights",
+    "summary": "Shows a color on every pad and TRIG key, with UP and DOWN for how bright they look.",
+    "overview": "For choosing LED colors by eye on the unit. Twelve colors are on the pads and TRIG 1 to 12, four more on TRIG 13 to 16. UP and DOWN change the values sent, not LED INTENSITY; the screen shows them for the last pad or TRIG key tapped.",
+    "highlights": [
+      "Sixteen colors side by side on pads and TRIG keys",
+      "One level for all, balanced by how bright each color looks",
+      "The numbers sent are on the screen"
+    ],
+    "usage": [
+      "Press GLOBAL, go down past SYSTEM to COLOR TEST and press YES.",
+      "Every pad and TRIG key shows a color. Press UP or DOWN to make them all look brighter or darker.",
+      "Tap a pad or a TRIG key: the screen names its color and shows the red, green and blue sent.",
+      "Press NO to go back."
+    ]
+  },
+  "access": {
+    "location": "The GLOBAL menu, after SYSTEM: COLOR TEST.",
+    "steps": [
+      "Press GLOBAL, go down past SYSTEM to COLOR TEST and press YES.",
+      "Every pad and TRIG key shows a color. Press UP or DOWN to make them all look brighter or darker.",
+      "Tap a pad or a TRIG key: the screen names its color and shows the red, green and blue sent.",
+      "Press NO to go back."
+    ],
+    "screenshots": []
+  },
+  "controls": [],
+  "compatibility": {
+    "releases": [
+      "1.74"
+    ],
+    "requires": [],
+    "conflicts": [],
+    "limitations": [
+      "The balance between colors is a first guess, to be corrected by eye on a unit.",
+      "Pads take only 16 steps of red, green and blue each, so colors shift a little at low levels.",
+      "OS 1.74 only."
+    ]
+  },
+  "platform": {
+    "kind": "elemod",
+    "core": "0.7",
+    "build": "build.json",
+    "events": [
+      "ev_settings",
+      "ev_tick",
+      "ev_key",
+      "ev_enc",
+      "ev_draw"
+    ],
+    "claims": [
+      "settings:COLOR TEST",
+      "led:TRIG key and pad lights while COLOR TEST is open"
+    ]
+  },
+  "resources": {
+    "memoryBytes": 0,
+    "fastBytes": 0,
+    "load": {
+      "display": "None",
+      "method": "static",
+      "conditions": "Runs in the UI task; nothing in the audio interrupt."
+    }
+  },
+  "evidence": {
+    "tier": "none",
+    "moduleVersion": "0.1.0-experimental",
+    "sourceSha256": null,
+    "reports": [],
+    "hardware": null,
+    "verifiedBy": null
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "Emulator only."
+  },
+  "license": {
+    "spdx": "GPL-3.0-or-later",
+    "file": "LICENSE",
+    "declaration": "Original work by the author."
+  },
+  "media": [
+    {
+      "path": "media/thumbnail.svg",
+      "kind": "thumbnail",
+      "caption": "Color Test thumbnail",
+      "alt": "Placeholder thumbnail for Color Test",
+      "credit": "bgeorge77",
+      "license": "GPL-3.0-or-later",
+      "source": "Original placeholder from the Modwerk SDK template; replace with your own artwork."
+    }
+  ]
+}
