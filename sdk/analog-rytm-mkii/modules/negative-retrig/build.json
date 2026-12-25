@@ -1,0 +1,115 @@
+{
+  "schemaVersion": 1,
+  "sources": [
+    "src/engine.c",
+    "src/window.c"
+  ],
+  "defsym": {},
+  "cflags": [],
+  "weak": [],
+  "subscribe": [],
+  "contribute": [],
+  "collections": {},
+  "copied": [],
+  "regions": [],
+  "claims": [
+    "ui:LEN below its minimum in a trig's RETRIG window",
+    "storage:RATE 17 to 31 of a step's retrig"
+  ],
+  "requires": [],
+  "derive": null,
+  "releases": {
+    "1.74": {
+      "defsym": {},
+      "cflags": [],
+      "sites": [
+        {
+          "addr": "0x4009aa28",
+          "len": 8,
+          "stockSha256": "1ab7ef2da235b6c728e15915d47344ba08341b941d655aea58fdec1c289a5ce9",
+          "op": "jmp",
+          "target": "negative_build_site"
+        },
+        {
+          "addr": "0x4009b09c",
+          "len": 6,
+          "stockSha256": "384de7edce983bf580da1cae3742c157d2a91571bdc16a3401ed104bc205dc62",
+          "op": "jmp",
+          "target": "negative_built_site"
+        },
+        {
+          "addr": "0x4009b748",
+          "len": 6,
+          "stockSha256": "486e715a5f2a378c86cad27545234b9cf9640c5007d5dfbc753239c3a8d21916",
+          "op": "jsr",
+          "target": "negative_after_site"
+        },
+        {
+          "addr": "0x4009aba2",
+          "len": 6,
+          "stockSha256": "5bb05eac0339ab576b2ec674ef4f2cd7505ed6bd0c903dabf6e62b202c0c1bb2",
+          "op": "jsr",
+          "target": "negative_condition"
+        },
+        {
+          "addr": "0x4009abc2",
+          "len": 6,
+          "stockSha256": "22d487afa0711a2b3a95ed807e8e7d0ee709a1a9d9aee1394985d9c8ebe2cad8",
+          "op": "jsr",
+          "target": "negative_chance"
+        },
+        {
+          "addr": "0x400e2f68",
+          "len": 6,
+          "stockSha256": "be28db20013e9298a17482a6a95c6fdc686944541fd473e09b5aaa7624388c72",
+          "op": "jsr",
+          "target": "negative_set_rate"
+        },
+        {
+          "addr": "0x400e3600",
+          "len": 4,
+          "stockSha256": "c2293613644b57ec6154ba9fc16156f60c7c5766fb771e22af05455e746d221d",
+          "op": "ptr",
+          "target": "negative_set_rate"
+        },
+        {
+          "addr": "0x400c09c6",
+          "len": 2,
+          "stockSha256": "4590866d44b80109bbfe8ea3a1a8d6795e0e6a14a66a2ebc9c231a7f22cb61ee",
+          "op": "bytes",
+          "new": "721f",
+          "kind": "code"
+        },
+        {
+          "addr": "0x400c09cc",
+          "len": 2,
+          "stockSha256": "2ced23f418a1314546d7c3b5f1923d69bc97f374c0514633cd3ec6230af10904",
+          "op": "bytes",
+          "new": "761f",
+          "kind": "code"
+        },
+        {
+          "addr": "0x401e6fd0",
+          "len": 4,
+          "stockSha256": "c0aa778e271964002af2a6f49051fd94642165775f95ae320db27875678f5592",
+          "op": "ptr",
+          "target": "negative_draw"
+        },
+        {
+          "addr": "0x401e7008",
+          "len": 4,
+          "stockSha256": "fb7d2f2d99c3ff0f3c92835798e7362eb04d3a8598d2f65d79f998608aad3fdb",
+          "op": "ptr",
+          "target": "negative_knob"
+        },
+        {
+          "addr": "0x401e701c",
+          "len": 4,
+          "stockSha256": "a565de53a8a6abfedd4f12f34dbf3409ebae1f0300ab847ef702da5db2157bd4",
+          "op": "ptr",
+          "target": "negative_knob_thunk"
+        }
+      ]
+    }
+  }
+}

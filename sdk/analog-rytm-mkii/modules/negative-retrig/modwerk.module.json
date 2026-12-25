@@ -1,0 +1,106 @@
+{
+  "schemaVersion": 3,
+  "id": "negative-retrig",
+  "name": "Negative Retrig",
+  "version": "0.1.0-experimental",
+  "machine": "analog-rytm-mkii",
+  "category": "playback",
+  "exclusive": false,
+  "author": {
+    "github": "bgeorge77",
+    "credits": [
+      "bgeorge77"
+    ]
+  },
+  "maintainers": [
+    "bgeorge77"
+  ],
+  "presentation": {
+    "label": "NEG RETRIG",
+    "family": "Performance",
+    "summary": "LEN in a trig's RETRIG window goes below zero: the retrig runs up to the trig instead of away from it.",
+    "overview": "On stock a retrig starts at its trig. Here the same retrig can end at it: a roll into the snare, or with two hits a flam, from one trig that stays on the beat. The steps before stay free. LEN, RATE and VEL mean what they always did, mirrored in front of the trig, so the levels follow the trig, the track and accents.",
+    "highlights": [
+      "A roll or a flam into one trig",
+      "The trig stays on the beat",
+      "Same window, same knobs"
+    ],
+    "usage": [
+      "Hold a trig in GRID RECORDING and tap RTRG, or press UP or DOWN.",
+      "Turn knob D left. At one hit it stops for a moment; keep turning and LEN goes negative: the hits now lead up to the trig.",
+      "Turn LEN further left for a longer run-up. Two hits are a flam; RATE sets how close they are.",
+      "VEL below 0 starts the run-up quiet and swells into the trig."
+    ]
+  },
+  "access": {
+    "location": "The RETRIG window of a trig in GRID RECORDING.",
+    "steps": [
+      "Hold a trig in GRID RECORDING and tap RTRG, or press UP or DOWN.",
+      "Turn knob D left. At one hit it stops for a moment; keep turning and LEN goes negative: the hits now lead up to the trig.",
+      "Turn LEN further left for a longer run-up. Two hits are a flam; RATE sets how close they are.",
+      "VEL below 0 starts the run-up quiet and swells into the trig."
+    ],
+    "screenshots": []
+  },
+  "controls": [],
+  "compatibility": {
+    "releases": [
+      "1.74"
+    ],
+    "requires": [],
+    "conflicts": [],
+    "limitations": [
+      "A trig on the same track cuts the run-up to the next one, as it cuts a retrig.",
+      "On step 1 the first pass after PLAY has no run-up: there is nothing before it. After a pattern change it is cut to the step before.",
+      "The longest negative LEN is a bar, and RATE 1/1 and 1/2 have no negative.",
+      "Without this module a trig with a negative retrig plays once."
+    ]
+  },
+  "platform": {
+    "kind": "elemod",
+    "core": "0.7",
+    "build": "build.json",
+    "events": [],
+    "claims": [
+      "ui:LEN below its minimum in a trig's RETRIG window",
+      "storage:RATE 17 to 31 of a step's retrig"
+    ]
+  },
+  "resources": {
+    "memoryBytes": 0,
+    "fastBytes": 0,
+    "load": {
+      "display": "None",
+      "method": "static",
+      "conditions": "In the sequencer interrupt: a look at up to 18 steps per track and step, and one more event for each run-up."
+    }
+  },
+  "evidence": {
+    "tier": "none",
+    "moduleVersion": "0.1.0-experimental",
+    "sourceSha256": null,
+    "reports": [],
+    "hardware": null,
+    "verifiedBy": null
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "Emulator only."
+  },
+  "license": {
+    "spdx": "GPL-3.0-or-later",
+    "file": "LICENSE",
+    "declaration": "Original work by the author."
+  },
+  "media": [
+    {
+      "path": "media/thumbnail.svg",
+      "kind": "thumbnail",
+      "caption": "Negative Retrig thumbnail",
+      "alt": "Placeholder thumbnail for Negative Retrig",
+      "credit": "bgeorge77",
+      "license": "GPL-3.0-or-later",
+      "source": "Original placeholder from the Modwerk SDK template; replace with your own artwork."
+    }
+  ]
+}
