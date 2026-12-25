@@ -1244,29 +1244,27 @@ static void fraction(char *to, int ticks)
     number(to, b / x);
 }
 
-#define MID 36                          // the row of a step on the grid
-#define TALL 11
+#define MID 35                          // the row of a step on the grid
+#define UP 10                           // a bar's longest, up and down
+#define DOWN 8
 
 // SWING: stock's window, and in it the knob, and a bar a step: up is late, down early.
+// Under them a mark for each held step. The fraction is what knob D and the arrows turn:
+// the last held step's whole shift, else the swing.
 void efgh_swing_draw(word_t view, void *bmp)
 {
     char left[16], right[16], *p;
-    int s, knob = now.knob * 6;
+    int s, knob = now.knob * 6, tenths = 500 + now.knob * 5, shift = knob;
 
     ((fn2_t)SWING_DRAW_AT)(view, (word_t)bmp);
     rect(bmp, 2, 15, 125, 46, 0);
-    if (trigs && trig_last >= 0) {
-        p = put(left, "STEP ");
-        number(p, trig_last + 1);
-        fraction(right, nearest(now.own[(int)trig_last] * 25 + (now.follow >> trig_last & 1 ? knob : 0), 25));
-    } else {
-        int tenths = 500 + now.knob * 5;
-        p = number(put(left, "SWING "), tenths / 10);
-        *p++ = '.';
-        p = number(p, tenths % 10);
-        put(p, "%");
-        fraction(right, nearest(knob, 25));
-    }
+    p = number(put(left, "SWING "), tenths / 10);
+    *p++ = '.';
+    p = number(p, tenths % 10);
+    put(p, "%");
+    if (trigs && trig_last >= 0)
+        shift = now.own[(int)trig_last] * 25 + (now.follow >> trig_last & 1 ? knob : 0);
+    fraction(right, nearest(shift, 25));
     text(bmp, font(), 6, 22, left);
     text(bmp, font(), 122 - width(font(), right), 22, right);
     for (s = 8; s < 120; s += 2)
@@ -1275,13 +1273,13 @@ void efgh_swing_draw(word_t view, void *bmp)
         int u = now.own[s] * 25 + (now.follow >> s & 1 ? knob : 0), h = nearest(u * 7, 125), x = 8 + 7 * s;
         if (!h && u)
             h = u < 0 ? -1 : 1;
-        if (h > TALL)
-            h = TALL;
-        if (h < -TALL + 1)
-            h = -TALL + 1;
+        if (h > UP)
+            h = UP;
+        if (h < -DOWN)
+            h = -DOWN;
         rect(bmp, x, h > 0 ? MID - h : MID, x + 3, h > 0 ? MID : MID - h, 1);
         if (trigs >> s & 1)
-            rect(bmp, x, 46, x + 3, 46, 1);
+            rect(bmp, x, 45, x + 3, 46, 1);
     }
 }
 

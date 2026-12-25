@@ -19,6 +19,7 @@ The four windows of FUNC + BANK E to H (TRIG MUTES, ACCENT, SWING, SLIDE) work a
 - LEVEL, knob A or UP / DOWN: swing in half percents, 20 to 80 %. Tap a TRIG key: that step follows the knob, or not.
 - Knob D: the fraction on the screen's right, 1/384 a step. With no TRIG held that is the swing.
 - Hold TRIG keys + LEFT / RIGHT or knob D: the steps' own shift, 1/384 a press, up to 23 either way. It adds to the swing.
+- Screen: the swing, a bar a step (up is late, down early), a mark under each held step. The fraction is the last held step's whole shift, or the swing with none held.
 - Lights: dark = on the grid, yellow = follows the knob, faint yellow = own late shift, pink = own early shift, amber = both.
 - FUNC + LEFT / RIGHT moves the groove a step. FUNC + REC / PLAY / STOP copies, straightens, pastes it.
 

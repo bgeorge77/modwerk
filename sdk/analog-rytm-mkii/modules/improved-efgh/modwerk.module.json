@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "id": "improved-efgh",
   "name": "Improved EFGH",
-  "version": "0.1.3-experimental",
+  "version": "0.1.4-experimental",
   "machine": "analog-rytm-mkii",
   "category": "playback",
   "exclusive": false,
@@ -86,7 +86,7 @@
   },
   "evidence": {
     "tier": "none",
-    "moduleVersion": "0.1.3-experimental",
+    "moduleVersion": "0.1.4-experimental",
     "sourceSha256": null,
     "reports": [],
     "hardware": null,
