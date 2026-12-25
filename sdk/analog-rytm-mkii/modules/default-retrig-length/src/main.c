@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Default RETRIG Length for the Analog Rytm MKII, OS 1.74: a trig's retrig LEN starts
-// as the track's LEN (TRIG page), or the trig's own LEN lock, in place of stock's 1/4.
+// as the track's LEN (TRIG page), or the trig's own LEN lock, in place of stock's 1/4,
+// and its RATE at half of that LEN, so two hits.
 //
 // Stock gives every new trig LEN 1/4, RATE 1/16, VEL 0. That set of values is taken as
-// "not set up yet", and the LEN is filled in when the trig's RETRIG window opens, so
-// the window shows it, and again when retrig is switched on in the window. A retrig
-// that is on, or that has any other value, is left alone.
+// "not set up yet", and LEN and RATE are filled in when the trig's RETRIG window opens,
+// so the window shows them. A trig that joins while the window is up is filled in when
+// retrig is switched on. A retrig that is on, or that has any other value, is left alone.
 // Runs in the UI task. Nothing is added to what is saved.
 
 #define RETRIG 2                    // the step's flag word: retrig on
@@ -18,6 +19,7 @@
 #define STEP_RETRIG_RATE 448
 #define STEP_RETRIG_VEL 512
 #define TRACK_LEN 706               // the TRIG page's LEN
+#define LEN_INF 127
 #define HELD_HIGH 344               // the editor's held steps, 32-63
 #define HELD_LOW 348                // 0-31
 
@@ -29,6 +31,31 @@ typedef unsigned (*track_data_t)(void *track);
 #define KIT_AND_PATTERN ((unsigned (*)(void))0x4017fa0a)
 #define ACTIVE_TRACK ((unsigned (*)(unsigned))0x400af0e2)
 #define TRACK_DATA(track) ((*(track_data_t **)(track))[10](track))
+
+// The RATE settings, as divisions of a bar.
+static const unsigned char rates[17] = {1, 2, 3, 4, 5, 6, 8, 10, 12, 16, 20, 24, 32, 40, 48, 64, 80};
+// The steps whose window is up: they had their turn when it opened.
+static unsigned shown_low, shown_high;
+
+// The fastest RATE that is not shorter than half of a LEN: always two hits, except for
+// LENs too short for the fastest RATE (one) or too long for the slowest (more).
+static int half_rate(int len)
+{
+    int n = len + 2, octave = n / 16 - 1, rate = 16;
+
+    if (len == LEN_INF)
+        return RATE_STOCK;
+    if (octave > 0)
+        n = (16 + n % 16) << octave;    // the LEN in sixteenths of a step
+    while (rate && rates[rate] * n > 512)
+        rate--;
+    return rate;
+}
+
+static int in_mask(unsigned low, unsigned high, int step)
+{
+    return (step < 32 ? low >> step : high >> (step - 32)) & 1;
+}
 
 static void fill_in(void *track, int step)
 {
@@ -45,13 +72,13 @@ static void fill_in(void *track, int step)
     if (len > 127)
         len = d[TRACK_LEN];
     SET_RETRIG_LEN(track, step, len);
-    SET_RETRIG_RATE(track, step, RATE_STOCK);
+    SET_RETRIG_RATE(track, step, half_rate(len));
 }
 
 // Over stock's flag setter where the window switches retrig on.
 void retrig_length_flag(void *track, int step, int flags, int on)
 {
-    if (flags == RETRIG && (on & 0xff))
+    if (flags == RETRIG && (on & 0xff) && !in_mask(shown_low, shown_high, step & 63))
         fill_in(track, step);
     SET_FLAGS(track, step, flags, on);
 }
@@ -64,7 +91,9 @@ void retrig_length_open(unsigned char *editor)
     int step;
 
     for (step = 0; track && step < 64; step++)
-        if ((step < 32 ? low >> step : high >> (step - 32)) & 1)
+        if (in_mask(low, high, step))
             fill_in(track, step);
+    shown_low = low;
+    shown_high = high;
     MARK_HELD(editor);
 }

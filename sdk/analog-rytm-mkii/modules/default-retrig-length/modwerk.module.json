@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "id": "default-retrig-length",
   "name": "Default RETRIG Length",
-  "version": "0.3.0-experimental",
+  "version": "0.4.0-experimental",
   "machine": "analog-rytm-mkii",
   "category": "playback",
   "exclusive": false,
@@ -18,15 +18,16 @@
   "presentation": {
     "label": "RTRG LEN",
     "family": "Performance",
-    "summary": "A trig's retrig LEN starts as the track's LEN in place of 1/4. Everything else is stock.",
-    "overview": "On stock every trig's retrig starts at LEN 1/4 (four steps). With this module it starts at the track's LEN from the TRIG page, or at the trig's own LEN lock. RATE, VEL and every control are stock's.",
+    "summary": "A trig's retrig starts at the track's LEN and at half of it as RATE. Everything else is stock.",
+    "overview": "On stock every trig's retrig starts at LEN 1/4 (four steps) and RATE 1/16. With this module LEN starts at the track's LEN from the TRIG page, or at the trig's own LEN lock, and RATE at half of that: LEN 1/16 gives RATE 1/32, two hits. VEL and every control are stock's.",
     "highlights": [
       "The roll starts as long as the trig",
+      "It splits the trig in two",
       "Nothing else about retrigs changes"
     ],
     "usage": [
       "Hold a trig in GRID RECORDING and tap RTRG, or press UP or DOWN.",
-      "LEN shows the track's LEN. Press UP or turn knob A to switch retrig on.",
+      "LEN shows the track's LEN and RATE half of it. Press UP or turn knob A to switch retrig on.",
       "Turn knob E up for more hits."
     ]
   },
@@ -34,7 +35,7 @@
     "location": "The RETRIG window of a trig in GRID RECORDING.",
     "steps": [
       "Hold a trig in GRID RECORDING and tap RTRG, or press UP or DOWN.",
-      "LEN shows the track's LEN. Press UP or turn knob A to switch retrig on.",
+      "LEN shows the track's LEN and RATE half of it. Press UP or turn knob A to switch retrig on.",
       "Turn knob E up for more hits."
     ],
     "screenshots": []
@@ -71,7 +72,7 @@
   },
   "evidence": {
     "tier": "none",
-    "moduleVersion": "0.3.0-experimental",
+    "moduleVersion": "0.4.0-experimental",
     "sourceSha256": null,
     "reports": [],
     "hardware": null,

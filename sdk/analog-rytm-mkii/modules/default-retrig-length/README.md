@@ -2,17 +2,26 @@
 
 Analog Rytm MKII, OS 1.74, core-ar2 0.7. By bgeorge77. Tested in rytm-emu only.
 
-On stock a trig's retrig always starts at LEN 1/4, four steps. With this module it starts at the track's LEN from the TRIG page (1/16 unless you have changed it). A trig with its own LEN lock starts at that. Everything else is stock: RATE starts at 1/16, VEL at 0, and every key and knob does what it did.
+On stock a trig's retrig always starts at LEN 1/4, four steps, and RATE 1/16. With this module LEN starts at the track's LEN from the TRIG page (1/16 unless you have changed it), and RATE at half of that, so the roll plays two hits. A trig with its own LEN lock goes by that. VEL and every key and knob are stock.
 
-At LEN 1/16 and RATE 1/16 a step plays one hit, so turn RATE up to split it: 1/32 two hits, 1/48 three, 1/64 four, 1/80 five.
+| LEN | RATE starts at |
+|---|---|
+| 1/32 | 1/64 |
+| 1/16 | 1/32 |
+| 1/8 | 1/16 |
+| 1/4 | 1/8 |
+| 1/2 | 1/4 |
+| INF | 1/16, stock's |
 
 ## Details
 
-- The LEN is filled in when the trig's RETRIG window opens, so the window shows it, and again when retrig is switched on there. After that it is the retrig's own: changing the track's LEN does not change it.
-- Only a retrig that still holds stock's untouched values (LEN 1/4, RATE 1/16, VEL 0) is filled in. One that is on, or that you have set up, is left alone. Trigs placed under RT01 or RT02 (LEN 1/16, RATE 1/32) count as untouched too.
-- LEN INF on the track makes a retrig that lasts until the track's next trig.
+- When half of the LEN is not one of the RATE settings, it takes the next slower one, which still gives two hits: LEN 1.50 gives 1/20.
+- LENs of .313 (5/16 of a step) and up to two bars give two hits. Below that some give one, as 1/80 is the fastest RATE. Longer ones give more, as 1/1 is the slowest.
+- LEN and RATE are filled in when the trig's RETRIG window opens. After that they are the retrig's own: changing the track's LEN does not change them.
+- Only a retrig that still holds stock's untouched values (LEN 1/4, RATE 1/16, VEL 0) is filled in. One that is on, or that you have set up, is left alone. LEN 1/16 with RATE 1/32 and VEL 0 on a retrig that is off counts as untouched too (RT01 and RT02 gave that to trigs).
+- A trig whose window was opened under RT03 keeps RATE 1/16. Remove the trig and place it again to get the new RATE.
 - The track's own RETRIG menu (RTRG + pad) and live-recorded rolls are untouched.
 
 ## How it works
 
-Three stock sites: the call before the window opens (0x4003d37e), and the two that switch retrig on (0x400e2f26 for UP and DOWN, the pointer at 0x400e3698 for knob A). UI task only, nothing added to storage.
+Three stock sites: the call before the window opens (0x4003d37e), and the two that switch retrig on (0x400e2f26 for UP and DOWN, the pointer at 0x400e3698 for knob A), which fill in a trig that joined after the window opened. UI task only, nothing added to storage.
