@@ -1,6 +1,6 @@
 # Bank Lock
 
-Tap a BANK key twice and pattern select stays on, as if you were holding the key, until you press NO. Version 0.2.0-experimental, for the Analog Rytm MKII on OS 1.74. Emulator only so far.
+Tap a BANK key twice and pattern select stays on, as if you were holding the key, until you press NO. Version 0.2.1-experimental, for the Analog Rytm MKII on OS 1.74. Emulator only so far.
 
 ## Tutorial
 
@@ -39,3 +39,5 @@ Until 0.1.0 this mod also changed when DIRECT START restarts. That is now its ow
 Stock stays in pattern select while it takes a BANK key as held. The mod lets the second tap's press through and keeps every BANK release from stock while locked. It replaces two words of stock's data, both in PatternSelectionView's vtable: the key handler (`0x401cccbc`), to catch NO only when no window above took it, and the LED routine (`0x401cccc8`), so stock does not relight the flashing key in its dark half.
 
 Nothing runs in the audio interrupt and nothing is saved with projects.
+
+0.2.1: in DIRECT START mode with Improved DIRECT START 0.2.0 installed, FUNC + TRIG goes through while locked and playing, for its repeat. Without that mod nothing changes.

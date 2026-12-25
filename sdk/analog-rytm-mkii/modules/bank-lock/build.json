@@ -5,7 +5,9 @@
   ],
   "defsym": {},
   "cflags": [],
-  "weak": [],
+  "weak": [
+    "direct_start_repeats"
+  ],
   "subscribe": [
     {
       "event": "ev_key",

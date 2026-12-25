@@ -71,6 +71,10 @@ typedef void (*led_set_t)(unsigned manager, int led, int on, int blink, int leve
 #define LED_SET ((led_set_t)LED_SET_AT)
 
 extern int core_key(void *brain, void *event);
+// Improved DIRECT START's: 1 while FUNC + TRIG repeats a pattern. Without that mod the
+// name (weak in build.json) points at the core's zero bytes, and is not called.
+extern int direct_start_repeats(unsigned view);
+extern char core_zero[];
 
 static unsigned view;               // PatternSelectionView, once a key has reached it
 static unsigned char locked;
@@ -83,6 +87,12 @@ static unsigned char flashing;      // the bank whose key flashes, + 1
 static unsigned short looping;      // TRIG keys pressed with FUNC under a lock, not shown to stock
 static unsigned char dark;          // and it is in the dark half
 static unsigned ticks, tapped_at, flashing_at;
+
+static int repeats_pattern(void)
+{
+    volatile unsigned at = (unsigned)direct_start_repeats, none = (unsigned)core_zero;
+    return at != none && direct_start_repeats(view);
+}
 
 // The view is where it was last seen: nothing is read or written through a
 // pointer that is no longer PatternSelectionView.
@@ -205,9 +215,11 @@ unsigned bank_lock_view_key(void *at, void *event)
     view = (unsigned)at;
     // FUNC + TRIG keys loop steps (Roll Repeat). It lets the first key through,
     // which in DIRECT START and DIRECT JUMP would pick a pattern. Under a lock it
-    // does not while playing, as stock's other two modes never do.
+    // does not while playing, as stock's other two modes never do, unless it is
+    // Improved DIRECT START's repeat.
     if (key < TRIG_KEYS) {
-        if (locked && (flags & (DOWN | FUNC)) == (DOWN | FUNC) && U32(SEQ_PLAYING) == 1) {
+        if (locked && (flags & (DOWN | FUNC)) == (DOWN | FUNC) && U32(SEQ_PLAYING) == 1
+            && !repeats_pattern()) {
             looping |= 1 << key;
             return 1;
         }
