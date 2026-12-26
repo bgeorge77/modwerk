@@ -15,6 +15,7 @@
 extern volatile int speed_wanted;   // by the keys
 extern int speed_now;               // what the sequencer plays at
 extern volatile int speed_beat;     // whole pulses of the BPM since PLAY, the one being done included
+extern int speed_tempo;             // TEMPO_AT at that speed: twice this passes in an audio block
 
 // A pulse of the beat begins `now`: 1 once the pattern is where it would be at its own speed.
 int roll_repeat_home(unsigned now);

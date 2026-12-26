@@ -6,13 +6,29 @@
 
 | 0x40121570, the end of the audio block: stock asks for its sync source here.
 	.globl	speed_clock_site
+	.balign	16
 speed_clock_site:
-	jsr	speed_clock
+	move.l	0x40287ffc,%d0			| TEMPO_AT
+	move.l	%d0,speed_tempo
+	moveq	#4,%d0				| SPEED_OWN: stock's clock
+	cmp.l	speed_now,%d0
+	jne	3f
+	jsr	0x4009e4b8
+	jmp	0x40121576
+3:	jsr	speed_clock
 	tst.l	%d0
 	jne	1f
 	jsr	0x4009e4b8
 	jmp	0x40121576
 1:	jmp	0x40121676
+
+| 0x4004ccc4, the end of stock's rebuilding of every track's step list: its last instructions.
+	.globl	roll_repeat_lists_site
+roll_repeat_lists_site:
+	jsr	roll_repeat_wake
+	movem.l	(%sp),%d2-%d4/%a2-%a4
+	lea	24(%sp),%sp
+	rts
 
 | 0x40099aee and 0x40099b30, the beat's interrupt: stock tests what is left of the pulse and
 | of its quarter.

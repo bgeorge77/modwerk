@@ -323,3 +323,17 @@ rytm-emu, stock 1.74, 127 BPM. Real times, from the count of audio blocks, in pu
 | Load, model points, against 0.4.1 | Mean with nothing held 0.66 (0.61), dearest block with rolls and speeds 5.1 (5.6), catch loop 5.4 (5.6) |
 
 Not tested: a unit, SONG mode, sync over DIN 24 or 48, pattern copy and paste.
+
+## 0.5.1: once a sequencer pulse, not every block (WC14, 26 December 2026, emulator only)
+
+Nothing new to use. `roll_repeat_block` is a test of a few instructions; the work is done in the first blocks after each sequencer pulse, and after a key, a change of stock's step lists or, in a roll, the UI's tick. The emulator's load model, points of a block, means over 2.4 s:
+
+| Pattern | 0.5.0 | 0.5.1 |
+| --- | --- | --- |
+| This module, no roll | 0.66 | 0.23 |
+| This module, TRIG 14 held | 1.79 | 0.61 |
+| This module, TRIG 13 held | 2.06 | 1.08 |
+
+Its dearest block is as before (4 to 5). Against 0.5.0 every hit is the same in 8 catch loops, random rolls and speed keys, page loops, pads and pause during a roll, STOP and PLAY, a pattern change (two patterns). A roll key let go on the edge of a pulse can fall to one side or the other, as before. 32 random key runs with RECORD: no crash.
+
+Known, in 0.5.0 too: STOP while a roll key is held, then PLAY: the first hit can be the rolled step, not step 1. The second step is right. Not tested: a unit, SONG mode.

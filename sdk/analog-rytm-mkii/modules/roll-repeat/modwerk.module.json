@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "id": "roll-repeat",
   "name": "Page, Roll, Catch Looping",
-  "version": "0.5.0-experimental",
+  "version": "0.5.1-experimental",
   "machine": "analog-rytm-mkii",
   "category": "playback",
   "exclusive": false,
@@ -85,12 +85,12 @@
     "load": {
       "display": "Not measured yet",
       "method": "unmeasured",
-      "conditions": "Runs once an audio block while a roll is held; a single test when none is."
+      "conditions": "A single test once an audio block; the rest a few blocks after each sequencer pulse."
     }
   },
   "evidence": {
     "tier": "none",
-    "moduleVersion": "0.5.0-experimental",
+    "moduleVersion": "0.5.1-experimental",
     "sourceSha256": null,
     "reports": [],
     "hardware": null,

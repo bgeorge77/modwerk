@@ -52,6 +52,13 @@
       "cflags": [],
       "sites": [
         {
+          "addr": "0x4004ccc4",
+          "len": 8,
+          "stockSha256": "2e5b851714a05906844182bfe53617054e65184a25f6974eb57ab4e9403febc9",
+          "op": "jmp",
+          "target": "roll_repeat_lists_site"
+        },
+        {
           "addr": "0x40099aee",
           "len": 6,
           "stockSha256": "691a773e7cbae13de6063dc9990e4b9860709dd1dc2b586ee77d192220da8f94",
