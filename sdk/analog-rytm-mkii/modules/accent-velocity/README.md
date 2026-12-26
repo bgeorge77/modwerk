@@ -1,6 +1,8 @@
 # Accent Velocity
 
-The ACCENT box (FUNC + BANK F) also shows the active sound's four velocity mods and sets them. Version 0.1.0-experimental, for the Analog Rytm MKII on OS 1.74. Emulator only so far.
+The ACCENT box (FUNC + BANK F) also shows the active sound's four velocity mods and sets them. Version 0.1.1-experimental, for the Analog Rytm MKII on OS 1.74. Emulator only so far.
+
+0.1.1: the destination lists of the LFO and LFO RND pages stay up. 0.1.0 took them for its own (same height on the screen) and closed them at every tick.
 
 ## Using it
 

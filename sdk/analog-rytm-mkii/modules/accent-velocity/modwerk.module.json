@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "id": "accent-velocity",
   "name": "Accent Velocity",
-  "version": "0.1.0-experimental",
+  "version": "0.1.1-experimental",
   "machine": "analog-rytm-mkii",
   "category": "playback",
   "exclusive": false,
@@ -76,7 +76,7 @@
   },
   "evidence": {
     "tier": "none",
-    "moduleVersion": "0.1.0-experimental",
+    "moduleVersion": "0.1.1-experimental",
     "sourceSha256": null,
     "reports": [],
     "hardware": null,

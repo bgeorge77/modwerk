@@ -19,6 +19,7 @@
 #define KNOB_LEVEL 8
 #define ROW_COUNTS 6                    // encoder counts a line of the list
 #define READOUT 30                      // UI ticks, about 50 ms each
+#define LIST_X 21
 #define LIST_Y 10                       // the list covers rows 10..54, six lines
 #define LIST_ROWS 45
 
@@ -110,11 +111,13 @@ static word_t find_view(word_t vtable)
     return 0;
 }
 
-// The list, when it is this box's and not on its way out.
+// The list, when it is this box's and not on its way out. The LFO page's DST list is the
+// same view at the same height, further right (LFO RND's: at the left edge), and MODULATION
+// SETUP's is at this x but lower: only the two together are this box's own.
 static word_t our_list(void)
 {
     word_t p = find_view(PICKER_VTABLE);
-    return p && *(int *)(p + PICKER_Y) == LIST_Y && !*(char *)(p + PICKER_CLOSING) ? p : 0;
+    return p && *(int *)(p + PICKER_X) == LIST_X && *(int *)(p + PICKER_Y) == LIST_Y && !*(char *)(p + PICKER_CLOSING) ? p : 0;
 }
 
 static void close_list(word_t picker, int keep)
@@ -130,7 +133,7 @@ static void open_list(word_t view, int track, word_t slots, int slot)
     shared_t shared;
 
     ((picker_ctor_t)PICKER_CTOR_AT)(p, track, params_of(track), slot, dest_id(track, slots, slot), slot, FLAG_MOD_DEST,
-                                    21, 107, LIST_Y, LIST_ROWS);
+                                    LIST_X, 107, LIST_Y, LIST_ROWS);
     block = (word_t *)((fn1_t)MEM_NEW_AT)(16);
     block[0] = SHARED_BLOCK_VTABLE;
     block[1] = block[2] = 1;

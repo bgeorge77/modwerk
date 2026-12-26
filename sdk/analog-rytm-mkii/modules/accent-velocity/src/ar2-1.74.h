@@ -49,6 +49,7 @@
 #define PICKER_SELECT_AT 0x4004ac84         // (picker, id, slot)
 #define PICKER_CLOSE_AT 0x4004aba8          // (picker, keep)
 #define PICKER_SLOT 180
+#define PICKER_X 184
 #define PICKER_Y 192
 #define PICKER_CLOSING 48                   // a view on its way out
 #define RESTORE_MANAGE_AT 0x4004b18a        // the callback stock gives it, over {slot, set}
