@@ -39,6 +39,12 @@
 #define VIEW_MANAGER 44
 #define VIEW_CHANGED_AT 0x40078580          // (view): draw it again
 
+// Aftertouch now, a word a track, 0..32767: what the pads and MIDI write, and LEVEL on stock's
+// AFTERTOUCH screen, whose two routines these are (it calls them at 0x400efd4c, 0x400efd1a).
+#define SOUND_ENGINE_AT 0x40194a54          // () -> what both take first
+#define SET_PRESSURE_AT 0x400b90dc          // (engine, track, value), with its notice
+#define PRESSURE_AT 0x400b9104              // (engine, track) -> the value
+
 // The parameter list MODULATION SETUP opens. Scrolling writes the slot at once; closing
 // it with 0 gives the slot its old parameter back through the callback, with 1 keeps it.
 #define PICKER_BYTES 0xe0
@@ -70,6 +76,8 @@
 #define KEY_PUSH_A 0x70
 #define KEY_LEFT 0x40
 #define KEY_RIGHT 0x41
+#define KEY_UP 0x42
+#define KEY_DOWN 0x43
 #define KEY_FIX 0xb3
 #define KEY_FUNC 0x80
 #define IS_KEY_HELD_AT 0x40081c28

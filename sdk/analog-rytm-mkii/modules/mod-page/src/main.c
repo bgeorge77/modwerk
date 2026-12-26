@@ -3,7 +3,8 @@
 // the active sound's four velocity mods and sets them; FUNC + FIX again, or RIGHT, does the
 // same for its four aftertouch mods; FUNC + FIX once more closes the page, as on stock.
 //
-// Laid out as stock's MODULATION SETUP: LEVEL is the fixed velocity, as before; knobs A..D
+// Laid out as stock's MODULATION SETUP: LEVEL is the fixed velocity, as before, and on the
+// aftertouch mods the pressure, drawn as an arrow that pushes a pad; knobs A..D
 // pick each slot's parameter from stock's own list, E..H set the amounts. The mods are
 // stock's, in the sound, written through stock's setters; nothing else is saved.
 //
@@ -17,6 +18,9 @@
 #define KNOB_LEVEL 8
 #define ROW_COUNTS 6                    // encoder counts a line of the list
 #define MARKED 30                       // UI ticks, about 50 ms each
+#define PAD_X 9                         // the pad's middle, and how far it goes to each side
+#define PAD_HALF 8
+#define ARROW_ROWS 14
 #define LIST_X 21
 #define LIST_Y 9                        // rows 9..54, six lines. Not 10: that is how Accent Velocity knows its own
 #define LIST_ROWS 46
@@ -46,6 +50,8 @@ static unsigned char touch;             // 0 the velocity mods, 1 the aftertouch
 static unsigned char took_fix;          // FIX went down here, its release is ours too
 static signed char list_knob = -1;      // the knob the counts below are of
 static int list_counts;
+static signed char pressed_track = -1;  // the track whose pressure LEVEL, UP or DOWN set last
+static short pressed;                   // ... and to what
 static unsigned char armed;             // FIX has been up since the box opened: a press now is a new one
 static word_t shown;                    // what the box drew last
 
@@ -89,6 +95,31 @@ static int fix_on(void)
 static int fixed_velocity(void)
 {
     return ((fn1_t)FIXED_VELOCITY_AT)(((fn1_t)SEQ_EDIT_AT)(project())) & 255;
+}
+
+// The active track's aftertouch, 0..32767.
+static int pressure(int track)
+{
+    return (int)((fn2_t)PRESSURE_AT)(((fn0_t)SOUND_ENGINE_AT)(), (word_t)track);
+}
+
+static void press_by_hand(word_t view, int track, int steps)
+{
+    int value = pressure(track) + steps * 256;
+
+    value = value < 0 || ((fn1_t)IS_KEY_HELD_AT)(KEY_FUNC) ? 0 : value > 32767 ? 32767 : value;
+    ((fn3_t)SET_PRESSURE_AT)(((fn0_t)SOUND_ENGINE_AT)(), (word_t)track, (word_t)value);
+    pressed_track = (signed char)track;
+    pressed = (short)value;
+    ((fn1_t)VIEW_CHANGED_AT)(view);
+}
+
+// Pressure set by hand ends with the page, unless a pad or MIDI has changed it since.
+static void let_go(void)
+{
+    if (pressed_track >= 0 && pressure(pressed_track) == pressed)
+        ((fn3_t)SET_PRESSURE_AT)(((fn0_t)SOUND_ENGINE_AT)(), (word_t)pressed_track, 0);
+    pressed_track = -1;
 }
 
 // ---------------------------------------------------------------- the list
@@ -206,6 +237,10 @@ int mod_page_enc(word_t base, char *ev)
     int knob = *(int *)(ev + ENC_KNOB), track = active_track(), slot = knob & 3;
     word_t slots, p;
 
+    if (knob == KNOB_LEVEL && touch && track < SOUND_TRACKS) {
+        press_by_hand(view, track, (int)((fn3_t)ENC_STEPS_AT)((word_t)ev, 1, 8));
+        return 1;
+    }
     if (knob < 0 || knob >= KNOB_LEVEL || track >= SOUND_TRACKS)
         return (int)((fn2_t)BOX_ENC_AT)(view, (word_t)ev);
     slots = slots_of(track);
@@ -243,6 +278,7 @@ static void turn_page(word_t view, int to)
 
     if (p)
         close_list(p, 0);
+    let_go();
     touch = (unsigned char)to;
     marked = 0;
     ((fn1_t)VIEW_CHANGED_AT)(view);
@@ -265,6 +301,11 @@ int mod_page_key(word_t view, char *ev)
     if (key == KEY_LEFT || key == KEY_RIGHT) {
         if (press && touch != (key == KEY_RIGHT))
             turn_page(view, key == KEY_RIGHT);
+        return 1;
+    }
+    if (touch && (key == KEY_UP || key == KEY_DOWN)) {
+        if (flags & FLAG_DOWN)          // held, it goes on, as stock's fixed velocity does
+            press_by_hand(view, track, key == KEY_UP ? 1 : -1);
         return 1;
     }
     if (key == KEY_FIX && press && !touch && !armed && ((fn1_t)IS_KEY_HELD_AT)(KEY_FUNC))
@@ -303,8 +344,41 @@ static word_t state(int track)
     slots = slots_of(track);
     for (i = 0; i < SLOTS; i++)
         s = s * 31 + (word_t)SLOT_DEST(slots, i) * 257 + (word_t)SLOT_AMOUNT(slots, i);
+    if (touch)
+        return s * 31 + (word_t)(pressure(track) >> 8) * 2 + (marked != 0);
     s = s * 31 + (word_t)fixed_velocity();
     return s * 31 + (word_t)(fix_on() ? 2 : 0) + (marked != 0);
+}
+
+// A pad seen from above one corner, and an arrow over it, or pushing it down. Rows from the
+// top here, turned over for rect().
+static void row(void *bmp, int half, int y, int colour)
+{
+    rect(bmp, PAD_X - half, 63 - y, PAD_X + half, 63 - y, colour);
+}
+
+static void upright(void *bmp, int x, int y, int rows, int colour)
+{
+    rect(bmp, x, 63 - y - rows, x, 63 - y, colour);
+}
+
+static void draw_pad(void *bmp, int down)
+{
+    int top = down ? 34 : 32, thick = down ? 4 : 6, tip = down ? 36 : 29, x, y;
+
+    for (y = 0; y < 9; y++)
+        row(bmp, 2 * (y <= 4 ? y : 8 - y), top + y, 1);
+    for (x = -PAD_HALF; x <= PAD_HALF; x++) {   // the lower edge of the two sides
+        y = top + 8 - ((x < 0 ? -x : x) + 1) / 2 + thick;
+        rect(bmp, PAD_X + x, 63 - y, PAD_X + x, 63 - y, 1);
+    }
+    upright(bmp, PAD_X - PAD_HALF, top + 4, thick, 1);
+    upright(bmp, PAD_X, top + 8, thick, 1);
+    upright(bmp, PAD_X + PAD_HALF, top + 4, thick, 1);
+    for (y = 0; y < ARROW_ROWS; y++)            // a black rim, so it stands clear of the pad
+        rect(bmp, PAD_X - (y < 4 ? y : 1) - 1, 63 - (tip - y) - 1, PAD_X + (y < 4 ? y : 1) + 1, 63 - (tip - y) + 1, 0);
+    for (y = 0; y < ARROW_ROWS; y++)
+        row(bmp, y < 4 ? y : 1, tip - y, 1);
 }
 
 // Rows are counted from the bottom, as stock's: the footer is 0..8, the header 55..63.
@@ -329,14 +403,20 @@ void mod_page_draw(word_t view, void *bmp)
     rect(bmp, 0, 55, 69, 63, -1);
 
     rect(bmp, 0, 9, 127, 54, 0);
-    TEXT(bmp, TEXT_FONT, 9, 39, TEXT_CENTRED, "%s", "FIX");
-    if (fix_on())
-        rect(bmp, 1, 37, 17, 45, -1);
-    ((blit_t)BLIT_AT)(bmp, ((sprite_t)SPRITE_AT)(FADER_STRIP, fixed << 8, 1), 1, 18, 0);
-    if (fixed)
-        TEXT(bmp, TEXT_FONT, 8, 11, TEXT_CENTRED, "%d", fixed);
-    else
-        TEXT(bmp, TEXT_FONT, 9, 11, TEXT_CENTRED, "%s", "AUTO");
+    if (touch) {
+        int now = pressure(track) >> 8;
+        draw_pad(bmp, now > 0);
+        TEXT(bmp, TEXT_FONT, now > 99 ? 9 : 8, 11, TEXT_CENTRED, "%d", now);
+    } else {
+        TEXT(bmp, TEXT_FONT, 9, 39, TEXT_CENTRED, "%s", "FIX");
+        if (fix_on())
+            rect(bmp, 1, 37, 17, 45, -1);
+        ((blit_t)BLIT_AT)(bmp, ((sprite_t)SPRITE_AT)(FADER_STRIP, fixed << 8, 1), 1, 18, 0);
+        if (fixed)
+            TEXT(bmp, TEXT_FONT, 8, 11, TEXT_CENTRED, "%d", fixed);
+        else
+            TEXT(bmp, TEXT_FONT, 9, 11, TEXT_CENTRED, "%s", "AUTO");
+    }
     for (i = 0; i <= SLOTS; i++)
         ((dots_t)DOTS_AT)(bmp, 20 + 26 * i, 10, 54, 1);
     for (i = 0, x = 33; i < SLOTS; i++, x += 26) {
@@ -357,6 +437,7 @@ void mod_page_tick(char *ctrl)
     word_t view = find_view(BOX_VTABLE), p;
 
     if (!view) {
+        let_go();
         marked = touch = took_fix = armed = 0;
         p = our_list();
         if (p)
@@ -365,6 +446,8 @@ void mod_page_tick(char *ctrl)
     }
     if (!((fn1_t)IS_KEY_HELD_AT)(KEY_FIX))
         armed = 1;
+    if (pressed_track >= 0 && pressed_track != active_track())
+        let_go();
     if (marked)
         marked--;
     if (state(active_track()) != shown)

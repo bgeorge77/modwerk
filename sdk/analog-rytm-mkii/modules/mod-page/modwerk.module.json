@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "id": "mod-page",
   "name": "Modulation Page",
-  "version": "0.1.0-experimental",
+  "version": "0.2.0-experimental",
   "machine": "analog-rytm-mkii",
   "category": "playback",
   "exclusive": false,
@@ -23,11 +23,11 @@
     "highlights": [
       "Velocity and aftertouch mods one key press away",
       "Stock's own mod slots and list",
-      "Fixed velocity stays on the page"
+      "Live pad pressure on the aftertouch page"
     ],
     "usage": [
       "Press FUNC + FIX for the sound's velocity mods. FUNC + FIX again, or RIGHT, shows its aftertouch mods.",
-      "LEVEL sets the fixed velocity, as on stock; FIX is boxed while it is on.",
+      "On the velocity page LEVEL sets the fixed velocity, as on stock; FIX is boxed while it is on. On the aftertouch page the arrow pushes the pad down while you press one, and LEVEL sets the pressure by hand.",
       "Knobs A to D pick what each of the four mods moves: YES keeps the choice, NO puts the old one back.",
       "Knobs E to H set the amounts; FUNC + the knob sets 0."
     ]
@@ -36,7 +36,7 @@
     "location": "FUNC + FIX.",
     "steps": [
       "Press FUNC + FIX for the sound's velocity mods. FUNC + FIX again, or RIGHT, shows its aftertouch mods.",
-      "LEVEL sets the fixed velocity, as on stock; FIX is boxed while it is on.",
+      "On the velocity page LEVEL sets the fixed velocity, as on stock; FIX is boxed while it is on. On the aftertouch page the arrow pushes the pad down while you press one, and LEVEL sets the pressure by hand.",
       "Knobs A to D pick what each of the four mods moves: YES keeps the choice, NO puts the old one back.",
       "Knobs E to H set the amounts; FUNC + the knob sets 0."
     ],
@@ -75,7 +75,7 @@
   },
   "evidence": {
     "tier": "none",
-    "moduleVersion": "0.1.0-experimental",
+    "moduleVersion": "0.2.0-experimental",
     "sourceSha256": null,
     "reports": [],
     "hardware": null,
