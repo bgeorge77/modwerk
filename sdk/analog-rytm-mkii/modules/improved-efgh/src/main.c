@@ -90,9 +90,11 @@ static word_t lost;                     // ... seen up once with no release
 static signed char trig_last;
 static word_t shown;                    // what the screen and the lights showed last
 static unsigned char lent;              // our colours are in the palette
-static word_t palette_before[5];
+static word_t palette_before[6];
 static unsigned char glows;             // a bit a page: BANK keys that glow
 static unsigned char beat;              // ... the next to look at
+static word_t with_marks;               // tracks with a mark of the open page, a bit each
+static word_t marks_sum;                // ... all its marks, in one number
 
 
 // ---------------------------------------------------------------- the pattern
@@ -919,11 +921,11 @@ int efgh_chro_pads(word_t pads, char *ev)
 
 // ---------------------------------------------------------------- lights
 
-// TRIG keys and BANK keys take their colour from a palette. While a window is open, five
-// of its entries are ours: low levels of the hue of Euclidean pulses, not seen then.
-#define OUR_HUE 6
-#define OUR_LEVEL 3
-enum { TEAL, TEAL_FAINT, LATE_FAINT, EARLY_PINK, AMBER, COLOURS };
+// TRIG keys and BANK keys take their colour from a palette. While a window is open, six of
+// its entries are ours: more of the low cyans that stock does not use (see GLOW_ENTRY).
+#define OUR_HUE 4
+#define OUR_LEVEL 6
+enum { TEAL, TEAL_FAINT, LATE_FAINT, EARLY_PINK, AMBER, TEAL_HALF, COLOURS };
 #define HUE_ACCENT 5
 #define HUE_SWING 3
 #define HUE_SLIDE 2
@@ -939,7 +941,7 @@ static int theme(void)
 
 static void lend_palette(void)
 {
-    static const unsigned char rgb[COLOURS][3] = { { 0, 26, 18 }, { 0, 6, 4 }, { 8, 7, 0 }, { 28, 9, 12 }, { 31, 9, 0 } };
+    static const unsigned char rgb[COLOURS][3] = { { 0, 26, 18 }, { 0, 6, 4 }, { 8, 7, 0 }, { 28, 9, 12 }, { 31, 9, 0 }, { 0, 14, 10 } };
     static const unsigned char scale[3] = { 31, 24, 15 };
     int i, k = scale[theme()];
 
@@ -963,6 +965,21 @@ static void return_palette(void)
     lent = 0;
 }
 
+// Does every voice that has this step have the page's mark there?
+static int on_all_tracks(int p, int step)
+{
+    word_t pat = pattern();
+    int t;
+
+    for (t = 0; t < VOICES; t++) {
+        word_t track = track_at(pat, t);
+        const unsigned short *flags = (const unsigned short *)data_of(track);
+        if (flags && step < (int)((fn1_t)TRACK_STEPS_AT)(track) && !(flags[step & (STEPS - 1)] & bits[p]))
+            return 0;
+    }
+    return 1;
+}
+
 // Over the call that lights a TRIG key in these windows. `a` is that call's arguments,
 // `marked` whether the step has the page's mark, `first` the page's first step.
 void efgh_trig_light(word_t view, int marked, int first, const word_t *a)
@@ -971,15 +988,15 @@ void efgh_trig_light(word_t view, int marked, int first, const word_t *a)
 
     if (p == MUTES) {
         hue = OUR_HUE;
-        level = OUR_LEVEL + (marked & 0xff ? TEAL : TEAL_FAINT);
+        level = OUR_LEVEL + (!(marked & 0xff) ? TEAL_FAINT : on_all_tracks(p, first + light) ? TEAL : TEAL_HALF);
     } else if (p == SWING) {
         int s = (first + light) & (GROOVE - 1), own = now.own[s], follow = now.follow >> s & 1;
         on = follow || own;
         hue = follow && !own ? HUE_SWING : OUR_HUE;
         level = follow ? (own ? OUR_LEVEL + AMBER : FULL) : OUR_LEVEL + (own < 0 ? EARLY_PINK : LATE_FAINT);
-    } else if (p != NO_PAGE)
-        on = on && (marked & 0xff);
-    if (on)
+    } else if (p != NO_PAGE && (marked & 0xff) && !on_all_tracks(p, first + light))
+        level = level / 2 + 1;          // stock's bright is for a mark on every track
+    if (on && (p == MUTES || p == SWING))
         lend_palette();
     ((light_t)LED_AT)(a[0], light, on, hue, level);
 }
@@ -1007,23 +1024,54 @@ void efgh_bank_light(word_t leds, int light, int on, int hue, int level)
     ((light_t)LED_AT)(leds, light, on, hue, level);
 }
 
-// The windows' LEDs: the pads in the page's own colour, as its TRIG keys. A pad's red, green and blue go to 15,
-// not 31 (stock's own pad colours are 15, 10 or 6 by LED INTENSITY): above that the colour washes out to white on a unit.
+static int selecting(void)
+{
+    return IS_KEY_HELD(KEY_TRK) || IS_KEY_HELD(KEY_FUNC);
+}
+
+// A palette's 0..31 on a pad, `most` for its 31. The colour's stronger parts never go dark.
+static word_t pad_part(int part, int strongest, int most)
+{
+    int x = (part * most + 15) / 31;
+
+    return (word_t)(!x && most && part * 2 >= strongest ? 1 : x);
+}
+
+// The windows' LEDs: the pads in the page's own colour, bright with a mark on the track,
+// faint without, dark when it is out. With TRK or FUNC held the selected track is red, as
+// in stock, and the others are dimmed. A pad's red, green and blue go to 15, not 31
+// (stock's own pad colours are 15, 10 or 6 by LED INTENSITY): above that the colour washes
+// out to white on a unit.
 void efgh_leds(word_t view, word_t *todo)
 {
     static const unsigned char entry[PAGES] = {
         16 * OUR_HUE + OUR_LEVEL + TEAL, 16 * HUE_ACCENT + FULL, 16 * HUE_SWING + FULL, 16 * HUE_SLIDE + FULL
     };
     static const unsigned char most[PAGES] = { 7, 12, 10, 11 };     // a palette's 31 on a pad: teal is the loudest
+    static const unsigned char faint[PAGES] = { 2, 3, 10, 3 };      // ... of a track that is in and has no mark
+    static const unsigned char red[3] = { 15, 10, 6 };
     int p = page_of(view), t;
 
-    if (p != NO_PAGE && (*todo & LEDS_PADS) && !IS_KEY_HELD(KEY_TRK) && !IS_KEY_HELD(KEY_FUNC)) {
+    if (p != NO_PAGE && (*todo & LEDS_PADS)) {
         word_t leds = ((fn0_t)LED_MANAGER_AT)(), c, off = efgh_off[p];
+        int selected = selecting() ? active_track() : -1, r, g, b, top;
+
         lend_palette();
         c = ((const word_t *)PALETTE_AT)[entry[p]];
+        r = (int)(c >> 16 & 31);
+        g = (int)(c >> 8 & 31);
+        b = (int)(c & 31);
+        top = r > g ? r : g;
+        if (b > top)
+            top = b;
         for (t = 0; t < VOICES; t++) {
-            word_t k = off >> t & 1 ? 0 : most[p];
-            ((pad_led_t)PAD_LED_AT)(leds, t, ((c >> 16 & 31) * k + 15) / 31, ((c >> 8 & 31) * k + 15) / 31, ((c & 31) * k + 15) / 31, 0);
+            int k = off >> t & 1 ? 0 : with_marks >> t & 1 ? most[p] : faint[p];
+            if (selected >= 0)
+                k = (k + 1) / 2;
+            if (t == selected)
+                ((pad_led_t)PAD_LED_AT)(leds, t, red[theme()], 0, 0, 0);
+            else
+                ((pad_led_t)PAD_LED_AT)(leds, t, pad_part(r, top, k), pad_part(g, top, k), pad_part(b, top, k), 0);
         }
         *todo &= ~LEDS_PADS;
     }
@@ -1100,6 +1148,27 @@ static void look_at_glows(void)
         ((fn2_t)SEND_LIGHT_AT)(light, on ? GLOW_ENTRY + i : 0);
 }
 
+static void look_at_marks(void)
+{
+    word_t pat = pattern();
+    int t, s;
+
+    with_marks = 0;
+    marks_sum = 0;
+    if (page == NO_PAGE || page == SWING)
+        return;
+    for (t = 0; t < VOICES; t++) {
+        word_t track = track_at(pat, t);
+        const unsigned short *flags = (const unsigned short *)data_of(track);
+        int steps = flags ? (int)((fn1_t)TRACK_STEPS_AT)(track) : 0;
+        for (s = 0; s < steps && s < STEPS; s++)
+            if (flags[s] & bits[(int)page]) {
+                with_marks |= 1u << t;
+                marks_sum = marks_sum * 31 + (word_t)(t * STEPS + s + 1);
+            }
+    }
+}
+
 // ---------------------------------------------------------------- the UI tick
 
 // All that is shown, in one number.
@@ -1110,7 +1179,8 @@ static word_t state(void)
     if (page == NO_PAGE)
         return 0;
     h = h * 31 + efgh_off[(int)page];
-    h = h * 31 + (IS_KEY_HELD(KEY_FUNC) ? 1 : 0) + (IS_KEY_HELD(KEY_TRK) ? 2 : 0);
+    h = h * 31 + marks_sum;
+    h = h * 31 + (selecting() ? (word_t)active_track() + 1 : 0);
     h = h * 31 + (word_t)box();
     if (page == SWING) {
         h = h * 31 + trigs;
@@ -1167,6 +1237,7 @@ void efgh_tick(char *ctrl)
             }
         }
     }
+    look_at_marks();
     s = state();
     if (s != shown) {
         ctrl[0x20] = 1;                 // compose the screen again

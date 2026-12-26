@@ -3,16 +3,17 @@
 The four windows of FUNC + BANK E to H (TRIG MUTES, ACCENT, SWING, SLIDE) work alike, and SWING is a 16-step groove for the whole pattern. For the Analog Rytm MKII, OS 1.74. Replaces Trig Mute View.
 
 ## All four windows
-- Pads: lit in the page's color = the track takes part, dark = it does not. Press to switch. Marks are kept while a track is out. The switches hold for every pattern and are back on after a power cycle.
+- Pads: dark = the track does not take part. In TRIG MUTES, ACCENT and SLIDE, faint = it does but has no marks, bright = it has some. In SWING, lit = it takes part. Press to switch. Marks are kept while a track is out. The switches hold for every pattern and are back on after a power cycle.
+- With FUNC or TRK held, the selected track's pad is red and the others keep their color, dimmed.
 - TRK + pad selects a track. Pads make no sound while a window is open.
 - Pad levels stay within stock's 0 to 15 (0.1.1). 0.1.0 sent up to 122, which on a real unit made teal far too bright and magenta white.
-- TRIG MUTES (teal): bright = muted, faint = a trig that plays. ACCENT (magenta), SLIDE (blue): lit = marked.
+- TRIG keys in TRIG MUTES (teal), ACCENT (magenta) and SLIDE (blue), for the selected track: brightest = marked on every track (as FUNC + TRIG does), medium = marked on this one, faint = a trig without a mark, dark = neither.
 - FUNC + PLAY clears the active track's marks. Keep it down: CLEAR ALL TRACK MASKS? counts down four squares, then every track is cleared. FUNC + PLAY again undoes.
 
 ## Key lights
 - MUTE is light green while tracks are muted and MUTE mode is closed (stock: a dimmer version of the color it has in MUTE mode). BANK E, F, G, H glow faintly in their page's color while the playing pattern has a trig held back, an accented trig, a trig moved by the groove, a sliding trig. Tracks that are out do not count, nor do muted trigs for F, G and H, nor accents at amount 0.
 - Stock's lights win: MUTE red in MUTE mode, the current bank red. So a pattern in banks E to H hides the glow of its own bank's key.
-- The colors sit in palette entries 0x41 to 0x45, low cyans that stock was not seen to use.
+- The colors sit in palette entries 0x41 to 0x45, and the open window's in 0x46 to 0x4b, low cyans that stock was not seen to use.
 
 ## SWING
 - 16 steps, repeated, for every track that is in.
