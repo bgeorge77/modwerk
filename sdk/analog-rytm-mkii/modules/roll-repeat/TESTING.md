@@ -300,3 +300,26 @@ Up to about 185 BPM a block now looks at one track or prepares one step, never b
 | Own speeds, pattern end, pattern change, stop, pause | Same as 0.4.0 |
 | 15 random speed key runs, then TRIG 11 | Same as without the keys afterwards |
 | 24 random key runs with RECORD | No crash. 809 and 825 end in the COPY PATTERN box that freezes the emulator on stock too |
+
+## 0.5.0: a speed of its own, SCALE left alone (WC13, 26 December 2026, emulator only)
+
+rytm-emu, stock 1.74, 127 BPM. Real times, from the count of audio blocks, in pulses of the BPM; one block is 0.03 of a pulse.
+
+| Check | Result |
+| --- | --- |
+| NORMAL at SCALE 1X, 3/2X, 1/2X, 1/8X with TRIG 9, 10, 12 | Steps of SCALE times the speed to a block, from the next step on (3/2X and 3/4: 5.33 pulses) |
+| ADVANCED, own SCALE from 2X to 1/4X | The same for each track |
+| MIDI clock out | Same pulses, same times, at every speed |
+| MIDI clock in, 120 BPM with 0.6 ms of jitter | Follows at 1/2, 3/4, 3/2; TRIG 11 back on the step |
+| TRIG 11 after 1 to 10 random speed keys and rolls | 22 runs, NORMAL, ADVANCED and 252 BPM: afterwards the same steps at the same times as without. With A:B conditions the steps' times are the same but not which of them play |
+| Pattern change at 3/4 and 3/2, also NORMAL to ADVANCED | In time; TRIG 11 puts the new pattern on the beat |
+| STOP and PLAY, pause and PLAY, speed set while stopped, TRIG 11 while stopped | Right speed from the first step |
+| Retrigs, with a run-up of Negative Retrig too | Spaced by the speed; a run-up ends on its trig |
+| Live recording, BD tapped at each speed | Trigs on the steps heard |
+| 8 catch loops against 0.4.1 | Every hit the same |
+| Lights and the SPEED box | PAGE teal, green, teal with both, dark after TRIG 11 |
+| Random keys with RECORD | 22 runs of 14 s, no crash, no light left over |
+| TRIG 13 to 16 at each of the four speeds | Half, one, two and four steps of that speed, back in place after |
+| Load, model points, against 0.4.1 | Mean with nothing held 0.66 (0.61), dearest block with rolls and speeds 5.1 (5.6), catch loop 5.4 (5.6) |
+
+Not tested: a unit, SONG mode, sync over DIN 24 or 48, pattern copy and paste.

@@ -1,7 +1,9 @@
 {
   "schemaVersion": 1,
   "sources": [
-    "src/main.c"
+    "src/main.c",
+    "src/speed.c",
+    "src/hooks.s"
   ],
   "defsym": {},
   "cflags": [],
@@ -50,6 +52,41 @@
       "cflags": [],
       "sites": [
         {
+          "addr": "0x40099aee",
+          "len": 6,
+          "stockSha256": "691a773e7cbae13de6063dc9990e4b9860709dd1dc2b586ee77d192220da8f94",
+          "op": "jsr",
+          "target": "speed_whole_site"
+        },
+        {
+          "addr": "0x40099b30",
+          "len": 6,
+          "stockSha256": "1ad2de35f657f8a19e3cad767df382743586476b131440cdf0722ab56da15796",
+          "op": "jsr",
+          "target": "speed_quarter_site"
+        },
+        {
+          "addr": "0x4009a268",
+          "len": 6,
+          "stockSha256": "e358292a41a8c3860eb36e0b397efc03c2400323c47947eb30aab47e8a5ea6b2",
+          "op": "jsr",
+          "target": "speed_play_d1"
+        },
+        {
+          "addr": "0x4009a688",
+          "len": 6,
+          "stockSha256": "94985240e82f46793849bcb835be555b2e55ac2697c408bdec9acd2cd7391144",
+          "op": "jsr",
+          "target": "speed_play_d6"
+        },
+        {
+          "addr": "0x4009b0e6",
+          "len": 8,
+          "stockSha256": "2833f299bfbe67edc099fdce71d380c1b962f9e8d055d6c43bd9444d5299ef3f",
+          "op": "jmp",
+          "target": "speed_pulse_site"
+        },
+        {
           "addr": "0x4009b62a",
           "len": 6,
           "stockSha256": "a31f0103d282423cfbf9692671e8e63163dec24c7643a637956d083f3002dca5",
@@ -76,6 +113,34 @@
           "stockSha256": "6dc3ed51cf394eb08e24d431160b8ae7a535fa800ec9a7cbd8a065500b8a1b3c",
           "op": "jsr",
           "target": "roll_repeat_lift"
+        },
+        {
+          "addr": "0x4011fe88",
+          "len": 6,
+          "stockSha256": "9d28761040cf1856a4b52dbcd982dcbcb343a51fb4aad1bb3f6f38399aca2335",
+          "op": "jsr",
+          "target": "speed_tempo_d0"
+        },
+        {
+          "addr": "0x4012047a",
+          "len": 6,
+          "stockSha256": "237e4f85727307143c9330d24624f18cf6476788168f09ebd4582df3696500a8",
+          "op": "jsr",
+          "target": "speed_tempo_sub_d0"
+        },
+        {
+          "addr": "0x40120b80",
+          "len": 6,
+          "stockSha256": "dd10c37f6f69449e15958b36fa9aa53861a1e1745fd73c50b4b6d9083389878f",
+          "op": "jsr",
+          "target": "speed_tempo_d2"
+        },
+        {
+          "addr": "0x40121570",
+          "len": 6,
+          "stockSha256": "bed5f5158d7e12960a30f674c30452a5421eed8f45c05a7245aed5147d56da16",
+          "op": "jmp",
+          "target": "speed_clock_site"
         }
       ]
     }

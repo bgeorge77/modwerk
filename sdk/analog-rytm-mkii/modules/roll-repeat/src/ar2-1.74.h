@@ -20,6 +20,21 @@
 #define CHANGING_AT 0x405c8dd8          // the next pattern comes in on the next step
 #define MASTER_SPEED_AT 0x405c8d24
 #define CLOCK_AT 0x405c8b20             // the pulse the sequencer is at, in units of 1/900000 pulse
+#define QUARTER_LEFT_AT 0x405c8b24      // of the quarter of a pulse at hand, 0 when it begins
+#define PULSE_LEFT_AT 0x405c8b28        // of the whole one
+#define TEMPO_AT 0x40287ffc             // twice this passes in an audio block
+#define AUDIO_CLOCK_AT 0x8000fe54       // where the audio is, in the same units
+#define COUNTDOWN_AT 0x800067c0         // until the next quarter of a pulse
+#define COUNT_REST_AT 0x800067bc        // what the last one overshot it by, 0 or less
+#define COUNT_STOPPED 0x7fffffff        // the countdown once it has run out, until the sequencer sets it
+#define FORCE_INTERRUPT_AT 0xfc048010
+#define FORCE_BEAT 0x1000               // MIDI clock and sync out, which goes on to force the next
+#define FORCE_SEQUENCER 0x2000000
+#define SYNC_SOURCE_AT 0x4009e4b8       // 1 for MIDI clock in, 0 for the machine's own tempo
+#define SYNC_SOURCE_MIDI 1
+#define SYNC_FOLLOWS_AT 0x4009ebac      // 3: the tempo follows a source, by the next one
+#define SYNC_FOLLOWS 3
+#define FOLLOWED_AT 0x4009eef8          // what passes in this block then
 #define CLOCK_DONE_AT 0x42ac13e4        // the same once every track has been moved to it
 #define PATTERN_PLAYING_AT 0x405c8d04
 #define STEP_PULSES_AT 0x401db6f8       // by speed
@@ -50,7 +65,6 @@
 #define PATTERN_LENGTH 0x14eb3          // in ADVANCED the master's LEN, 1 for INF
 #define PATTERN_PER_TRACK 0x14eb9        // SCALE is on ADVANCED
 #define PATTERN_SPEED 0x14eba           // SCALE's last value, MASTER SCALE in ADVANCED: a place in STEP_PULSES
-#define SET_SPEED_AT 0x400581c2         // (unused, speed): the SCALE window's own, on the edited pattern
 #define TRACK_BYTES 917
 #define TRACK_LENGTH 709
 #define TRACK_OWN_SPEED 711             // in ADVANCED
@@ -76,6 +90,7 @@
 #define LED_ENTRIES_AT 0x42fb6f49     // per LED: four palette entries, -1 unused
 #define LED_NEXT_ORDER_AT 0x401d8960  // [order][entry]: the order once that entry is used (long, low byte)
 #define LED_FX 80
+#define LED_PAGE 187                    // the PAGE key's own, dark in stock
 #define LED_PADS 16                    // BD first
 #define EDITED_CHOICES_AT 0x400af0ac   // project -> the page and track choices of the pattern being edited
 #define REBUILD_LISTS_AT 0x4004cc70    // every track's step list from them, as a pad under PAGE does

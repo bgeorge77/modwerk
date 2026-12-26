@@ -2,16 +2,16 @@
 
 (Roll Repeat until 0.1.0; the id stays `roll-repeat`.)
 
-Hold PAGE and hold one of TRIG 13 to 16 to repeat a short piece of the pattern. Let go and the pattern carries on where it would have been. Hold PAGE and tap one of TRIG 9 to 12 to set the pattern's speed. Version 0.4.1-experimental, for the Analog Rytm MKII on OS 1.74. Earlier builds, without the range loop and the speed keys, have run on one unit.
+Hold PAGE and hold one of TRIG 13 to 16 to repeat a short piece of the pattern. Let go and the pattern carries on where it would have been. Hold PAGE and tap one of TRIG 9 to 12 to play the pattern slower or faster. Version 0.5.0-experimental, for the Analog Rytm MKII on OS 1.74. Earlier builds, without the range loop and the speed keys, have run on one unit.
 
-| Hold PAGE and tap | SCALE | then TRIG 13 repeats | 14 | 15 | 16 |
+| Hold PAGE and tap | Speed | then, at SCALE 1X, TRIG 13 repeats | 14 | 15 | 16 |
 | --- | --- | --- | --- | --- | --- |
-| TRIG 9 | 1/2X | 1/16 | 1/8 | 1/4 | 1/2 |
-| TRIG 10 | 3/4X | 1/24 | 1/12 | 1/6 | 1/3 |
-| TRIG 11 | 1X | 1/32 | 1/16 | 1/8 | 1/4 |
-| TRIG 12 | 3/2X | 1/48 | 1/24 | 1/12 | 1/6 |
+| TRIG 9 | 1/2 | 1/16 | 1/8 | 1/4 | 1/2 |
+| TRIG 10 | 3/4 | 1/24 | 1/12 | 1/6 | 1/3 |
+| TRIG 11 | 1, the pattern's own | 1/32 | 1/16 | 1/8 | 1/4 |
+| TRIG 12 | 3/2 | 1/48 | 1/24 | 1/12 | 1/6 |
 
-Whatever the speed, 13 repeats half a step of the SCALE, 14 one step, 15 two and 16 four.
+The speed is on top of the pattern's SCALE, which does not change: a pattern on 3/4X plays at 9/16X with TRIG 10. Whatever the two are, 13 repeats half a step of the pattern, 14 one step, 15 two and 16 four.
 
 Hold FUNC and two TRIG keys to loop the steps between them: FUNC + TRIG 5 + TRIG 8 loops 5 6 7 8.
 
@@ -34,7 +34,7 @@ Hold FUNC while the pattern plays, outside the recording modes, and all 16 TRIG 
 2. Hold PAGE. TRIG 13 to 16 light dim purple, TRIG 9 to 12 teal, the brightest the speed now.
 3. Hold TRIG 16: the current beat repeats, and the key turns bright.
 4. Keep holding and press TRIG 15, 14, then 13. Each one narrows the piece inside the last. Let one go and a key you still hold takes over.
-5. Tap TRIG 12: the pattern runs at 3/2X and the same keys roll triplets. TRIG 11 takes it back to 1X.
+5. Tap TRIG 12: the pattern runs half as fast again and the same keys roll triplets. TRIG 11 takes it back.
 6. Let go. The pattern is where it would have been without the roll.
 
 ## How it behaves
@@ -58,13 +58,16 @@ Hold FUNC while the pattern plays, outside the recording modes, and all 16 TRIG 
 
 ## The speed keys
 
-- They change stock's own setting, the SCALE of FUNC + PAGE. It stays when PAGE is let go, shows in that window and is saved with the pattern. A box on the screen names it for a second.
-- 1/2X, 3/4X and 3/2X come in on the pattern's next step, for all tracks at once, as when SCALE is changed in its window.
-- TRIG 11 comes back at once, inside a 1/16, and puts the pattern where it would be had it run at 1X all along, so it is back on the bar. Pressed in the last two steps of the pattern's length it waits for the first. 1X set in the SCALE window is stock's: the pattern goes on from the step it is on.
-- In ADVANCED the keys set MASTER SCALE. On stock that moves no track; here every track plays at its own speed times it, so all keep their relation, and the tracks' own settings are not touched. A track's step can then be a third of a pulse off stock's grid of 24 to a beat, and is played there.
-- **A pattern in ADVANCED that was saved with MASTER SCALE on 1/2X, 3/4X or 3/2X plays at that speed with this module, where stock ignores it.** 1/8X, 1/4X and 2X there still move no track. Without the module the pattern plays as stock has it.
-- They work playing and stopped, not in GRID or LIVE RECORDING. A:B and 1ST conditions count the loops that were played, not those of the pattern at 1X.
-- A pattern change that is cued when TRIG 11 is pressed waits for the end of the pattern in its new place.
+- They are for playing, like the rest of what PAGE does: nothing in the pattern changes and nothing is saved. FUNC + PAGE still shows the pattern's SCALE. A box on the screen names the speed for a second.
+- The speed stays when PAGE is let go, through STOP, PLAY and pattern changes, until TRIG 11 is tapped. It is 1 after power-up.
+- The PAGE key itself is teal while a speed other than 1 is on. It is green while pages loop; with both it is teal, as the header shows the pages.
+- 1/2, 3/4 and 3/2 come in on the pattern's next step, for all tracks at once. In ADVANCED every track runs at its own SCALE times the speed.
+- TRIG 11 comes back inside a step and puts the pattern where it would be had it run at its own speed all along, so it is back on the bar. In the last two steps of the pattern's length it waits for the first. A pattern that began at another speed goes to where it would be had it begun on the nearest beat.
+- The BPM does not change. MIDI clock and sync out, the delay, LFOs and tempo synced effects follow the BPM. The pattern's trigs, swing, micro timing, retrigs, note lengths, live recording and the metronome follow the speed.
+- It works with the Rytm following MIDI clock as well.
+- The keys work playing and stopped, not in GRID or LIVE RECORDING; a speed that is on stays on there. A:B and 1ST conditions count the loops that were played.
+- At more than about 250 BPM and speed 3/2, retrigs run by stock (QUANT RTRG TO SWING off) fall behind.
+- Until 0.4.1 these keys set SCALE itself, and MASTER SCALE moved the tracks in ADVANCED. Neither is so now: ADVANCED plays as on stock.
 
 ## The range loop
 
@@ -80,6 +83,8 @@ Hold FUNC while the pattern plays, outside the recording modes, and all 16 TRIG 
 
 Stock's page playback keeps a list of steps for each track and plays `list[step % count]` while the real step counter runs on. The mod writes a list of a few steps there. A roll whose hits do not fall on the track's own steps keeps its short list, but stock's preparing of that track's steps is held back (`0x4009b62a`), and the mod asks the same stock routine for a step whenever a hit is due and puts it in the queue the audio block plays from. Stock's counters are never touched, so nothing has to be put right afterwards. Three calls in stock's message loop are replaced (`0x400a4784`, `0x400a47ce`, `0x400a4804`), where it hands a pad's pressure, strike and lift to its windows: a pad tapped during a catch loop stops there. The pads' lights are swapped to stock's green palette entry and back; stock's own colours for them keep running underneath.
 
+The speed (`src/speed.c`) is a second clock. Stock counts one clock down in the audio block, and at each quarter of a pulse forces the interrupt that sends MIDI clock, which forces the sequencer's. At another speed the block counts two, the beat's and the sequencer's, and each forces its own. The audio engine reads the sequencer's clock and tempo for trigs, retrigs and note lengths. At speed 1 stock's own code runs.
+
 ## Page loops in the header
 
 - Stock's banner over the page while PAGE is held (NORMAL PLAYBACK, PLAYING PAGES) is gone.
@@ -91,5 +96,5 @@ Stock's page playback keeps a list of steps for each track and plays `list[step 
 ## Lights
 
 - With PAGE held, TRIG 1 to 4 are a low yellow, and green for a page in the loop (stock: dim red, red). The green is the panel's brightest; the yellow is kept low so it stands out.
-- TRIG 13 to 16 and the keys of a FUNC range are purple at three quarters of full; TRIG 9 to 12 are teal, the pattern's speed twice as bright as the rest, and none is brighter if SCALE is on 1/8X, 1/4X or 2X. A held roll key is at full. While the pattern is stopped only the page and speed keys are lit. The teal borrows palette entries 0x4d and 0x4e while these lights are on.
+- TRIG 13 to 16 and the keys of a FUNC range are purple at three quarters of full; TRIG 9 to 12 are teal, the speed now twice as bright as the rest. A held roll key is at full. While the pattern is stopped only the page and speed keys are lit. The teal borrows palette entries 0x4d and 0x4e while these lights or the PAGE key's teal are on. The PAGE key has a light of its own, which stock leaves dark.
 - Every colour is an entry of stock's own palette, set through stock's LED routine. The panel's controller drives the LEDs as it does for stock; the module does no dimming or blinking of its own.
