@@ -12,7 +12,8 @@
   "copied": [],
   "regions": [],
   "claims": [
-    "ui:knob D in a trig's RETRIG window"
+    "ui:knob D in a trig's RETRIG window",
+    "ui:LEFT and RIGHT in a trig's RETRIG window"
   ],
   "requires": [],
   "derive": null,
@@ -34,6 +35,13 @@
           "stockSha256": "d5a18eac2075a82c1c22bbcba6ff9257998c2c23003dfcf33a506ccbed5299c8",
           "op": "jsr",
           "target": "retrig_len_turn"
+        },
+        {
+          "addr": "0x400e3326",
+          "len": 6,
+          "stockSha256": "112b0cabfa0566260324a504bec196998646f2f1dd49ad255ec80da5a54aa095",
+          "op": "jsr",
+          "target": "retrig_len_key"
         }
       ]
     }

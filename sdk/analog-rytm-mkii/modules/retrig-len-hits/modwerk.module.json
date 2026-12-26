@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "id": "retrig-len-hits",
   "name": "Retrig LEN in Hits",
-  "version": "0.1.0-experimental",
+  "version": "0.2.0-experimental",
   "machine": "analog-rytm-mkii",
   "category": "playback",
   "exclusive": false,
@@ -18,7 +18,7 @@
   "presentation": {
     "label": "LEN HITS",
     "family": "Performance",
-    "summary": "Knob D in a trig's RETRIG window moves LEN by whole hits; pushed, it moves in fine steps.",
+    "summary": "Knob D, LEFT and RIGHT in a trig's RETRIG window move LEN by whole hits.",
     "overview": "On stock, LEN in a trig's RETRIG window moves in small fractions of a step that rarely fit the RATE. With this module it moves by one RATE at a time, so the roll always holds a whole number of hits. Push and turn gives stock's fine steps. RATE stays where you set it.",
     "highlights": [
       "LEN always fits the RATE",
@@ -28,6 +28,7 @@
     "usage": [
       "Hold a trig in GRID RECORDING and tap RTRG, or press UP or DOWN.",
       "Turn knob D: each move adds or takes away one hit, and LEN follows.",
+      "LEFT and RIGHT do the same, one hit a press.",
       "Push knob D and turn it for stock's fine steps."
     ]
   },
@@ -36,6 +37,7 @@
     "steps": [
       "Hold a trig in GRID RECORDING and tap RTRG, or press UP or DOWN.",
       "Turn knob D: each move adds or takes away one hit, and LEN follows.",
+      "LEFT and RIGHT do the same, one hit a press.",
       "Push knob D and turn it for stock's fine steps."
     ],
     "screenshots": []
@@ -50,7 +52,8 @@
     "limitations": [
       "Stock's push and turn, which moved LEN eight times faster, is replaced by the fine turn.",
       "The RETRIG menu of a track (RTRG + pad) is unchanged.",
-      "LEN has fixed settings, so a whole number of hits can show as an odd LEN: three hits at RATE 1/40 read 1.19."
+      "LEN has fixed settings, so a whole number of hits can show as an odd LEN: three hits at RATE 1/40 read 1.19.",
+      "With the window up, LEFT and RIGHT no longer switch to MICRO TIMING. Let the trig go and hold it again for that, or hold FUNC with them."
     ]
   },
   "platform": {
@@ -59,7 +62,8 @@
     "build": "build.json",
     "events": [],
     "claims": [
-      "ui:knob D in a trig's RETRIG window"
+      "ui:knob D in a trig's RETRIG window",
+      "ui:LEFT and RIGHT in a trig's RETRIG window"
     ]
   },
   "resources": {
@@ -73,7 +77,7 @@
   },
   "evidence": {
     "tier": "none",
-    "moduleVersion": "0.1.0-experimental",
+    "moduleVersion": "0.2.0-experimental",
     "sourceSha256": null,
     "reports": [],
     "hardware": null,

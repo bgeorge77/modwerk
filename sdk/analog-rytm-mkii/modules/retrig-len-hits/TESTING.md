@@ -11,3 +11,11 @@ RH01 = base 0a1bc0c4 + Chorus, Flanger, Phaser, Width, Wavefolder + LFO RND + De
 - Not tested: a real unit, the feel of the knob, song mode.
 
 RH02 = RH01 with Default RETRIG Length 0.5.0; this module is unchanged. A trig at LEN 1.06 starts at 1/16 and knob D goes on to 1.50 and 1/8.
+
+## 0.2.0 (OW04 = PF18's set + one-way LFOs + One-Press Retrig, 2026-12-26; not run on a unit)
+
+- LEFT and RIGHT with the window up, opened by UP or DOWN: one hit a press, at RATE 1/40 and 1/64, repeating while kept down. Same LENs as knob D, and the two mix.
+- With Negative Retrig: LEFT at one hit goes to -.750, on to -1.56, RIGHT back out.
+- Two trigs held move together. Values are still there when the trig is opened again. An arrow let go after the trig, and one pressed before UP: nothing left over.
+- Without the window, and with FUNC held, LEFT and RIGHT are stock's MICRO TIMING.
+- Random keys with RECORD, arrows, UP, DOWN, RTRG and knobs on held trigs, 12 runs. Project lock unchanged.
