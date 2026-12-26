@@ -4,7 +4,7 @@
     "src/main.c"
   ],
   "defsym": {},
-  "cflags": [],
+  "cflags": ["-fno-late-combine-instructions"],
   "weak": [
     "roll_repeat_moved",
     "efgh_groove_moved"

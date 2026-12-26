@@ -2,12 +2,13 @@
 // Rotate All Tracks, Analog Rytm MKII OS 1.74.
 //
 // In GRID RECORDING, FUNC + UP moves every track's trigs one step later and FUNC + DOWN
-// one step earlier, with everything stock's own FUNC + RIGHT and LEFT take along, and the
-// swing trigs too. A track wraps within its own length. A key kept down repeats.
+// one step earlier, with everything stock's own FUNC + RIGHT and LEFT take along. The swing
+// trigs stay on their steps, as there. A track wraps within its own length. A key kept down repeats.
 //
 // While the pattern plays, FUNC + DOWN is hit on the ONE and held: four boxes count the
 // beats, and on FOUR the step that played at the hit becomes step 1 of every track. The
-// playing position moves by the same number of steps, so nothing jumps. Let go before FOUR
+// playing position moves by the same number of steps, so nothing jumps; a hit that came
+// from a step with swing to one without, or back, takes the swing of its new step. Let go before FOUR
 // and nothing changes; a tap moves everything one step earlier, on its release.
 //
 // Two things stock's shift leaves out are added:
@@ -77,6 +78,7 @@ typedef void (*make_message_t)(word_t *count, int a, int b, word_t *scratch, con
 #define DATA_LOOP 852                       // PAGE loop: how many steps, 0 is off, and which
 #define RETRIG_FIELDS 3
 #define STEP_RETRIG 2
+#define STEP_SWING 16                       // stays on its step
 #define TRACKS 13
 #define FX 12
 #define STEPS 64
@@ -124,7 +126,8 @@ typedef void (*make_message_t)(word_t *count, int a, int b, word_t *scratch, con
 #define FONT_WIDTHS 8                       // in a font: a table of letter widths
 #define CTRL_REDRAW 0x20
 
-// Another module may keep a position or a groove that must turn along.
+// Another module may keep a position that must turn along, or a groove in the FX track's
+// steps that must stay: 0 has it put that right.
 extern void roll_repeat_moved(int master, const int *earlier);
 extern void efgh_groove_moved(int earlier);
 extern char core_zero[];
@@ -242,7 +245,7 @@ static void turn_track(word_t track, int t, int earlier, int ring, int steps, in
     copy(new_locks, lock, sizeof new_locks);
     for (i = 0; i < ring; i++) {
         int from = ring_step(data, (i + earlier) % ring, loop), to = ring_step(data, i, loop);
-        new_flags[to] = flags[from];
+        new_flags[to] = (unsigned short)((flags[from] & ~STEP_SWING) | (flags[to] & STEP_SWING));
         copy(new_locks[to], lock + LOCKS_STEP * from, LOCKS_STEP);
         for (f = 0; f < BYTE_FIELDS; f++)
             new_bytes[f][to] = data[DATA_BYTES + STEPS * f + from];
@@ -293,7 +296,7 @@ static void rotate_all(int by)
             turn_track(track, t, by > 0 ? steps - 1 : 1, steps, steps, 0);
     }
     if (LINKED(efgh_groove_moved))
-        efgh_groove_moved(-by);
+        efgh_groove_moved(0);
 }
 
 static int chromatic(void)
@@ -410,7 +413,7 @@ static int set_the_one(void)
         if (count.one[t])
             turn_track(((fn2_t)PATTERN_TRACK_AT)(pattern, (word_t)t), t, count.one[t], count.length[t], steps_of(pattern, t), 1);
     if (LINKED(efgh_groove_moved))
-        efgh_groove_moved(count.one[FX]);
+        efgh_groove_moved(0);
     return 1;
 }
 

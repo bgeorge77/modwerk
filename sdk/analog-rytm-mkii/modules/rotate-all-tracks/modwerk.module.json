@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "id": "rotate-all-tracks",
   "name": "Rotate All Tracks",
-  "version": "0.2.0-experimental",
+  "version": "0.2.1-experimental",
   "machine": "analog-rytm-mkii",
   "category": "playback",
   "exclusive": false,
@@ -56,6 +56,7 @@
       "A track at another speed moves by one of its own steps.",
       "While the pattern plays, rotating later repeats one step once and rotating earlier skips one.",
       "A key kept down repeats, about 13 steps a second.",
+      "Swing trigs stay on their steps, as with stock's FUNC + LEFT and RIGHT. After setting the first beat an odd number of steps in, the late hits change places.",
       "There is no separate undo: the opposite key takes it back.",
       "Not tested: SONG mode, external clock, rotating while a pad is held in recording."
     ]
@@ -83,7 +84,7 @@
   },
   "evidence": {
     "tier": "none",
-    "moduleVersion": "0.2.0-experimental",
+    "moduleVersion": "0.2.1-experimental",
     "sourceSha256": null,
     "reports": [],
     "hardware": null,
@@ -134,7 +135,7 @@
       "capture": {
         "type": "emulator",
         "release": "1.74",
-        "moduleVersion": "0.2.0-experimental",
+        "moduleVersion": "0.2.1-experimental",
         "imageSha256": "842cbabb8c02a606e5db12f17de276aaaaa3325d22e2ae5f6f396d5272e31c22",
         "setup": "rytm-emu 2ac0f1f0 headless; the plain Rytm base 8c2aecf9 with this module, build RAT01. UI documentation only."
       }

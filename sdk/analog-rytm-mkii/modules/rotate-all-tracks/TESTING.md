@@ -1,5 +1,19 @@
 # Testing
 
+## 0.2.1-experimental (RAT03), 26 December 2026: emulator only, not yet run on a unit
+
+Swing trigs stay on their steps again, for single steps and for the count (the author's choice after 0.2.0). Another module's groove in the FX track's steps is told to stay (`efgh_groove_moved(0)`).
+
+| Check | Result |
+| --- | --- |
+| UP and DOWN against 0.1.0 on the same pattern | The same bytes; the opposite key restores every byte |
+| The sound after a count against the same run without it, SWING at 50 %, 4 moments each: plain, NORMAL scale, other lengths, other speeds | Identical |
+| The same with SWING on (57 % and 74 %), 5 moments each | Identical when the ONE is an even number of steps in. When it is odd, every hit from FOUR on has the swing of its new step |
+| Swing trigs of all 13 tracks after a count | Every one on its step |
+| Let go early, NO, FUNC + NO, STOP, PLAY, FUNC let go first, two counts, three taps, UP held | As 0.2.0 |
+| Power off after the count | Reads back the same |
+| Random keys with RECORD, taps and long holds, 24 runs of 12 s | No crash, all play afterwards |
+
 ## 0.2.0-experimental (RAT02), 26 December 2026: emulator only, not yet run on a unit
 
 rytm-emu, stock OS 1.74 with the plain base and this module.
@@ -19,8 +33,6 @@ rytm-emu, stock OS 1.74 with the plain base and this module.
 | Random keys with RECORD, taps and long holds, 32 runs of 12 s | No crash, all play afterwards |
 
 Not tested: a unit, SONG mode, external clock.
-
-With the other modules (WC15, emulator only): `roll_repeat_moved` is now called in the same masked section as the change of the master counter, see roll-repeat 0.5.3; `-fno-late-combine-instructions` is left out, which m68k-linux-gnu-gcc 13.3 does not know.
 
 ## On a unit
 

@@ -1,6 +1,6 @@
 # Rotate All Tracks
 
-An Analog Rytm MKII mod by @bgeorge77. Version 0.2.0-experimental, for OS 1.74 on the Modwerk base (core-ar2 0.7). No mod storage: it saves nothing of its own. What has been tested where is in [TESTING.md](TESTING.md).
+An Analog Rytm MKII mod by @bgeorge77. Version 0.2.1-experimental, for OS 1.74 on the Modwerk base (core-ar2 0.7). No mod storage: it saves nothing of its own. What has been tested where is in [TESTING.md](TESTING.md).
 
 ## Overview
 
@@ -29,7 +29,7 @@ FUNC can be let go once DOWN is down. A tap on DOWN (under about 0.3 s) rotates 
 
 ## Usage
 
-Trigs take everything on their step along: parameter locks, conditions, retrigs, micro timing, trig mutes, accents and slides. Swing trigs come along too, which stock's keys leave in place.
+Trigs take everything on their step along: parameter locks, conditions, retrigs, micro timing, trig mutes, accents and slides. Swing trigs stay on their steps, as with stock's keys.
 
 ### Quick tutorial
 
@@ -44,7 +44,7 @@ A track rotates within its own length, so what falls off its end comes back on i
 
 One word of the OS changes: the key routine of the sequencer's main view (`0x401cc934`). FUNC + UP or DOWN turns each of the thirteen tracks' steps with their locks. Every other key goes on to stock.
 
-Setting the first beat turns each track by its own number of steps, so that the step nearest to the hit becomes its step 1, and moves the sequencer's position by the same number. Each track is changed with interrupts masked, so what plays stays the same and nothing jumps. The count follows the sequencer's own pulses, and runs on `ev_tick` and `ev_draw`.
+Setting the first beat turns each track by its own number of steps, so that the step nearest to the hit becomes its step 1, and moves the sequencer's position by the same number. Each track is changed with interrupts masked, so the same hits go on and nothing jumps. Swing stays on its steps: when the ONE was an odd number of steps in, hits that were late come on time from FOUR on, and the others come late. The count follows the sequencer's own pulses, and runs on `ev_tick` and `ev_draw`.
 
 - **Euclidean tracks:** TRO turns too, so the pulses move with the rest.
 - **FX track:** the retrig settings of a step without a retrig stay on that step. Stock plays nothing from them.
