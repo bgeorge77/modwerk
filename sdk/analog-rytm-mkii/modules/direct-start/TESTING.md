@@ -45,3 +45,5 @@ Image DR02 = PF16 + this version and Bank Lock 0.2.1. ND02 = the same without th
 | ND02 | FUNC + TRIG under a lock stays hidden from stock, as in PF16 |
 
 Under a lock in DIRECT START, FUNC + two TRIG keys now picks the first key's pattern before the catch loop starts. At other pattern speeds the repeat follows the pattern's own step. Not tested: a unit, an external clock, chains, SONG mode.
+
+0.2.2: the same, but with nothing to do it leaves the audio block after one test (3 instructions for 12, 0.01 points of a block for 0.10 in the emulator's load model). In WC14; four picks in DIRECT START, hits as in WC13. Not tested on a unit.

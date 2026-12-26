@@ -1,6 +1,6 @@
 # Improved DIRECT START
 
-In stock's DIRECT START mode, a pattern picked on the beat or a little after it starts at once and stays on the grid. Stock makes it wait for the next 16th. Version 0.2.1-experimental, for the Analog Rytm MKII on OS 1.74. Split off from Bank Lock 0.1.0, where it ran on one unit; emulator only since the split.
+In stock's DIRECT START mode, a pattern picked on the beat or a little after it starts at once and stays on the grid. Stock makes it wait for the next 16th. Version 0.2.2-experimental, for the Analog Rytm MKII on OS 1.74. Split off from Bank Lock 0.1.0, where it ran on one unit; emulator only since the split.
 
 ## Tutorial
 

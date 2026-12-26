@@ -21,15 +21,21 @@
 #define IS_KEY_HELD ((unsigned (*)(int key))IS_KEY_HELD_AT)
 #define PATTERN_MODE ((int (*)(unsigned settings))PATTERN_MODE_AT)
 
-static volatile unsigned char catching;     // 1 the restart is asked for, 2 it is catching up
+__attribute__((used)) volatile struct {     // any of these: direct_start_work has something to do
+    unsigned char catching;                 // 1 the restart is asked for, 2 it is catching up
+    unsigned char repeating;                // FUNC and the pick's TRIG key are held
+    unsigned char armed;                    // the last pick's TRIG key is still down: FUNC repeats it
+    unsigned char none;
+} direct_start_on __attribute__((aligned(4)));
+#define catching direct_start_on.catching
+#define repeating direct_start_on.repeating
+#define armed direct_start_on.armed
 static volatile unsigned owed;              // sequencer time the new pattern is still behind
 static volatile unsigned char quiet;        // pulses still to pass without a MIDI clock byte
 static unsigned last;                       // SEQ_PULSE_LEFT as the last block found it
 static unsigned clock_send;                 // stock's MIDI clock setting, while this holds it off
-static volatile unsigned char repeating;    // FUNC and the pick's TRIG key are held
 static volatile unsigned char asked_again;  // the restart stock waits with is the repeat's
 static int repeated;                        // the pattern that repeats
-static volatile unsigned char armed;        // the last pick's TRIG key is still down: FUNC repeats it
 static int armed_pattern;
 static unsigned armed_view;                 // the view that picked, for the banner
 
@@ -55,7 +61,7 @@ static unsigned clock_setting(void)
 // moment after it, so waits nearly a whole step and lands a 16th late. Here a
 // pick while the counter is in the first 1 / LATE of its step (from one pulse
 // before the 16th sounds to two after, at speed 1x) restarts on the next pulse
-// instead, and direct_start_block then runs the new pattern on by the pulses it
+// instead, and direct_start_work then runs the new pattern on by the pulses it
 // started late: its first step sounds at once and its second where the next
 // 16th was due. Picks later in a step stay stock's, which is on time for them.
 static void start_now(void)
@@ -125,7 +131,7 @@ static void repeat(void)
     restore_interrupts(sr);
 }
 
-// Once an audio block, at its end. Nothing but three tests while no restart is on.
+// Once an audio block, at its end, while a restart is on (direct_start_block).
 // First it waits for stock's next pulse, which must be the restart: if anything
 // else took the request meanwhile, this stands down and stock's timing holds.
 // Then it catches up: the new pattern started `owed` of sequencer time after the
@@ -135,7 +141,7 @@ static void repeat(void)
 // Those pulses are not new time, so MIDI clock is held off for as many pulses
 // as the restart came late: a machine that follows the clock sees no change.
 // STOP in the middle changes nothing here: the clock runs on while stopped.
-void direct_start_block(void)
+__attribute__((used)) void direct_start_work(void)
 {
     unsigned sr, left, pulse, began;
 
@@ -178,6 +184,18 @@ void direct_start_block(void)
 out:
     restore_interrupts(sr);
 }
+
+// The audio block's way past this module when it has nothing to do: one line of the instruction
+// cache, which every block fetches again.
+__asm__(
+    "\t.text\n"
+    "\t.balign 16\n"
+    "\t.globl direct_start_block\n"
+    "direct_start_block:\n"
+    "\ttst.l direct_start_on\n"
+    "\tbne.s 1f\n"
+    "\trts\n"
+    "1:\tjmp direct_start_work\n");
 
 // Stock's short message, as for a pattern mode.
 static void banner(unsigned view, const char *text)
