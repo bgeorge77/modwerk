@@ -193,17 +193,21 @@ static int check(int vel, int rate, int step)
 }
 
 // The groove's step from any of its four places: VEL, and RATE << 8. -1 when none is whole.
+// A step with a retrig may still hold the groove of before the pattern was rotated.
 static int cell(const unsigned char *fx, int step)
 {
-    int i;
+    int i, old = -1;
 
     for (i = step & 15; i < STEPS; i += GROOVE) {
         int vel = fx[DATA_VEL + i], rate = fx[DATA_RATE + i], own = vel & 63;
         if (own > OWN_ZERO - OWN_MAX - 1 && own <= OWN_ZERO + OWN_MAX && vel < 128 && rate < 16
-            && fx[DATA_LEN + i] == check(vel, rate, i))
-            return vel | rate << 8;
+            && fx[DATA_LEN + i] == check(vel, rate, i)) {
+            if (!(((const unsigned short *)fx)[i] & STEP_RETRIG))
+                return vel | rate << 8;
+            old = vel | rate << 8;
+        }
     }
-    return -1;
+    return old;
 }
 
 // What stock can play of the knob: whole percents, late.
@@ -400,6 +404,31 @@ static void set_groove(const groove_t *g)
     now_in = pat;
     now_others = sum_of(pat, 0, FX - 1);
     refresh();
+}
+
+// For a module that rotates the whole pattern, once every track's steps are at their new
+// places and the groove's still at the old ones: it turns by as many steps, 0 or less for
+// later. It has 16, so tracks of another length come round to another part of it.
+void efgh_groove_moved(int earlier)
+{
+    word_t pat = pattern();
+    groove_t old, g;
+    int s;
+
+    if (now_in == pat && now.stored)
+        copy(&old, &now, sizeof old);
+    else
+        read_groove(pat, &old);
+    if (!old.stored)                // the swing trigs were all there was
+        return;
+    copy(&g, &old, sizeof g);
+    g.follow = 0;
+    for (s = 0; s < GROOVE; s++) {
+        int from = (s + earlier) & (GROOVE - 1);
+        g.own[s] = old.own[from];
+        g.follow |= (old.follow >> from & 1) << s;
+    }
+    set_groove(&g);
 }
 
 // ---------------------------------------------------------------- the sequencer
