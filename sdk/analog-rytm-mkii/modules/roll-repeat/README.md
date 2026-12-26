@@ -2,7 +2,7 @@
 
 (Roll Repeat until 0.1.0; the id stays `roll-repeat`.)
 
-Hold PAGE and hold one of TRIG 13 to 16 to repeat a short piece of the pattern. Let go and the pattern carries on where it would have been. Hold PAGE and tap one of TRIG 9 to 12 to play the pattern slower or faster. Version 0.5.2-experimental, for the Analog Rytm MKII on OS 1.74. Earlier builds, without the range loop and the speed keys, have run on one unit.
+Hold PAGE and hold one of TRIG 13 to 16 to repeat a short piece of the pattern. Let go and the pattern carries on where it would have been. Hold PAGE and tap one of TRIG 9 to 12 to play the pattern slower or faster. Version 0.5.3-experimental, for the Analog Rytm MKII on OS 1.74. Earlier builds, without the range loop and the speed keys, have run on one unit.
 
 | Hold PAGE and tap | Speed | then, at SCALE 1X, TRIG 13 repeats | 14 | 15 | 16 |
 | --- | --- | --- | --- | --- | --- |

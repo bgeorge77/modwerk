@@ -804,6 +804,30 @@ static void move_places(void)
     }
 }
 
+// For a module that moves the playhead in a playing pattern, once stock's master counter is
+// at its new place and with interrupts still masked: how many steps earlier the master and each of the
+// 13 tracks went. TRIG 11's places go along, and this is no new start of the pattern.
+void roll_repeat_moved(int master, const int *earlier)
+{
+    int len, t;
+    if (home_pattern >= 0 && home_pattern == S8(PATTERN_PLAYING_AT)) {
+        len = master_length();
+        home_master -= master * pulses_at(home_speed);
+        if (len)
+            home_master = wrapped(home_master, len * pulses_at(home_speed));
+        for (t = 0; t < TRACKS; t++)
+            if (step_pulses(t) > 0) {   // inside a page loop the track stays on its page
+                int loop = S8(home_pattern_at() + TRACK_BYTES * t + TRACK_COUNT);
+                int ring = (loop > 0 ? loop : home_length(t)) * step_pulses(t), in = wrapped(home_track[t], ring);
+                home_track[t] += wrapped(in - earlier[t] * step_pulses(t), ring) - in;
+                home_track[t] = wrapped(home_track[t], home_length(t) * step_pulses(t));
+            }
+        home_step = U16(MASTER_STEP_AT);
+    }
+    known = 0;
+    roll_repeat_wake();
+}
+
 // Each pulse: follows the pattern at its own speed, and leaves its places there at another.
 static void keep_home(void)
 {

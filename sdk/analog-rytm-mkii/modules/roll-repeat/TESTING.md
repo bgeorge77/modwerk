@@ -338,8 +338,16 @@ Its dearest block is as before (4 to 5). Against 0.5.0 every hit is the same in 
 
 STOP while a roll key is held, then PLAY: the first hit is the rolled step, not step 1 (in 0.5.0 too; fixed in 0.5.2). Not tested: a unit, SONG mode.
 
-## 0.5.2: STOP or pause in a roll, then PLAY (26 December 2026, emulator only, in no build yet)
+## 0.5.2: STOP or pause in a roll, then PLAY (26 December 2026, emulator only, first in WC15)
 
 At STOP and at pause stock prepares the events PLAY begins with (0x4009c02a), and it did so before the roll was off the step lists, so the first hit after PLAY was the rolled step. The roll is now taken off first, at the start of that routine (one new site, 0x4009c02a, 8 bytes).
 
 Checked on WC14's set with this module, the first two steps of every track after PLAY against the same keys without the roll: 36 cases each with 13 tracks of their own SCALE (LEN INF and 16) and with SCALE 1/2X: TRIG 13, 14 and 16, let go before STOP, at speed 3/2, over a page loop; STOP and pause at three moments. All the same; 0.5.1 differs in 34 of the 36 (LEN 16). A catch loop needs FUNC held and ends with it; FUNC + STOP and FUNC + PLAY are stock's. Rolls, page loops, pads, speed keys and catch loops: the hits of 0.5.1. 16 random key runs with RECORD: no crash. Not tested: a unit, SONG mode, STOP from MIDI clock.
+
+## 0.5.3: Rotate All Tracks beside it (WC15, 26 December 2026, emulator only)
+
+New: `roll_repeat_moved(master, earlier)`, which rotate-all-tracks 0.2.0 calls (weakly) when it sets the ONE. TRIG 11's way back and a page loop's place move along. It must run in the same masked section as the change of the master counter: a pulse between the two moved TRIG 11's places twice (1 run of 3 at another speed; none of 16 after the change).
+
+FUNC + DOWN held to the ONE against the same keys without DOWN, every hit compared for 4 s or more, each at several moments: plain, tracks at their own speeds with LEN INF, speeds 3/2 and 3/4, a page loop, a page loop at 3/2, TRIG 11 afterwards, a roll after leaving GRID REC, DIRECT START afterwards: the same. With a master length and tracks at other speeds the pattern starts over at the new ONE, so those tracks differ from there on. At 1/2 the count follows the slowed beat.
+
+With WC15's set against WC14's: page loops and rolls, speeds, 8 catch loops, pads: the same hits, but for one value of one hit after STOP in a roll, which the fix of 0.5.2 changes; 42 STOP and pause cases as without a roll. 32 random key runs with RECORD, UP and DOWN: no crash; two stop answering keys after COPY PATTERN with a paste or a clear, as the stock OS does in the emulator. Not tested: a unit, SONG mode, external clock.
