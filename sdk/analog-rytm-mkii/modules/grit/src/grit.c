@@ -1,9 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// GRIT: a crush on the delay's and the reverb's returns, knob F on the FX track's DISTORTION page (OS 1.74).
+// GRIT in two: a crush on the delay's return (DBIT, knob E) and one on the reverb's (RBIT, knob F), on the FX track's
+// DISTORTION page (OS 1.74).
 //
-// The value is a stock parameter on the FX track's unused word 29 (hidden id 445, renamed and pointed there in
-// build.json), so stock saves it with the kit and gives it step, scene and performance locks and the LFO. The audio reads the
-// engine's word, where stock has already applied them.
+// Both values are stock parameters on words no stock FX parameter uses: DBIT on word 29 (hidden id 445, GRIT's own
+// until 0.2), RBIT on word 0 (hidden id 444). build.json renames the ids and points them there, so stock saves both
+// with the kit and gives them step, scene and performance locks; DBIT has the LFO too. The audio reads the engine's
+// words, where stock has already applied all that.
+//
+// Word 0 is where stock's LFO writes when its destination is None. On the FX track lfo.s stops that.
 //
 // ev_render_out runs at the end of the audio block: the delay has written its return (0x80007c44) and the reverb its
 // own (0x80007b44), and stock's return mixers read both in the next block. So the delay's feedback, and its send into
@@ -14,11 +18,14 @@
 #include <stdint.h>
 
 #include "analog-rytm-mk2/pages.h"
+#include "analog-rytm-mk2/store.h"
 
 #define PAGE_DIST 10
-#define ID_GRIT 445
+#define ID_DBIT 445
+#define ID_RBIT 444
 #define ID_DIST_AMT 90                  // the dial and the value text are AMT's
-#define WORD_GRIT 29
+#define WORD_DBIT 29
+#define WORD_RBIT 0
 #define ENGINE_FX ((volatile int16_t *)0x8000fb98)
 
 #define PARAM_INFO 0x419a4888           // stock's RAM parameter records, 84 bytes an id
@@ -78,27 +85,28 @@ struct set {
     int32_t num;                        // levels, with as many fraction bits as keep a sample's product near 2^30
     int32_t shift;                      // those bits, off again after the product
 };
-static struct {
-    struct ret delay, reverb;
+struct side {
+    struct ret ret;
     struct set set;
-    int v;                              // the GRIT that set is for
-} crush __attribute__((aligned(16)));
+    int v;                              // the value that set is for
+} __attribute__((aligned(16)));
+static struct side delay, reverb;
 
 void grit_crush(int32_t *p, struct ret *r, const struct set *s);
 
-// GRIT moved: the only time the tables are read.
-__attribute__((noinline)) static void settings(int v)
+// A knob moved: the only time the tables are read.
+__attribute__((noinline)) static void settings(struct side *s, int v)
 {
     int32_t n;
     int frac = 27;
 
     for (n = levels_q4[v]; n > 64; n >>= 1)
         frac--;
-    crush.set.inc = hold_step[v];
-    crush.set.levels = levels_q4[v];
-    crush.set.num = levels_q4[v] << (frac - 3);
-    crush.set.shift = frac + 1;
-    crush.v = v;
+    s->set.inc = hold_step[v];
+    s->set.levels = levels_q4[v];
+    s->set.num = levels_q4[v] << (frac - 3);
+    s->set.shift = frac + 1;
+    s->v = v;
 }
 
 static void rest(struct ret *r)
@@ -107,30 +115,35 @@ static void rest(struct ret *r)
     r->phase = 0;
 }
 
-void grit_render_out(void)
+static void play(struct side *s, int word, int32_t *p)
 {
-    int v = ENGINE_FX[WORD_GRIT] >> 8;
+    int v = ENGINE_FX[word] >> 8;
 
     if (v <= 0) {
-        if (crush.delay.level | crush.reverb.level) {
-            rest(&crush.delay);
-            rest(&crush.reverb);
-        }
+        if (s->ret.level)
+            rest(&s->ret);
         return;
     }
-    if (v != crush.v)
-        settings(v);
-    grit_crush((int32_t *)0x80007c44, &crush.delay, &crush.set);
-    grit_crush((int32_t *)0x80007b44, &crush.reverb, &crush.set);
+    if (v != s->v)
+        settings(s, v);
+    grit_crush(p, &s->ret, &s->set);
+}
+
+void grit_render_out(void)
+{
+    play(&delay, WORD_DBIT, (int32_t *)0x80007c44);
+    play(&reverb, WORD_RBIT, (int32_t *)0x80007b44);
 }
 
 // ---------------------------------------------------------------- the page
 
-const char grit_short[] = "GRIT";
-const char grit_long[] = "Grit";
+const char dbit_short[] = "DBIT";
+const char dbit_long[] = "Delay Bits";
+const char rbit_short[] = "RBIT";
+const char rbit_long[] = "Reverb Bits";
 
 static const struct core_page dist_page = {
-    PAGE_DIST, "DISTORTION", { 90, 91, 80, 0, 0, ID_GRIT, 81, 89 }
+    PAGE_DIST, "DISTORTION", { 90, 91, 80, 0, ID_DBIT, ID_RBIT, 81, 89 }
 };
 
 static const struct core_page *dist_info(int32_t page)
@@ -147,7 +160,7 @@ static int text(struct core_text *t)
     return CORE_TEXT_STOCK;
 }
 
-const struct core_param grit_params = { ID_GRIT, ID_GRIT, 0, 0, text };
+const struct core_param grit_params = { ID_RBIT, ID_DBIT, 0, 0, text };
 
 // Apart, so GCC cannot make both sides of one move post-increments: the package check refuses that.
 __attribute__((noinline)) static void copy_word(volatile int *to, const volatile int *from)
@@ -155,17 +168,88 @@ __attribute__((noinline)) static void copy_word(volatile int *to, const volatile
     *to = *from;
 }
 
-// ev_project: a project loaded or made, at boot too. The knob takes AMT's dial and turn rate.
-void grit_project(int how, unsigned dropped)
+static void as_amt(int id)
 {
-    volatile int *to = (volatile int *)(PARAM_INFO + ID_GRIT * PARAM_STRIDE);
+    volatile int *to = (volatile int *)(PARAM_INFO + id * PARAM_STRIDE);
     const volatile int *from = (const volatile int *)(PARAM_INFO + ID_DIST_AMT * PARAM_STRIDE);
     int w;
 
-    (void)how;
-    (void)dropped;
     for (w = 0; w < 4; w++)
         copy_word(to + PARAM_DRAW / 4 + w, from + PARAM_DRAW / 4 + w);
     copy_word(to + PARAM_RANGE / 4, from + PARAM_RANGE / 4);
     copy_word(to + PARAM_RANGE / 4 + 1, from + PARAM_RANGE / 4 + 1);
+}
+
+// Stock's table from an FX word to the parameter that owns it, built at boot from the ids in order. Word 0 belongs to
+// None (id 28), which the LFO's DST page finds there; id 444 comes later and takes the entry, so it is given back.
+// RBIT is only ever looked up by its id.
+#define FX_WORD_ID ((volatile int *)0x413db4ac)
+#define ID_NONE 28
+
+static char ready;
+
+// ev_project: a project loaded or made, at boot too. The knobs take AMT's dial and turn rate.
+void grit_project(int how, unsigned dropped)
+{
+    (void)how;
+    (void)dropped;
+    as_amt(ID_DBIT);
+    as_amt(ID_RBIT);
+    FX_WORD_ID[WORD_RBIT] = ID_NONE;
+    ready = 1;
+}
+
+// ---------------------------------------------------------------- kits from before the split
+
+// A kit that had one GRIT for both returns gets its value in RBIT as well, once. KIT_SPLIT in the seven kit bits of
+// the send effect's knob F, which WIDTH does not use, says that a kit has been seen (width.c keeps them). A kit whose
+// effect did use them keeps them, and is given GRIT's value while its RBIT is 0.
+STORE_FIELD(mw_send_b);
+#define SPLIT_SHIFT 7
+#define KIT_SPLIT 0x5au
+
+typedef unsigned long word_t;
+typedef word_t (*fn0_t)(void);
+typedef word_t (*fn1_t)(word_t);
+typedef word_t (*fn2_t)(word_t, word_t);
+typedef word_t (*set_value_t)(word_t set, int id, int value, int track, int a, int b);
+
+#define PROJECT_SINGLETON ((fn0_t)0x4017fa0a)
+#define KIT_TRACK_SOUND ((fn2_t)0x400a67ca)     // (kit, track) -> the track's sound accessor
+#define KIT_PARAM_SET ((fn2_t)0x400a648e)       // (kit, track) -> its parameter set
+#define SET_VALUE ((set_value_t)0x400a906c)     // stock's setter, with its notice: the kit keeps the value
+#define VT_READ 0x28                            // parameter set: read(set, id), 8.8; accessor: the live sound
+#define PROJECT_KIT 352
+#define KIT_SOUND0 42
+#define FX_TRACK 12
+
+static word_t vcall(word_t object, int offset)
+{
+    return *(word_t *)(*(word_t *)object + offset);
+}
+
+void grit_tick(char *ctrl)
+{
+    word_t kit, acc, live, set;
+    unsigned b, seen;
+    int d;
+
+    (void)ctrl;
+    if (!ready)
+        return;
+    kit = PROJECT_SINGLETON() + PROJECT_KIT;
+    acc = KIT_TRACK_SOUND(kit, 0);
+    live = acc ? ((fn1_t)vcall(acc, VT_READ))(acc) : 0;
+    set = KIT_PARAM_SET(kit, FX_TRACK);
+    if (!live || !set)
+        return;
+    b = core_store_get(STORE(mw_send_b), (void *)(live - KIT_SOUND0), 0);
+    seen = b >> SPLIT_SHIFT & 127;
+    if (seen == KIT_SPLIT)
+        return;
+    d = (short)((fn2_t)vcall(set, VT_READ))(set, ID_DBIT);
+    if (d > 0 && !(short)((fn2_t)vcall(set, VT_READ))(set, ID_RBIT))
+        SET_VALUE(set, ID_RBIT, d, FX_TRACK, 1, 1);
+    if (!seen)
+        core_store_set(STORE(mw_send_b), (void *)(live - KIT_SOUND0), 0, b | KIT_SPLIT << SPLIT_SHIFT);
 }

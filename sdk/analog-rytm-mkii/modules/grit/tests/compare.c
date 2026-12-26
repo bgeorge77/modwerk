@@ -43,7 +43,7 @@ void _start(void)
     int v, sh, b, n;
 
     for (v = 1; v < 128; v++) {
-        settings(v);
+        settings(&delay, v);
         for (sh = 0; sh < 32; sh++) {
             struct ret a, c;
             rest(&a);
@@ -64,7 +64,7 @@ void _start(void)
                     x[n] = y[n] = t >> sh;
                 }
                 reference_crush(x, &a, v);
-                grit_crush(y, &c, &crush.set);
+                grit_crush(y, &c, &delay.set);
                 blocks++;
                 if (differ(x, y, 64) || differ(&a, &c, 4))
                     bad++;

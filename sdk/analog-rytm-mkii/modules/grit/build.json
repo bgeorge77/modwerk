@@ -2,7 +2,8 @@
   "schemaVersion": 1,
   "sources": [
     "src/grit.c",
-    "src/crush.s"
+    "src/crush.s",
+    "src/lfo.s"
   ],
   "defsym": {},
   "cflags": [],
@@ -17,6 +18,11 @@
       "event": "ev_render_out",
       "fn": "grit_render_out",
       "order": 50
+    },
+    {
+      "event": "ev_tick",
+      "fn": "grit_tick",
+      "order": 60
     }
   ],
   "contribute": [
@@ -51,8 +57,9 @@
   "copied": [],
   "regions": [],
   "claims": [
-    "ui:FX track DISTORTION page knob F",
-    "param:FX track word 29",
+    "ui:FX track DISTORTION page knobs E and F",
+    "param:FX track words 0 and 29 (hidden ids 444 and 445)",
+    "storage:the kit bits of the send effect's knob F (mw_send_b)",
     "audio:the delay and reverb returns (0x80007c44, 0x80007b44) at the block's end"
   ],
   "requires": [],
@@ -62,6 +69,51 @@
       "defsym": {},
       "cflags": [],
       "sites": [
+        {
+          "addr": "0x4009eb0e",
+          "len": 6,
+          "stockSha256": "30bcaba0bd534729f37a330e7030f8b565c3788dac86bf7628db9716f3b2fbd4",
+          "op": "jmp",
+          "target": "grit_lfo_store"
+        },
+        {
+          "addr": "0x401c55f8",
+          "len": 4,
+          "stockSha256": "1fc244af2b96d0169a177e2559af29e0484744e4b8501d1044d76c9f7b3cf307",
+          "op": "bytes",
+          "new": "0000003b",
+          "kind": "data"
+        },
+        {
+          "addr": "0x401c55fc",
+          "len": 4,
+          "stockSha256": "e084a105a7b7d599b8346d3cba5ac51b756d7e29c7ef77fd9eff31fdeae31389",
+          "op": "bytes",
+          "new": "00000000",
+          "kind": "data"
+        },
+        {
+          "addr": "0x401c5604",
+          "len": 4,
+          "stockSha256": "1112da16eb081d8d3dedf4cfb31fb10f96d713988136da3dc00e9f0c8def0e0e",
+          "op": "bytes",
+          "new": "00007f00",
+          "kind": "data"
+        },
+        {
+          "addr": "0x401c5620",
+          "len": 4,
+          "stockSha256": "ad3921bfc94c544d69c871a39e121b06d48134d066531b4998f573a26ca9c3e8",
+          "op": "ptr",
+          "target": "rbit_long"
+        },
+        {
+          "addr": "0x401c5628",
+          "len": 4,
+          "stockSha256": "3c2617ce41cd14dd0cc649c3b466feed919751a877b0f511bb8089d6a3e2a5e6",
+          "op": "ptr",
+          "target": "rbit_short"
+        },
         {
           "addr": "0x401c562c",
           "op": "bytes",
@@ -91,14 +143,14 @@
           "len": 4,
           "stockSha256": "0e6f7d4359c597fbbc30c6c55f96055f695cbcbdd7ce5a17508edd763c7962e3",
           "op": "ptr",
-          "target": "grit_long"
+          "target": "dbit_long"
         },
         {
           "addr": "0x401c565c",
           "len": 4,
           "stockSha256": "22be147347612fa8b29916cbf8fb1a978d19836984255a4d93ac062d1505f476",
           "op": "ptr",
-          "target": "grit_short"
+          "target": "dbit_short"
         }
       ]
     }

@@ -1,3 +1,18 @@
+# Testing Grit 0.2.0 (DBIT and RBIT, OS 1.74, Analog Rytm MKII)
+
+Emulator only (rytm-emu); nothing on a unit. Old build: WC03.
+
+- `tests/compare.c`: 243,840 blocks, the assembly equals the C reference.
+- Sound, a WC03 kit at 95: the new build at 95 and 95 differs from the build before the split by at most 7 of 32,768 (2 with both at 0). Changing RBIT makes the same difference whatever DBIT is, and the other way round.
+- Load, a drum with both sends: 580 instructions a block for DBIT alone, 591 for RBIT alone, 1,171 for both, as GRIT. 90 a block more than WC03 with both at 0.
+- Step locks (0 and 127 included, five loops), scenes, performance by pad pressure, kit save and reload: both knobs.
+- LFO: at None, RBIT and DBIT stay exact at either sign of DEP (WC03's word 0 moved by up to 66); the DST page and list show None as stock; on DIST:Delay Bits, DBIT moves and RBIT does not.
+- Kits: GRIT 17, 95 and 79 saved by WC03 come back on both knobs, by power-off and by a kit reload. RBIT set to 0 stays 0 through a WIDTH change and a power-off.
+- WIDTH locks from WC03 on three steps (TIME; VOL; TIME, HPF and VOL): moved and played as before. RBIT locks of 64 and 65, which look like old marks, are left alone; a step may lock WIDTH and RBIT together.
+- 24 random key runs with RECORD: no fault, no freeze.
+
+Older results, of the single knob:
+
 # Testing (build GR03, OS 1.74, Analog Rytm MKII)
 
 Set: Chorus, Flanger, Phaser, Wavefolder 0.1.0, LFO RND 1.2.1, Grit. GR00 below is the same set without Grit.
