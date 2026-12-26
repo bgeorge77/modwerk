@@ -27,7 +27,10 @@ enum { E_VALID, E_VELOCITY, E_NOTE, E_FLAGS = 5, E_KIT = 7, E_RATE = 9, E_LEN, E
 #define FLAG_NOTE 0x180                             // SYN or SMP: more than a lock trig
 #define BUILD ((void (*)(int, int, int, int))0x4009aa28)
 
-#define PICKED (*(const volatile int *)0x412f5a03)  // the pattern to come, or -1
+// The pattern picked next, or -1. After DIRECT START and DIRECT JUMP it keeps naming the
+// pattern that now plays, until STOP: only another one is still to come.
+#define PICKED (*(const volatile int *)0x412f5a03)
+#define CLOCK (*(const volatile int *)0x8000fe54)   // the audio block's time
 #define LOOPS ((volatile word_t *)0x4193c024)       // per track, for the A:B conditions
 #define PRE_STATE ((volatile byte_t *)0x4193bff9)   // per track: the last condition failed
 #define CONDITION ((int (*)(int, int, int, int))0x40099520)  // 0 plays
@@ -37,7 +40,7 @@ enum { E_VALID, E_VELOCITY, E_NOTE, E_FLAGS = 5, E_KIT = 7, E_RATE = 9, E_LEN, E
 
 #define SPEED_PULSES ((const int *)0x401db6f8)
 #define PULSE 900000                // the musical clock in a pulse, 24 to a quarter note
-#define TICK 90000                  // and in a retrig tick, 960 to a whole note
+#define TICK 90000                  // and in a retrig tick, 960 to a whole note, 2 ms
 #define LENGTHS ((const word_t *)0x401f88d0)        // LEN's time, half clock units
 #define FINE 22500                  // LEN's smallest step is 15 of these, a tick 4
 #define LOOK_AHEAD 17               // steps: the longest LEN and an early micro timing
@@ -64,6 +67,13 @@ enum { STOCK, AHEAD, DECIDED };     // now.mode, for the condition hooks
 static const unsigned short periods[17] = {
     960, 480, 320, 240, 192, 160, 120, 96, 80, 60, 48, 40, 30, 24, 20, 15, 12
 };
+
+// The musical clock runs through its whole range every few minutes, so times are compared
+// by their distance, never by size. Unsigned, for the compiler may assume int never wraps.
+static int since(int time, int then)
+{
+    return (int)((word_t)time - (word_t)then);
+}
 
 static void forget(int t, int all)
 {
@@ -198,7 +208,7 @@ static int lead(int t, int pattern, int step, int start, int from, int to, int s
     if (!is_negative((int)event[E_RATE]))
         return 1;
     time = start + EVENT_OFFSET;
-    if (tracks[t].has_led && (word_t)(time - tracks[t].led + step_time / 2) < (word_t)step_time)
+    if (tracks[t].has_led && (word_t)since(time, tracks[t].led) + step_time / 2 < (word_t)step_time)
         return 1;                   // it has its run-up
     period = periods[event[E_RATE] - NEGATIVE];
     len = (int)event[E_LEN];
@@ -211,12 +221,15 @@ static int lead(int t, int pattern, int step, int start, int from, int to, int s
     period *= 4;
     for (hits = (length - 1) / period; hits > 0; hits--) {
         first = time - hits * period * FINE;
-        if (first - from < 0 || (before && first - before->time <= 0 && before->time - time < 0))
+        // After a restart a step is built late. Stock plays a late event at once, and a
+        // retrig that is later than its LEN would never end.
+        if (since(first, from) < 0 || since(first, CLOCK) < TICK
+            || (before && since(first, before->time) <= 0 && since(before->time, time) < 0))
             continue;               // too late for this one, or the last trig is still on
         if (velocity + curve * hits * period / length * 256 >= 256)
             break;                  // the first that is not silent
     }
-    if (hits <= 0 || first - to >= 0)
+    if (hits <= 0 || since(first, to) >= 0)
         return 1;
 
     // The retrig ends half a RATE before the trig, or later when LEN has no such setting.
@@ -307,7 +320,7 @@ static void look_ahead(int t, int slot, int time)
             int plays;
 
             // No trig comes more than a step early.
-            if (!negative || start + (i - 1) * step_time - (int)(2 * LENGTHS[len]) - to >= 0)
+            if (!negative || since(start + (i - 1) * step_time - (int)(2 * LENGTHS[len]), to) >= 0)
                 break;
             before = tracks[t].count ? &tracks[t].last[0] : 0;
             now.mode = AHEAD;
@@ -321,7 +334,7 @@ static void look_ahead(int t, int slot, int time)
         if (++at >= length) {
             at = 0;
             if (i >= 0) {
-                if (PICKED >= 0)
+                if (PICKED >= 0 && PICKED != now.pattern)
                     break;          // another pattern comes first
                 wrapped++;
             }
