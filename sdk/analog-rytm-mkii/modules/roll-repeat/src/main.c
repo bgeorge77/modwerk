@@ -60,6 +60,8 @@
 
 #define DIM 0x5c                    // stock's palette: 0x51 to 0x5f is purple
 #define BRIGHT 0x5f
+#define TEAL 0x4d                   // TRIG 12 under PAGE, and
+#define TEAL_BRIGHT 0x4e            // held: two of stock's cyans, ours while these lights are on
 #define PAGE_FREE 0x34              // a page key under PAGE: a low yellow (stock's are dim red, 0x08,
 #define PAGE_LOOPS 0x1f             // and red, 0x0f); green once the page is in the loop
 #define RUNNING 0x65                // the running light, a dim white
@@ -90,6 +92,8 @@ typedef void (*prepare_t)(int track, int pattern, int step, int slot);
 #define GRID_REC ((recording_t)GRID_REC_AT)
 #define LIVE_REC ((recording_t)LIVE_REC_AT)
 #define LED ((led_t)LED_AT)
+#define SET_PALETTE ((void (*)(int entry, int red, int green, int blue))SET_PALETTE_AT)
+#define LED_THEME ((int (*)(void))LED_THEME_AT)
 #define PROJECT_SEQ ((seq_t)PROJECT_SEQ_AT)
 #define SELECTED_TRACK ((selected_t)SELECTED_TRACK_AT)
 #define EDITED_CHOICES ((chosen_t)EDITED_CHOICES_AT)
@@ -749,7 +753,7 @@ static int resting(int key)
 {
     unsigned at;
     if (key == KEY_TRIPLET)
-        return triplet ? BRIGHT : HINT;     // lower than the rolls: it changes them, it is none
+        return triplet ? TEAL_BRIGHT : TEAL;    // not the rolls' purple: it changes them, it is none
     if (key >= KEY_FIRST)
         return want == 1 << (key - KEY_FIRST) ? BRIGHT : DIM;
     if (key >= 4 || S8(PATTERN_PLAYING_AT) < 0)
@@ -848,15 +852,43 @@ static void pad_lights(int on)
         paint(PAGE_STEPS + i, !on ? -1 : U8(choices() + CHOSEN_TRACKS + i) ? TAKES_PART : LEFT_OUT);
 }
 
+// TRIG 12's teal, the hue of TRIG MUTES, follows LED INTENSITY. Stock's two colours come
+// back once the key is dark, unless stock has set its palette anew since.
+static void teal(int on)
+{
+    static const unsigned char rgb[2][3] = { { 0, 13, 9 }, { 0, 26, 18 } }, scale[3] = { 31, 24, 15 };
+    static unsigned stock[2], set[2];
+    static unsigned char lent;
+    int theme = LED_THEME(), i;
+
+    if (!on && !lent)
+        return;
+    theme = theme < 0 || theme > 5 ? 0 : theme >> 1;
+    for (i = 0; i < 2; i++) {
+        unsigned now = U32(PALETTE_AT + 4 * (TEAL + i)) & 0xffffff;
+        if (on) {
+            if (!lent || now != set[i])
+                stock[i] = now;
+            set[i] = rgb[i][1] * scale[theme] / 31 << 8 | rgb[i][2] * scale[theme] / 31;
+            now = set[i];
+        } else if (now == set[i])
+            now = stock[i];
+        SET_PALETTE(TEAL + i, now >> 16 & 31, now >> 8 & 31, now & 31);
+    }
+    lent = on;
+}
+
 static void lights(int on)
 {
     int i, key = -1;
     if (!on && !lit)
         return;
+    if (on)
+        teal(1);
     if (on && watched >= 0 && known) {
         key = sounding[watched] % PAGE_STEPS;
         if ((key >= KEY_FIRST && want == 1 << (key - KEY_FIRST)) || (key == KEY_TRIPLET && triplet))
-            key = -1;               // a held key stays purple
+            key = -1;               // a held key keeps its colour
     }
     if (running >= 0 && running != key)
         LED(running, (on || running < 4) ? resting(running) : 0);    // a page key keeps its colour till stock's screen closes
@@ -867,6 +899,8 @@ static void lights(int on)
         LED(key, RUNNING);
     running = key;
     lit = on;
+    if (!on)
+        teal(0);
 }
 
 // Loop from the lowest to the highest key held, on the page that is heard.

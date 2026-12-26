@@ -2,7 +2,7 @@
 
 (Roll Repeat until 0.1.0; the id stays `roll-repeat`.)
 
-Hold PAGE and hold one of TRIG 13 to 16 to repeat a short piece of the pattern. Hold TRIG 12 as well for triplets. Let go and the pattern carries on where it would have been. Version 0.3.0-experimental, for the Analog Rytm MKII on OS 1.74. An earlier build, without the range loop, has run on one unit.
+Hold PAGE and hold one of TRIG 13 to 16 to repeat a short piece of the pattern. Hold TRIG 12 as well for triplets. Let go and the pattern carries on where it would have been. Version 0.3.1-experimental, for the Analog Rytm MKII on OS 1.74. An earlier build, without the range loop, has run on one unit.
 
 | Hold PAGE and | Repeats | At normal track speed | With TRIG 12 held too |
 | --- | --- | --- | --- |
@@ -29,7 +29,7 @@ Hold FUNC while the pattern plays, outside the recording modes, and all 16 TRIG 
 ## Tutorial
 
 1. Play a pattern, outside GRID and LIVE RECORDING.
-2. Hold PAGE. TRIG 13 to 16 light dim purple, TRIG 12 lower.
+2. Hold PAGE. TRIG 13 to 16 light dim purple, TRIG 12 teal.
 3. Hold TRIG 16: the current beat repeats, and the key turns bright.
 4. Keep holding and press TRIG 15, 14, then 13. Each one narrows the piece inside the last. Let one go and a key you still hold takes over.
 5. Hold TRIG 12 as well: the same piece in triplets. It goes in and out while the roll runs.
@@ -80,5 +80,5 @@ Stock's page playback keeps a list of steps for each track and plays `list[step 
 ## Lights
 
 - With PAGE held, TRIG 1 to 4 are a low yellow, and green for a page in the loop (stock: dim red, red). The green is the panel's brightest; the yellow is kept low so it stands out.
-- TRIG 13 to 16 and the keys of a FUNC range are purple at three quarters of full; TRIG 12 is a lower purple, since it changes the rolls and is none itself. A held key is full purple.
+- TRIG 13 to 16 and the keys of a FUNC range are purple at three quarters of full; TRIG 12 is teal at half, since it changes the rolls and is none itself. A held key is at full. The teal borrows palette entries 0x4d and 0x4e while these lights are on.
 - Every colour is an entry of stock's own palette, set through stock's LED routine. The panel's controller drives the LEDs as it does for stock; the module does no dimming or blinking of its own.

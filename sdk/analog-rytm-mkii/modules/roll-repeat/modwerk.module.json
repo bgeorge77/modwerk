@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "id": "roll-repeat",
   "name": "Page, Roll, Catch Looping",
-  "version": "0.3.0-experimental",
+  "version": "0.3.1-experimental",
   "machine": "analog-rytm-mkii",
   "category": "playback",
   "exclusive": false,
@@ -27,7 +27,7 @@
     ],
     "usage": [
       "Play a pattern, outside GRID and LIVE RECORDING.",
-      "Hold PAGE: TRIG 13 to 16 light dim purple, TRIG 12 lower.",
+      "Hold PAGE: TRIG 13 to 16 light dim purple, TRIG 12 teal.",
       "Hold TRIG 13 for 1/32, 14 for 1/16, 15 for 1/8 or 16 for 1/4. Add TRIG 12 for triplets.",
       "Press another of the four to change length without a gap.",
       "Let go: the pattern is where it would have been.",
@@ -38,7 +38,7 @@
   "access": {
     "location": "PAGE held, then TRIG 13 to 16, with TRIG 12 for triplets; or FUNC held, then two TRIG keys, while the sequencer plays.",
     "steps": [
-      "Hold PAGE: TRIG 13 to 16 light dim purple, TRIG 12 lower.",
+      "Hold PAGE: TRIG 13 to 16 light dim purple, TRIG 12 teal.",
       "Hold TRIG 13 for 1/32, 14 for 1/16, 15 for 1/8 or 16 for 1/4. Add TRIG 12 for triplets.",
       "Press another of the four to change length without a gap.",
       "Hold FUNC: the TRIG keys glow a low purple. Hold two of them to loop the steps between.",
@@ -89,7 +89,7 @@
   },
   "evidence": {
     "tier": "none",
-    "moduleVersion": "0.3.0-experimental",
+    "moduleVersion": "0.3.1-experimental",
     "sourceSha256": null,
     "reports": [],
     "hardware": null,

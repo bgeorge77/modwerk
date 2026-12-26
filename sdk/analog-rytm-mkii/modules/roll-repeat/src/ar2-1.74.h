@@ -9,6 +9,9 @@
 #define GRID_REC_AT 0x4003625c
 #define LIVE_REC_AT 0x40036370
 #define LED_AT 0x40095fc0
+#define SET_PALETTE_AT 0x40095ed4   // (entry, red, green, blue), 0 to 31 each; sends only what changed
+#define PALETTE_AT 0x40287b70       // what was last sent for each entry: 0, red, green, blue
+#define LED_THEME_AT 0x400faac4     // LED INTENSITY and panel type: 0 and 1 bright, 2 and 3 middle, 4 and 5 low
 
 #define PLAYING_AT 0x405c8cf8
 #define MASTER_STEP_AT 0x405c8c94
