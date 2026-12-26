@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "id": "crush",
   "name": "Crush",
-  "version": "0.1.0-experimental",
+  "version": "0.2.0-experimental",
   "machine": "analog-rytm-mkii",
   "category": "playback",
   "exclusive": false,
@@ -19,11 +19,11 @@
     "label": "CRUSH",
     "family": "Sound",
     "summary": "BR on the SAMPLE page becomes one crush control: bit depth and sample rate fall together, from clean through an old 12-bit sampler to grunge.",
-    "overview": "Replaces how BR sounds. 0 is clean, 32 is 12 bits at 26 kHz, 127 is 3 bits at 2 kHz, and silence stays silent instead of buzzing.",
+    "overview": "Replaces how BR sounds. 0 is clean, 32 is 12 bits at 26 kHz, 127 is 3 bits at 2 kHz, and the steps follow the sound's level, so a tail stays as crushed as the hit.",
     "highlights": [
       "One knob, bit depth and sample rate together",
       "An old 12-bit sampler at BR 32",
-      "Quiet tails fade out instead of turning into a buzz"
+      "Tails stay crunchy instead of buzzing or cutting off"
     ],
     "usage": [
       "Press SMPL and turn BR.",
@@ -72,7 +72,7 @@
   },
   "evidence": {
     "tier": "none",
-    "moduleVersion": "0.1.0-experimental",
+    "moduleVersion": "0.2.0-experimental",
     "sourceSha256": null,
     "reports": [],
     "hardware": null,
