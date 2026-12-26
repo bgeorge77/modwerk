@@ -1,0 +1,92 @@
+{
+  "schemaVersion": 1,
+  "sources": [
+    "src/one-way-lfo.s"
+  ],
+  "defsym": {},
+  "cflags": [],
+  "weak": [],
+  "subscribe": [],
+  "contribute": [],
+  "collections": {},
+  "copied": [],
+  "regions": [],
+  "claims": [
+    "param:LFO WAV values 7-11"
+  ],
+  "requires": [],
+  "derive": null,
+  "releases": {
+    "1.74": {
+      "defsym": {},
+      "cflags": [],
+      "sites": [
+        {
+          "addr": "0x4009e88c",
+          "len": 2,
+          "stockSha256": "d1d64639591cc0aebca6d8dd47899582a060436c62324deb1faf957d5447c802",
+          "op": "bytes",
+          "new": "720a",
+          "kind": "code"
+        },
+        {
+          "addr": "0x4009e8c8",
+          "len": 4,
+          "stockSha256": "74199da6fb7855f73cde9d72053702b90884a0fc94328aff5c8fd0cd79924fd0",
+          "op": "ptr",
+          "target": "one_way_lfo_half_end"
+        },
+        {
+          "addr": "0x4009e8f2",
+          "len": 4,
+          "stockSha256": "52fd6a7f0d0bcac0e755c4558e46002e69549146a350f0a1e594d70b8350320f",
+          "op": "ptr",
+          "target": "one_way_lfo_back_end"
+        },
+        {
+          "addr": "0x4009e8fc",
+          "len": 4,
+          "stockSha256": "32ec77f266e2256c7bb0d18c263d6b0ee7c34cf7975aa946a8cc606b558f85ad",
+          "op": "ptr",
+          "target": "one_way_lfo_end"
+        },
+        {
+          "addr": "0x4009ea0a",
+          "len": 4,
+          "stockSha256": "0e73442c385b64667c7ced119f5c3d51816c93eba3907e968b4efdfbd9a2767c",
+          "op": "ptr",
+          "target": "one_way_lfo_waves"
+        },
+        {
+          "addr": "0x4009ea9e",
+          "len": 6,
+          "stockSha256": "3c0beb3ea284881b25030fa8c97be418210ce321eb3cd0c0d369f907ed8c0a42",
+          "op": "jmp",
+          "target": "one_way_lfo_rnd"
+        },
+        {
+          "addr": "0x400fb5ea",
+          "len": 6,
+          "stockSha256": "4fdd4081a0412168b702fa9b583f4a1be59b33b477f2979cb1ab3e2a5fb36d6d",
+          "op": "jmp",
+          "target": "one_way_lfo_name"
+        },
+        {
+          "addr": "0x400fed82",
+          "len": 6,
+          "stockSha256": "9e6b2cdbb862c2054388af4f0d93840466b3e9edf76e2cd3f99f22ac253c0fee",
+          "op": "jmp",
+          "target": "one_way_lfo_icon"
+        },
+        {
+          "addr": "0x401c09a4",
+          "len": 4,
+          "stockSha256": "ab6dd45f1c3a7f5f98b3f5facd25bc0fd899b0d1b9629a7fd59fba9444015981",
+          "op": "bytes",
+          "new": "00000b00",
+          "kind": "data"
+        }
+      ]
+    }
+  }
+}
