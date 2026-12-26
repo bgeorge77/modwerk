@@ -265,7 +265,7 @@ static void turn_track(word_t track, int t, int earlier, int ring, int steps, in
     copy(data + DATA_BYTES, new_bytes, sizeof new_bytes);
     copy(lock, new_locks, sizeof new_locks);
     if (playing)
-        move_position(t, earlier, ring, steps);
+        move_position(t, earlier, ring, loop ? steps : ring);
     unmask(sr);
     if (((fn1_t)IS_EUCLIDEAN_AT)(track) & 0xff)
         turn_pulses(track, -earlier, steps);
@@ -346,15 +346,19 @@ static int step_pulses(word_t speed_at)
     return ((const int *)STEP_PULSES_AT)[speed < 7 ? speed : 2];
 }
 
-// Every loop's length, 0 for a track left alone.
+// Every loop's length, 0 for a track left alone. The master's end starts all tracks over,
+// so of a longer track only the steps before it are heard, and turn.
 static int ring_of(word_t pattern, int t)
 {
     const unsigned char *data = data_of(((fn2_t)PATTERN_TRACK_AT)(pattern, (word_t)t));
-    int steps = steps_of(pattern, t);
+    int steps = steps_of(pattern, t), pulses = step_pulses(TRACK_SPEED_AT + t);
+    int heard = (master_length(count.pattern) * step_pulses(MASTER_SPEED_AT) + pulses - 1) / pulses;
 
     if (!data || steps < 1 || steps > STEPS)
         return 0;
-    return data[DATA_LOOP] && data[DATA_LOOP] <= STEPS ? data[DATA_LOOP] : steps;
+    if (data[DATA_LOOP] && data[DATA_LOOP] <= STEPS)
+        steps = data[DATA_LOOP];
+    return steps < heard ? steps : heard;
 }
 
 // The hit: the step nearest to it is the ONE, on each track in its own speed.
@@ -434,8 +438,12 @@ void rotate_all_tick(char *ctrl)
 {
     int now, size, boxes;
 
-    if (count.state == IDLE)
+    if (count.state == IDLE) {              // let go: the boxes come off the screen
+        if (count.shown)
+            ctrl[CTRL_REDRAW] = 1;
+        count.shown = 0;
         return;
+    }
     if (((fn1_t)IS_KEY_HELD_AT)(KEY_DOWN) & 0xff)
         count.up = 0;
     else if (++count.up > 3 && count.state != SET)      // its release went to another window
@@ -491,7 +499,7 @@ void rotate_all_draw(char *bmp, void *ctrl)
     int i;
 
     (void)ctrl;
-    if (!count.shown || *(int *)(bmp + 4) < 128 || *(int *)(bmp + 8) < 64)
+    if (count.state == IDLE || !count.shown || *(int *)(bmp + 4) < 128 || *(int *)(bmp + 8) < 64)
         return;
     rect(bmp, 23, 13, 105, 48, 0);
     rect(bmp, 24, 14, 104, 47, 1);

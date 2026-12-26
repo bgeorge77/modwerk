@@ -1,5 +1,12 @@
 # Testing
 
+## 0.2.2-experimental, 26 December 2026: emulator only, not released as a build yet
+
+- Fixed, found by the author on RAT02 (0.2.0 and 0.2.1 have it): after letting go during the count its boxes stayed on the screen. Checked with DOWN held for 12 lengths from 0.25 to 2.1 s, each with DOWN let go first, FUNC first, and FUNC right after the hit: the boxes are gone within half a second, before FOUR nothing moved, and FUNC + UP works afterwards.
+- Fixed: with a master length shorter than a track (12 against 16) in the ADVANCED scale mode, the count turned the whole track, so other steps were heard afterwards. Now the sound is identical, in both scale modes, with the ONE at 4 or 5 different steps.
+- A track at half speed with the ONE between two of its steps, and a track whose steps don't fit the master length, can't keep every hit: they start over with the master.
+- The sound checks of 0.2.1 again: identical. Random keys, 12 runs of 12 s: no crash, 11 play on, one ends paused, as with the same keys on 0.1.0 and on the base without the module.
+
 ## 0.2.1-experimental (RAT03), 26 December 2026: emulator only, not yet run on a unit
 
 Swing trigs stay on their steps again, for single steps and for the count (the author's choice after 0.2.0). Another module's groove in the FX track's steps is told to stay (`efgh_groove_moved(0)`).

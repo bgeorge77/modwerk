@@ -1,6 +1,6 @@
 # Rotate All Tracks
 
-An Analog Rytm MKII mod by @bgeorge77. Version 0.2.1-experimental, for OS 1.74 on the Modwerk base (core-ar2 0.7). No mod storage: it saves nothing of its own. What has been tested where is in [TESTING.md](TESTING.md).
+An Analog Rytm MKII mod by @bgeorge77. Version 0.2.2-experimental, for OS 1.74 on the Modwerk base (core-ar2 0.7). No mod storage: it saves nothing of its own. What has been tested where is in [TESTING.md](TESTING.md).
 
 ## Overview
 
@@ -67,6 +67,7 @@ OS 1.74 only. No other library module changes `0x401cc934` or takes these keys o
 - While the pattern plays, rotating later repeats one step once and rotating earlier skips one.
 - A key kept down repeats, about 13 steps a second, as stock's FUNC + LEFT and RIGHT do. During a long hold the loading icon can show beside the kit name while the unit saves the pattern in the background.
 - There is no separate undo. The opposite key takes a step back; after FIRST BEAT SET, UP or DOWN while stopped can turn the tracks on, but tracks of different lengths may have moved by different amounts.
+- The count is four beats at every pattern length. When the master length is shorter than a track, only the steps you hear turn, and the rest stay where they are.
 - A trig before the ONE moves to the end of the loop, so with an A:B condition it plays on the other pass.
 - The count needs the edited pattern to be the one playing. The pattern's end moves with the ONE, so a track or page loop that the pattern length cuts short is cut at another place.
 - Not tested: SONG mode, external clock, and rotating while a pad is held in recording.
