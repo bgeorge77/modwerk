@@ -17,7 +17,7 @@ While PAGE is held the page stays and its knobs keep working, so levels can be r
 2. Turn knobs A to H to set each track.
 3. Turn LEVEL to pick the row. The footer's left box shows the row and a dot for each row.
 4. Press a pair's knob to choose what it moves: both tracks (`CH/OH`), the first (`CH/--`), the second (`--/OH`).
-5. Push LEVEL again, press PLAY MODE once, or press any page key or FX, to leave.
+5. Press NO, push LEVEL again, press PLAY MODE once, or press any page key or FX, to leave.
 
 ## Rows
 
@@ -28,11 +28,13 @@ While PAGE is held the page stays and its knobs keep working, so levels can be r
 | PAN | AMP page PAN |
 | DEL | AMP page DEL, the delay send |
 | REV | AMP page REV, the reverb send |
-| SEND | The send effect's SND. Only shown when the set holds a send effect |
+| WID | The track's WID, how much goes into WIDTH. Only shown when the set holds a send effect |
 
 Every row shows and writes the kit's own value. Nothing is copied or stored by the module, so the same value shows on the stock pages and saves with the kit.
 
 ## How it behaves
+
+- NO closes the page as it closes stock's windows: a tap of NO alone. A menu or popup over the page takes its own NO first. NO with FUNC, YES, a TRIG key or a pad held, or with another key pressed while it is down, is left to stock, and stock always still gets the key.
 
 - The two ways in remind of themselves once after power on: the first turn of LEVEL shows PUSH LEVEL FOR MIXER for a second, the first single press of PLAY MODE shows DOUBLE-TAP PLAY MODE FOR MIXER. A way already used shows no reminder.
 - Only a push of LEVEL with no turn opens the page, and only on a sound or FX page. Stock keeps the key: pushed and turned it still sets the track level in bigger steps, and in menus and lists it still selects. With FUNC, YES or NO held the push does nothing here.
