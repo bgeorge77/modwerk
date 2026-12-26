@@ -1,5 +1,9 @@
 # Crush: testing
 
+## 0.2.1
+
+One instruction removed: a voice's new note is its own bit in stock's trig word at 0x80005868 (as stock's gain stage tests bit `voice` in the next word, and as writes to the word show in rytm-emu; found by the WIDTH thread). Up to 0.2.0 the next voice's bit was read, so the hold and the followed level started afresh on the neighbour's notes. Checked on WC04's set: BR 0 identical to stock, BR 32, 93, 124 on the tone identical to 0.2.0 (first note after power on), 24 random key runs with RECORD, no crash. The restart on a voice's own second note was not measured.
+
 ## 0.2.0 (CR05), in the set WC04
 
 rytm-emu, OS 1.74, not on a unit. The code was not read by a second reviewer.

@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "id": "crush",
   "name": "Crush",
-  "version": "0.2.0-experimental",
+  "version": "0.2.1-experimental",
   "machine": "analog-rytm-mkii",
   "category": "playback",
   "exclusive": false,
@@ -72,7 +72,7 @@
   },
   "evidence": {
     "tier": "none",
-    "moduleVersion": "0.2.0-experimental",
+    "moduleVersion": "0.2.1-experimental",
     "sourceSha256": null,
     "reports": [],
     "hardware": null,

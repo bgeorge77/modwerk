@@ -20,7 +20,7 @@
 | The level ramp and the output scale are stock's. Stock reads nothing this stage leaves in a register
 | after 0x4011cf5e except a3 and the stack; all four accumulators are left clear, as stock leaves them.
 | The hold starts afresh (its phase at 0: take the next sample) on a voice's new note (stock's trig bits,
-| 0x80005868, bit voice + 1) and whenever BR is 0, so a note never begins on an older note's value.
+| 0x80005868, the voice's own bit; up to 0.2.0 this read the next voice's bit) and whenever BR is 0, so a note never begins on an older note's value.
 | A new note also starts the followed level afresh, so a quiet note is not stepped by a loud one's level.
 |
 | At the site: d0 = BR word << 16, d5 = the new gain, d7 = the old gain, a3 = the voice's record
@@ -138,7 +138,6 @@ crush_run:
         asr.l   #5,%d5
         move.l  crush_trigs,%d1                 | a new note on this voice: take its first sample
         move.l  %a5,%d3
-        addq.l  #1,%d3
         btst    %d3,%d1
         beq.s   9f
         clr.l   (%a0)

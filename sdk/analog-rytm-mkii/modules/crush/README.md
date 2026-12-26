@@ -1,6 +1,6 @@
 # Crush
 
-An Analog Rytm MKII mod by bgeorge77. Version 0.2.0-experimental, OS 1.74, core-ar2 0.7.
+An Analog Rytm MKII mod by bgeorge77. Version 0.2.1-experimental, OS 1.74, core-ar2 0.7.
 
 ## Overview
 
