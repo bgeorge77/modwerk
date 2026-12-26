@@ -93,6 +93,8 @@
 #define KEY_NO 0x45
 #define KEY_PLAY 0x51
 #define KEY_FUNC 0x80
+#define KEY_FX 0x10
+#define KEY_PAGE 0x84
 #define KEY_TRK 0x86
 #define KEY_BANK 0xc0                       // BANK A, to 0xc7 for H
 #define KEY_PAD 0x90                        // BD, to 0x9b for CB
@@ -102,8 +104,12 @@
 #define LED_THEME_AT 0x400faac4             // () -> twice the brightness step
 #define LED_AT 0x400a0618                   // (manager, light, on, hue, level): palette entry 16 * hue + level
 #define LED_BANK_E 0xaa
+#define LED_FX 0x50
 #define LED_MUTE 0x51
 #define LED_MODES 44                        // the manager's record of a light, a word each: 0 is off
+#define LED_HUES 816                        // ... its hue, a word each
+#define LED_LEVELS 1588                     // ... its level, a byte each
+#define SEND_RECORD_AT 0x400a043e           // (manager, light, mode, hue, level): a light as its record says
 #define LOW_LEVEL_AT 0x400a0fb0             // () -> the lower of stock's two key levels
 #define SEND_LIGHT_AT 0x40095fc0            // (light, palette entry)
 #define PAD_LED_AT 0x400a0690               // (manager, track, red, green, blue, blink)

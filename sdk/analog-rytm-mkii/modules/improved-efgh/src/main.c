@@ -2,7 +2,7 @@
 // Improved EFGH for the Analog Rytm MKII: the four windows of FUNC + BANK E..H (TRIG
 // MUTES, ACCENT, SWING, SLIDE) work alike, and SWING is a groove for the whole pattern.
 //
-// In all four the pads say, and switch, which tracks take part: lit in the page's
+// In all four the pads and FX say, and switch, which tracks take part: lit in the page's
 // colour is in, dark is out. What a track has on its steps is kept while it is out.
 // The switches hold for every pattern until power-off. FUNC + PLAY clears the active
 // track's marks, as on stock; kept down, CLEAR ALL TRACK MASKS? counts down and clears
@@ -41,6 +41,7 @@ typedef word_t (*fn2_t)(word_t, word_t);
 typedef word_t (*fn3_t)(word_t, word_t, word_t);
 typedef word_t (*fn4_t)(word_t, word_t, word_t, word_t);
 typedef void (*light_t)(word_t leds, int light, int on, int hue, int level);
+typedef void (*send_t)(word_t leds, int light, int mode, int hue, int level);
 typedef void (*palette_t)(int entry, int red, int green, int blue);
 typedef void (*pad_led_t)(word_t leds, int track, word_t r, word_t g, word_t b, word_t blink);
 typedef void (*make_message_t)(word_t *count, int a, int b, word_t *scratch, const char *text);
@@ -89,6 +90,7 @@ static unsigned char trig_used;         // ... a shift was made: letting go is n
 static word_t lost;                     // ... seen up once with no release
 static signed char trig_last;
 static word_t shown;                    // what the screen and the lights showed last
+static short fx_shown = -1;             // the FX key's palette entry here, -1 while it is stock's
 static unsigned char lent;              // our colours are in the palette
 static word_t palette_before[6];
 static unsigned char glows;             // a bit a page: BANK keys that glow
@@ -845,13 +847,14 @@ static int swing_key(word_t view, char *ev)
     return (int)((fn2_t)WINDOW_KEY_AT)(view, (word_t)ev);
 }
 
-// All four windows' keys. A pad switches its track; TRK or FUNC with one is stock's. A
-// pad taken here keeps its release.
+// All four windows' keys. A pad switches its track, and FX, the thirteenth, its own; TRK or
+// FUNC with one is stock's. A pad taken here keeps its release. ACCENT does nothing to the
+// FX track, so FX does nothing there.
 int efgh_key(word_t view, char *ev)
 {
-    int key = *(int *)(ev + EV_KEY), flags = *(int *)(ev + EV_FLAGS), t = key - KEY_PAD, p = page_of(view);
+    int key = *(int *)(ev + EV_KEY), flags = *(int *)(ev + EV_FLAGS), t = key == KEY_FX ? FX : key - KEY_PAD, p = page_of(view);
 
-    if (p != NO_PAGE && t >= 0 && t < VOICES) {
+    if (p != NO_PAGE && t >= 0 && (t < VOICES || key == KEY_FX)) {
         if (!(flags & FLAG_DOWN) || (flags & FLAG_REPEAT)) {
             if (taken >> t & 1) {
                 if (!(flags & FLAG_DOWN))
@@ -862,7 +865,8 @@ int efgh_key(word_t view, char *ev)
             taken &= ~(1u << t);
             if (!(flags & FLAG_FUNC) && !IS_KEY_HELD(KEY_TRK)) {
                 taken |= 1u << t;
-                efgh_off[p] ^= 1u << t;
+                if (t != FX || p != ACCENT)
+                    efgh_off[p] ^= 1u << t;
                 beat = 0;
                 return 1;
             }
@@ -994,7 +998,9 @@ void efgh_trig_light(word_t view, int marked, int first, const word_t *a)
         on = follow || own;
         hue = follow && !own ? HUE_SWING : OUR_HUE;
         level = follow ? (own ? OUR_LEVEL + AMBER : FULL) : OUR_LEVEL + (own < 0 ? EARLY_PINK : LATE_FAINT);
-    } else if (p != NO_PAGE && (marked & 0xff) && !on_all_tracks(p, first + light))
+    } else if (p == ACCENT)             // magenta looked too even on a unit: a plain trig is fainter
+        level = !(marked & 0xff) ? 2 : on_all_tracks(p, first + light) ? level : level / 2 + 2;
+    else if (p != NO_PAGE && (marked & 0xff) && !on_all_tracks(p, first + light))
         level = level / 2 + 1;          // stock's bright is for a mark on every track
     if (on && (p == MUTES || p == SWING))
         lend_palette();
@@ -1099,12 +1105,59 @@ static void glow_palette(void)
     }
 }
 
+// The FX key's palette entry in a window: as a pad, with levels to match. 0 is dark, -1 is
+// for stock to light: no window, or PAGE held, whose screen uses the key itself.
+static int fx_light(void)
+{
+    static const unsigned char bright[PAGES] = { 16 * OUR_HUE + OUR_LEVEL + TEAL_HALF, 0, 16 * HUE_SWING + 10, 16 * HUE_SLIDE + 11 };
+    static const unsigned char faint[PAGES] = { 16 * OUR_HUE + OUR_LEVEL + TEAL_FAINT, 0, 16 * HUE_SWING + 10, 16 * HUE_SLIDE + 4 };
+    static const unsigned char dimmed[PAGES][2] = {
+        { 16 * OUR_HUE + OUR_LEVEL + TEAL_FAINT, 16 * OUR_HUE + OUR_LEVEL + TEAL_FAINT }, { 0, 0 },
+        { 16 * HUE_SWING + 5, 16 * HUE_SWING + 5 }, { 16 * HUE_SLIDE + 2, 16 * HUE_SLIDE + 5 }
+    };
+    int p = page, marked = with_marks >> FX & 1;
+
+    if (p == NO_PAGE || IS_KEY_HELD(KEY_PAGE))
+        return -1;
+    if (selecting() && active_track() == FX)
+        return FULL;                    // red
+    if (efgh_off[p] >> FX & 1)
+        return 0;
+    if (selecting())
+        return dimmed[p][marked];
+    return marked ? bright[p] : faint[p];
+}
+
+// Stock lights the FX key only when its track is picked, so a change is sent here.
+static void look_at_fx(void)
+{
+    int entry = fx_light();
+    word_t leds;
+
+    if (entry == fx_shown)
+        return;
+    fx_shown = (short)entry;
+    if (entry >= 0) {
+        if (page == MUTES)
+            lend_palette();
+        ((fn2_t)SEND_LIGHT_AT)(LED_FX, (word_t)entry);
+        return;
+    }
+    leds = ((fn0_t)LED_MANAGER_AT)();   // back to what stock has it at
+    ((send_t)SEND_RECORD_AT)(leds, LED_FX, *(int *)(leds + LED_MODES + 4 * LED_FX),
+                             *(int *)(leds + LED_HUES + 4 * LED_FX), *(signed char *)(leds + LED_LEVELS + LED_FX));
+}
+
 // Over the start of the routine that sends a light. Stock's record of the light, which other
 // code reads, stays as stock has it. 1 when it was sent here.
 int efgh_send_light(int light, int mode, int hue, int level)
 {
     int entry = 0;
 
+    if (light == LED_FX && fx_shown >= 0) {
+        ((fn2_t)SEND_LIGHT_AT)(LED_FX, (word_t)fx_shown);
+        return 1;
+    }
     if (light == LED_MUTE) {
         if (mode == 1 && hue != HUE_SLIDE && level == (int)((fn0_t)LOW_LEVEL_AT)() && tracks_muted())
             entry = GLOW_ENTRY + PAGES;
@@ -1157,7 +1210,7 @@ static void look_at_marks(void)
     marks_sum = 0;
     if (page == NO_PAGE || page == SWING)
         return;
-    for (t = 0; t < VOICES; t++) {
+    for (t = 0; t < TRACKS; t++) {
         word_t track = track_at(pat, t);
         const unsigned short *flags = (const unsigned short *)data_of(track);
         int steps = flags ? (int)((fn1_t)TRACK_STEPS_AT)(track) : 0;
@@ -1238,6 +1291,7 @@ void efgh_tick(char *ctrl)
         }
     }
     look_at_marks();
+    look_at_fx();
     s = state();
     if (s != shown) {
         ctrl[0x20] = 1;                 // compose the screen again

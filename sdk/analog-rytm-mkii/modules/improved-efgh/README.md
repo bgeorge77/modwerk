@@ -3,9 +3,9 @@
 The four windows of FUNC + BANK E to H (TRIG MUTES, ACCENT, SWING, SLIDE) work alike, and SWING is a 16-step groove for the whole pattern. For the Analog Rytm MKII, OS 1.74. Replaces Trig Mute View.
 
 ## All four windows
-- Pads: dark = the track does not take part. In TRIG MUTES, ACCENT and SLIDE, faint = it does but has no marks, bright = it has some. In SWING, lit = it takes part. Press to switch. Marks are kept while a track is out. The switches hold for every pattern and are back on after a power cycle.
+- Pads: dark = the track does not take part. In TRIG MUTES, ACCENT and SLIDE, faint = it does but has no marks, bright = it has some. In SWING, lit = it takes part. Press to switch. The FX key is the same for the FX track; it stays dark in ACCENT, which does nothing to that track. Marks are kept while a track is out. The switches hold for every pattern and are back on after a power cycle.
 - With FUNC or TRK held, the selected track's pad is red and the others keep their color, dimmed.
-- TRK + pad selects a track. Pads make no sound while a window is open.
+- TRK + pad or FX selects a track. Pads make no sound while a window is open.
 - Pad levels stay within stock's 0 to 15 (0.1.1). 0.1.0 sent up to 122, which on a real unit made teal far too bright and magenta white.
 - TRIG keys in TRIG MUTES (teal), ACCENT (magenta) and SLIDE (blue), for the selected track: brightest = marked on every track (as FUNC + TRIG does), medium = marked on this one, faint = a trig without a mark, dark = neither.
 - FUNC + PLAY clears the active track's marks. Keep it down: CLEAR ALL TRACK MASKS? counts down four squares, then every track is cleared. FUNC + PLAY again undoes.
