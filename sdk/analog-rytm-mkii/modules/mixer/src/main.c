@@ -43,6 +43,7 @@ static unsigned char row;               // what the knobs set
 static signed char slip[SLOTS];         // counts held back while a knob is pushed
 static short under[SLOTS][ROWS][2];     // a pair on both: its two values, below 0 when run out (turn_both)
 static unsigned char mode[SLOTS];       // a pair's knob: both tracks, the first, the second
+static unsigned char no_tap;            // NO went down alone over the page: closes it if it comes up alone
 static unsigned char swallow;           // PLAY MODE's release belongs to a press taken here
 static unsigned char pushed;            // knob presses taken here, a bit each: their releases too
 static unsigned char turned;            // ... turned while down: no click
@@ -72,7 +73,7 @@ static const signed char slot_track[SLOTS][2] = {
     { 0, -1 }, { 1, -1 }, { 2, 3 }, { 6, 7 },           // BD, SD, RS/CP, MT/HT
 };
 static const char track_name[TRACKS][3] = { "BD", "SD", "RS", "CP", "BT", "LT", "MT", "HT", "CH", "OH", "CY", "CB" };
-static const char row_name[ROWS][5] = { "LEV", "AMP", "PAN", "DEL", "REV", "SEND" };
+static const char row_name[ROWS][5] = { "LEV", "AMP", "PAN", "DEL", "REV", "WID" };
 static const unsigned char row_id[ROWS] = { 0, ID_VOL, ID_PAN, ID_DEL, ID_REV, 0 };
 
 #ifdef MIXER_DEBUG
@@ -296,6 +297,21 @@ static void toggle(void)
     dirty = 1;
 }
 
+// No FUNC, YES, TRIG key or pad is down: a key pressed now is pressed alone.
+static int alone(void)
+{
+    int i;
+    if (IS_KEY_HELD(KEY_FUNC) || IS_KEY_HELD(KEY_YES))
+        return 0;
+    for (i = 0; i < 16; i++)
+        if (IS_KEY_HELD(i))
+            return 0;
+    for (i = 0; i < TRACKS; i++)
+        if (IS_KEY_HELD(KEY_PAD_FIRST + i))
+            return 0;
+    return 1;
+}
+
 // ev_key. PLAY MODE pressed twice opens the page; pressed once more it closes. A page key
 // or FX closes it and does what it always does.
 int mixer_key(void *brain, char *ev)
@@ -303,6 +319,21 @@ int mixer_key(void *brain, char *ev)
     int key = *(int *)(ev + EV_KEY), flags = *(int *)(ev + EV_FLAGS);
     int down = flags & FLAG_DOWN, repeat = flags & FLAG_REPEAT;
     (void)brain;
+    // NO leaves the page, as it leaves stock's windows: a tap of NO alone, with the page in
+    // sight (a menu or popup over it takes its own NO first). Stock keeps the key, so NO
+    // held with another key stays whatever stock makes of it.
+    if (key == KEY_NO) {
+        if (down && !repeat)
+            no_tap = (unsigned char)(up() && alone());
+        else if (!down) {
+            if (no_tap && up())
+                toggle();
+            no_tap = 0;
+        }
+        return 0;
+    }
+    if (down && !repeat)
+        no_tap = 0;                     // another key under NO: a combination
     if (key == KEY_PLAY_MODE) {
         if (!down || repeat) {
             if (!swallow)

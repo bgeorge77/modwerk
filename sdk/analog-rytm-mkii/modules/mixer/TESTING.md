@@ -100,3 +100,19 @@ Stock OS 1.74 in the emulator, LEVEL pushed with no turn: no change on a sound p
 | Open, pick a row, turn a knob, LEVEL tap | Value set, page shut |
 
 Not on a unit: how easily a real push slips, and whether the reminders read well at a second.
+
+## NO closes the page (26 December 2026)
+
+Emulator, mixer alone on the send-bus set:
+
+| Check | Result |
+|---|---|
+| NO tapped with the page open | Closes |
+| FUNC held, NO | Stays open |
+| NO held, pad BD pressed, NO let go | Stays open |
+| TRIG 1 held, NO | Stays open |
+| GLOBAL over the page, NO | Menu closes, page stays; a second NO closes the page |
+| NO, then push LEVEL | Closed, then open again |
+| NO with the page shut | Nothing from the mixer |
+
+Not on a unit.
