@@ -2,7 +2,7 @@
 
 (Roll Repeat until 0.1.0; the id stays `roll-repeat`.)
 
-Hold PAGE and hold one of TRIG 13 to 16 to repeat a short piece of the pattern. Hold TRIG 12 as well for triplets. Let go and the pattern carries on where it would have been. Version 0.3.1-experimental, for the Analog Rytm MKII on OS 1.74. An earlier build, without the range loop, has run on one unit.
+Hold PAGE and hold one of TRIG 13 to 16 to repeat a short piece of the pattern. Hold TRIG 12 as well for triplets. Let go and the pattern carries on where it would have been. Version 0.3.2-experimental, for the Analog Rytm MKII on OS 1.74. An earlier build, without the range loop, has run on one unit.
 
 | Hold PAGE and | Repeats | At normal track speed | With TRIG 12 held too |
 | --- | --- | --- | --- |
@@ -39,6 +39,7 @@ Hold FUNC while the pattern plays, outside the recording modes, and all 16 TRIG 
 
 - TRIG 13 and 14 repeat the step nearest the press: up to half a step before it is heard, or after. Pressed after it with TRIG 14, the next step still plays once, since the Rytm prepares each step one step early. `EARLY` in `src/main.c` sets how early a press may come; 0 always takes the step being heard.
 - TRIG 15 and 16 line up with the beat and start and end one to two steps after the finger.
+- 1/32 always repeats the front half of a 1/16, from wherever in the step the key goes down. A track at 2X has a step for each half: it repeats the front one. At 3/2X the steps don't line up with the halves, so it repeats the nearest whole step.
 - 1/32 and the triplets start at the next hit on the beat's own 1/32 or triplet grid, and end at once: the next step plays as if no roll had run. Swing and micro timing shrink with the faster steps.
 - A triplet holds the same steps as the plain roll, played in two thirds of the time.
 - TRIG 12 alone does nothing. It counts from the press, before or after the roll key.

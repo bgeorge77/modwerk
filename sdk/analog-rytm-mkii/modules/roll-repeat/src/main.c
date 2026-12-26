@@ -531,6 +531,9 @@ static void set_window(int t, int len, int steps, int hit)
     } else {
         first = (prepared ? next : now) % len;
         start = steps == 1 ? nearest(t) % len : first;
+        // a track at 2X has a step for each half of a 1/16: a 1/32 roll takes the front one
+        if (want == 1 && (start & 1) && step_pulses(t) == THIRTYSECOND)
+            start = (prepared ? coming[t] % len : start) & ~1;
         start -= start % steps;
         if (start + steps > len)
             start = len - steps;

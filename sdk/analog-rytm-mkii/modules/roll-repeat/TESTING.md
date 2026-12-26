@@ -250,3 +250,13 @@ rytm-emu `2ac0f1f`, base `0a1bc0c4`, stock 1.74 at 120 BPM. The times are those 
 | Audio block, all 13 tracks full, instructions | Dearest 63,848 without a roll, 63,615 at 1/16, 63,811 at 1/32 and 1/48. Mean 48,323, 48,988, 50,011, 50,814. Blocks over 58,000 in half a second: 35, 35, 67, 101. A key press on top of a full step: 66,900 (RR19: 67,200) |
 
 Linked into PF14's set (base `c97cb067`, fifteen modules, lock unchanged) as RR20: the load table, pattern change, STOP and PLAY, 14 random hold runs and 12 random key runs with RECORD, same results.
+
+## 0.3.2: 1/32 takes the front half (26 December 2026, emulator only)
+
+| Check | Result |
+| --- | --- |
+| TRIG 13 pressed at 12 points across two 1/16s, all tracks at 1X | The step always repeats from its start, 3.0 pulses apart. Same in 0.3.1 |
+| The same with tracks at 1X, 2X and 3/2X | 2X: 0.3.1 took the back half (steps 44, 46) at some points, 0.3.2 only front halves (odd step numbers). 1X and 3/2X as before |
+| The same with TRIG 12 | 2.0 pulses apart, same steps |
+| 10 random hold runs against no roll | After the release every hit and the sequencer's state are the same |
+| 12 random key runs with RECORD | No crash, nothing left over; 503 and 508 end in the copy/paste box that freezes the emulator on stock as well |
