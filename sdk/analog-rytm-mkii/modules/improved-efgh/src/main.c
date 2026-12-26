@@ -847,6 +847,8 @@ static int swing_key(word_t view, char *ev)
     return (int)((fn2_t)WINDOW_KEY_AT)(view, (word_t)ev);
 }
 
+static void choose_light(word_t view, int by);
+
 // All four windows' keys. A pad switches its track, and FX, the thirteenth, its own; TRK or
 // FUNC with one is stock's. A pad taken here keeps its release. ACCENT does nothing to the
 // FX track, so FX does nothing there.
@@ -874,6 +876,11 @@ int efgh_key(word_t view, char *ev)
     }
     if (p == SWING)
         return swing_key(view, ev);
+    if (p == ACCENT && (key == KEY_LEFT || key == KEY_RIGHT) && !(flags & FLAG_FUNC) && !IS_KEY_HELD(KEY_TRK)) {
+        if ((flags & FLAG_DOWN) && !(flags & FLAG_REPEAT))
+            choose_light(view, key == KEY_RIGHT ? 1 : -1);
+        return 1;
+    }
     return (int)((fn2_t)WINDOW_KEY_AT)(view, (word_t)ev);
 }
 
@@ -943,7 +950,18 @@ static int theme(void)
     return th < 0 || th > 5 ? 0 : th >> 1;
 }
 
-static void lend_palette(void)
+// ACCENT's TRIG lights, for bg to choose from with LEFT and RIGHT: a plain trig, an accented
+// one; one on every track is always 31. Stock's own magenta is pale in half of its colour
+// sets, and its plain trig was hardly apart from an unlit key's faint white. They take three
+// entries that ACCENT does not use otherwise.
+#define ACCENT_PLAIN LATE_FAINT
+#define ACCENT_OWN EARLY_PINK
+#define ACCENT_ALL AMBER
+#define CHOICES 5
+static const unsigned char accent_light[CHOICES][2] = { { 4, 18 }, { 6, 20 }, { 6, 24 }, { 9, 24 }, { 12, 26 } };
+static unsigned char choice = 1;
+
+static void lend_palette(int p)
 {
     static const unsigned char rgb[COLOURS][3] = { { 0, 26, 18 }, { 0, 6, 4 }, { 8, 7, 0 }, { 28, 9, 12 }, { 31, 9, 0 }, { 0, 14, 10 } };
     static const unsigned char scale[3] = { 31, 24, 15 };
@@ -953,7 +971,12 @@ static void lend_palette(void)
         int entry = 16 * OUR_HUE + OUR_LEVEL + i;
         if (!lent)
             palette_before[i] = ((const word_t *)PALETTE_AT)[entry];
-        ((palette_t)SET_PALETTE_AT)(entry, rgb[i][0] * k / 31, rgb[i][1] * k / 31, rgb[i][2] * k / 31);
+        if (p == ACCENT && i >= ACCENT_PLAIN && i <= ACCENT_ALL) {
+            int m = i == ACCENT_ALL ? 31 : accent_light[choice][i == ACCENT_OWN];
+            m = (m * k + 15) / 31;
+            ((palette_t)SET_PALETTE_AT)(entry, m, 0, m);
+        } else
+            ((palette_t)SET_PALETTE_AT)(entry, rgb[i][0] * k / 31, rgb[i][1] * k / 31, rgb[i][2] * k / 31);
     }
     lent = 1;
 }
@@ -998,12 +1021,17 @@ void efgh_trig_light(word_t view, int marked, int first, const word_t *a)
         on = follow || own;
         hue = follow && !own ? HUE_SWING : OUR_HUE;
         level = follow ? (own ? OUR_LEVEL + AMBER : FULL) : OUR_LEVEL + (own < 0 ? EARLY_PINK : LATE_FAINT);
-    } else if (p == ACCENT)             // magenta looked too even on a unit: a plain trig is fainter
-        level = !(marked & 0xff) ? 2 : on_all_tracks(p, first + light) ? level : level / 2 + 2;
-    else if (p != NO_PAGE && (marked & 0xff) && !on_all_tracks(p, first + light))
+    } else if (p == ACCENT) {
+        if (!on) {                      // stock's unlit keys glow a faint white, which hides a faint trig
+            ((send_t)SET_RECORD_AT)(a[0], light, LIGHT_BLACK, 0, 0);
+            return;
+        }
+        hue = OUR_HUE;
+        level = OUR_LEVEL + (!(marked & 0xff) ? ACCENT_PLAIN : on_all_tracks(p, first + light) ? ACCENT_ALL : ACCENT_OWN);
+    } else if (p != NO_PAGE && (marked & 0xff) && !on_all_tracks(p, first + light))
         level = level / 2 + 1;          // stock's bright is for a mark on every track
-    if (on && (p == MUTES || p == SWING))
-        lend_palette();
+    if (on && p != SLIDE && p != NO_PAGE)
+        lend_palette(p);
     ((light_t)LED_AT)(a[0], light, on, hue, level);
 }
 
@@ -1023,11 +1051,21 @@ __asm__(
 void efgh_bank_light(word_t leds, int light, int on, int hue, int level)
 {
     if (light == LED_BANK_E && on) {
-        lend_palette();
+        lend_palette(page);
         hue = OUR_HUE;
         level = OUR_LEVEL + TEAL;
     }
     ((light_t)LED_AT)(leds, light, on, hue, level);
+}
+
+static void choose_light(word_t view, int by)
+{
+    static char name[] = "TRIG LIGHTS 1 OF 5";
+
+    choice = (unsigned char)((choice + CHOICES + by) % CHOICES);
+    name[12] = (char)('1' + choice);
+    lend_palette(ACCENT);
+    message(view, name);
 }
 
 static int selecting(void)
@@ -1062,7 +1100,7 @@ void efgh_leds(word_t view, word_t *todo)
         word_t leds = ((fn0_t)LED_MANAGER_AT)(), c, off = efgh_off[p];
         int selected = selecting() ? active_track() : -1, r, g, b, top;
 
-        lend_palette();
+        lend_palette(p);
         c = ((const word_t *)PALETTE_AT)[entry[p]];
         r = (int)(c >> 16 & 31);
         g = (int)(c >> 8 & 31);
@@ -1139,7 +1177,7 @@ static void look_at_fx(void)
     fx_shown = (short)entry;
     if (entry >= 0) {
         if (page == MUTES)
-            lend_palette();
+            lend_palette(page);
         ((fn2_t)SEND_LIGHT_AT)(LED_FX, (word_t)entry);
         return;
     }

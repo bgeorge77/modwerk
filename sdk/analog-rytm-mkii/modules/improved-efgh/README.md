@@ -7,6 +7,7 @@ The four windows of FUNC + BANK E to H (TRIG MUTES, ACCENT, SWING, SLIDE) work a
 - With FUNC or TRK held, the selected track's pad is red and the others keep their color, dimmed.
 - TRK + pad or FX selects a track. Pads make no sound while a window is open.
 - Pad levels stay within stock's 0 to 15 (0.1.1). 0.1.0 sent up to 122, which on a real unit made teal far too bright and magenta white.
+- In ACCENT, LEFT and RIGHT step through five brightness pairs for plain and accented trigs (TRIG LIGHTS 1 OF 5; starts at 2, back there after a power cycle). For choosing one on a unit; to be removed then. Unlit TRIG keys are fully off there: elsewhere stock leaves them a faint white.
 - TRIG keys in TRIG MUTES (teal), ACCENT (magenta) and SLIDE (blue), for the selected track: brightest = marked on every track (as FUNC + TRIG does), medium = marked on this one, faint = a trig without a mark, dark = neither.
 - FUNC + PLAY clears the active track's marks. Keep it down: CLEAR ALL TRACK MASKS? counts down four squares, then every track is cleared. FUNC + PLAY again undoes.
 

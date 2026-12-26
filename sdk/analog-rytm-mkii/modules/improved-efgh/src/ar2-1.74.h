@@ -109,6 +109,8 @@
 #define LED_MODES 44                        // the manager's record of a light, a word each: 0 is off
 #define LED_HUES 816                        // ... its hue, a word each
 #define LED_LEVELS 1588                     // ... its level, a byte each
+#define SET_RECORD_AT 0x400a05aa            // the same, kept in the record and sent when it differs
+#define LIGHT_BLACK 4                       // ... its mode for a light fully off; 0 is a faint white
 #define SEND_RECORD_AT 0x400a043e           // (manager, light, mode, hue, level): a light as its record says
 #define LOW_LEVEL_AT 0x400a0fb0             // () -> the lower of stock's two key levels
 #define SEND_LIGHT_AT 0x40095fc0            // (light, palette entry)
