@@ -39,6 +39,7 @@
 #define RT_TRIG(t) (0x42ac6b48u + 56 * (t))             // the trig event it repeats
 #define TRIG_ON(t) (*(volatile int32_t *)RT_TRIG(t))
 #define TRIG_STEP(t) (*(volatile uint8_t *)(RT_TRIG(t) + 29))   // spare: ours
+#define NO_STEP 0xff                    // in there: a run-up of Negative Retrig, already placed
 #define TRIG_RATE(t) (*(volatile int32_t *)(RT_TRIG(t) + 36))
 #define TRIG_LEN(t) (*(volatile int32_t *)(RT_TRIG(t) + 40))
 #define LENGTHS ((const int32_t *)0x401f88d0)           // [LEN] clock / 2, 0 is INF
@@ -192,7 +193,7 @@ static void start(int t)
     place_t p;
 
     ours &= ~(1u << t);
-    if (!on || RT_ACTIVE[t] || !TRIG_ON(t) || len < 0 || len > 127 || !find_place(t, &p))
+    if (!on || RT_ACTIVE[t] || !TRIG_ON(t) || TRIG_STEP(t) == NO_STEP || len < 0 || len > 127 || !find_place(t, &p))
         return;
     length = LENGTHS[len];
     roll[t].step = TRIG_STEP(t) < p.length ? TRIG_STEP(t) : 0;
