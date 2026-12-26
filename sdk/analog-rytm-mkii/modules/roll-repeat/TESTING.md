@@ -260,3 +260,22 @@ Linked into PF14's set (base `c97cb067`, fifteen modules, lock unchanged) as RR2
 | The same with TRIG 12 | 2.0 pulses apart, same steps |
 | 10 random hold runs against no roll | After the release every hit and the sequencer's state are the same |
 | 12 random key runs with RECORD | No crash, nothing left over; 503 and 508 end in the copy/paste box that freezes the emulator on stock as well |
+
+## 0.4.0: speed keys, and roll changes spread over blocks (WC09, 26 December 2026, emulator only)
+
+rytm-emu, stock 1.74, 127 BPM. Times are those of the events the audio block plays, in pulses. "Same" is against a run without the keys.
+
+| Check | Result |
+| --- | --- |
+| NORMAL: TRIG 9, 10, 12 | Every track changes on the pattern's next step: 12, 8, 4 pulses a step |
+| ADVANCED: each of the 7 track speeds with each key, LEN 16 and INF | Steps of the track's own length times the scale, thirds of a pulse kept |
+| TRIG 11 after 1 to 10 random speed keys and rolls, full patterns, mixed lengths and speeds | 30+ runs: afterwards every hit and the sequencer's state are the same |
+| The same with a pattern that has conditions | Steps right; A:B and 1ST can differ, as they count the loops really played |
+| Rolls at each speed | Half, one, two, four steps of the pattern's scale |
+| Pattern end (1/2X, 3/2X), pattern change (3/4X, 3/2X), STOP and PLAY (1/2X), pause and PLAY (3/2X) | In time, all tracks together |
+| Catch loops, and two roll patterns, against 0.3.2 | Same hits, but for one more old hit in one of 427: a key in the last 2 ms of a pulse counts for the next |
+| Key lights and the SCALE box, playing and stopped | As in the mockup |
+| Random keys with RECORD, WC09 | 20 runs, no crash. 715 ends in the copy/paste box that freezes the emulator; WC08 does the same |
+| Dearest audio block, instructions, against WC08 (0.3.2) | Rolls changing length: 69,051 to 64,862. Making a catch loop: 71,441 to 65,976. Without a roll: about 64,100 |
+
+Not tested: a unit, SONG mode, external clock, live recording while an ADVANCED pattern is scaled, pattern copy and paste.

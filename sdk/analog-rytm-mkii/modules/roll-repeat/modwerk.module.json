@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "id": "roll-repeat",
   "name": "Page, Roll, Catch Looping",
-  "version": "0.3.2-experimental",
+  "version": "0.4.0-experimental",
   "machine": "analog-rytm-mkii",
   "category": "playback",
   "exclusive": false,
@@ -18,7 +18,7 @@
   "presentation": {
     "label": "PAGE, ROLL, CATCH LOOPING",
     "family": "Performance",
-    "summary": "Hold PAGE and TRIG 13 to 16 to roll the last 1/32 to 1/4 of the pattern, with TRIG 12 for triplets, or hold FUNC and two TRIG keys to loop the steps between them; pads choose which tracks take part.",
+    "summary": "Hold PAGE and TRIG 13 to 16 to roll the last 1/32 to 1/4 of the pattern, TRIG 9 to 12 to set its SCALE (1/2X, 3/4X, 1X, 3/2X), or hold FUNC and two TRIG keys to loop the steps between them; pads choose which tracks take part.",
     "overview": "Three ways to loop a playing pattern, with one choice of tracks: stock's page loops, rolls under PAGE, and catch loops between two TRIG keys. Green pads and FX take part, a tap takes a track in or out, and the pattern comes back as if nothing had looped.",
     "highlights": [
       "Repeats a single step, shorter than stock's two-step minimum",
@@ -27,8 +27,8 @@
     ],
     "usage": [
       "Play a pattern, outside GRID and LIVE RECORDING.",
-      "Hold PAGE: TRIG 13 to 16 light dim purple, TRIG 12 teal.",
-      "Hold TRIG 13 for 1/32, 14 for 1/16, 15 for 1/8 or 16 for 1/4. Add TRIG 12 for triplets.",
+      "Hold PAGE: TRIG 13 to 16 light dim purple, TRIG 9 to 12 teal, the brightest the pattern's speed now.",
+      "Hold TRIG 13 for 1/32, 14 for 1/16, 15 for 1/8 or 16 for 1/4. Tap TRIG 12 first for triplets, TRIG 11 to go back.",
       "Press another of the four to change length without a gap.",
       "Let go: the pattern is where it would have been.",
       "Hold FUNC while the pattern plays: all TRIG keys glow a low purple. Hold two of them to loop the steps between.",
@@ -36,10 +36,10 @@
     ]
   },
   "access": {
-    "location": "PAGE held, then TRIG 13 to 16, with TRIG 12 for triplets; or FUNC held, then two TRIG keys, while the sequencer plays.",
+    "location": "PAGE held, then TRIG 13 to 16 for rolls or TRIG 9 to 12 for speed; or FUNC held, then two TRIG keys, while the sequencer plays.",
     "steps": [
-      "Hold PAGE: TRIG 13 to 16 light dim purple, TRIG 12 teal.",
-      "Hold TRIG 13 for 1/32, 14 for 1/16, 15 for 1/8 or 16 for 1/4. Add TRIG 12 for triplets.",
+      "Hold PAGE: TRIG 13 to 16 light dim purple, TRIG 9 to 12 teal, the brightest the pattern's speed now.",
+      "Hold TRIG 13 for 1/32, 14 for 1/16, 15 for 1/8 or 16 for 1/4. Tap TRIG 12 first for triplets, TRIG 11 to go back.",
       "Press another of the four to change length without a gap.",
       "Hold FUNC: the TRIG keys glow a low purple. Hold two of them to loop the steps between.",
       "Tap a pad or FX to take its track in or out."
@@ -54,7 +54,7 @@
     "requires": [],
     "conflicts": [],
     "limitations": [
-      "PAGE + TRIG 12 to 16 no longer end page playback; PAGE + TRIG 5 to 11 and PAGE + NO do.",
+      "PAGE + TRIG 9 to 16 no longer end page playback; PAGE + TRIG 5 to 8 and PAGE + NO do.",
       "A 1/16, 1/8 or 1/4 roll starts and ends one to two steps after the key, because the sequencer prepares steps early.",
       "Off in GRID and LIVE RECORDING. STOP and a pattern change end a roll.",
       "While a catch loop is on the pads and FX choose tracks and do not play, mute or pick a track; before it, FUNC + pad is stock's.",
@@ -73,7 +73,7 @@
       "ev_draw"
     ],
     "claims": [
-      "ui:PAGE + TRIG 12-16",
+      "ui:PAGE + TRIG 9-16",
       "ui:FUNC + two TRIG keys while playing",
       "ui:pads and FX during a FUNC + two TRIG keys loop"
     ]
@@ -89,7 +89,7 @@
   },
   "evidence": {
     "tier": "none",
-    "moduleVersion": "0.3.2-experimental",
+    "moduleVersion": "0.4.0-experimental",
     "sourceSha256": null,
     "reports": [],
     "hardware": null,
