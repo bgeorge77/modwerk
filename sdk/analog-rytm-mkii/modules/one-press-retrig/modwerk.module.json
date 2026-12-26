@@ -1,0 +1,101 @@
+{
+  "schemaVersion": 3,
+  "id": "one-press-retrig",
+  "name": "One-Press Retrig",
+  "version": "0.1.0-experimental",
+  "machine": "analog-rytm-mkii",
+  "category": "playback",
+  "exclusive": false,
+  "author": {
+    "github": "bgeorge77",
+    "credits": [
+      "bgeorge77"
+    ]
+  },
+  "maintainers": [
+    "bgeorge77"
+  ],
+  "presentation": {
+    "label": "RTRG UP",
+    "family": "Performance",
+    "summary": "Hold a trig and press UP once: retrig is on.",
+    "overview": "On stock, UP on a held trig only opens its RETRIG window, and a second UP switches retrig on. With this module the first UP does both. Everything else in the window is stock's.",
+    "highlights": [
+      "One press instead of two",
+      "Works on several held trigs at once",
+      "DOWN and RTRG open the window as on stock"
+    ],
+    "usage": [
+      "Hold a trig in GRID RECORDING and press UP: the RETRIG window opens with retrig on.",
+      "Press UP or DOWN again to step RATE.",
+      "To open the window without switching retrig on, press RTRG or DOWN."
+    ]
+  },
+  "access": {
+    "location": "A trig held in GRID RECORDING.",
+    "steps": [
+      "Hold a trig in GRID RECORDING and press UP: the RETRIG window opens with retrig on.",
+      "Press UP or DOWN again to step RATE.",
+      "To open the window without switching retrig on, press RTRG or DOWN."
+    ],
+    "screenshots": []
+  },
+  "controls": [],
+  "compatibility": {
+    "releases": [
+      "1.74"
+    ],
+    "requires": [],
+    "conflicts": [],
+    "limitations": [
+      "With the window open and retrig on, UP steps RATE, as on stock.",
+      "Quick Trig Conditions 0.2.0 uses UP on a held trig; beside it this module does nothing."
+    ]
+  },
+  "platform": {
+    "kind": "elemod",
+    "core": "0.7",
+    "build": "build.json",
+    "events": [],
+    "claims": [
+      "ui:UP on a held trig switches retrig on"
+    ]
+  },
+  "resources": {
+    "memoryBytes": 0,
+    "fastBytes": 0,
+    "load": {
+      "display": "None",
+      "method": "static",
+      "conditions": "Runs in the UI task when UP opens a trig's RETRIG window; nothing in the audio interrupt."
+    }
+  },
+  "evidence": {
+    "tier": "none",
+    "moduleVersion": "0.1.0-experimental",
+    "sourceSha256": null,
+    "reports": [],
+    "hardware": null,
+    "verifiedBy": null
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "Emulator only."
+  },
+  "license": {
+    "spdx": "GPL-3.0-or-later",
+    "file": "LICENSE",
+    "declaration": "Original work by the author."
+  },
+  "media": [
+    {
+      "path": "media/thumbnail.svg",
+      "kind": "thumbnail",
+      "caption": "One-Press Retrig thumbnail",
+      "alt": "Placeholder thumbnail for One-Press Retrig",
+      "credit": "bgeorge77",
+      "license": "GPL-3.0-or-later",
+      "source": "Original placeholder from the Modwerk SDK template; replace with your own artwork."
+    }
+  ]
+}

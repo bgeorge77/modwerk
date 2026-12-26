@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "sources": [
+    "src/main.c"
+  ],
+  "defsym": {},
+  "cflags": [],
+  "weak": [],
+  "subscribe": [],
+  "contribute": [],
+  "collections": {},
+  "copied": [],
+  "regions": [],
+  "claims": [
+    "ui:UP on a held trig switches retrig on"
+  ],
+  "requires": [],
+  "derive": null,
+  "releases": {
+    "1.74": {
+      "defsym": {},
+      "cflags": [],
+      "sites": [
+        {
+          "addr": "0x4003d390",
+          "len": 6,
+          "stockSha256": "e34828592183040d7f39a0caa3d86ce3dd052deb2e8a6f3eb5a4103bda5ad45b",
+          "op": "jsr",
+          "target": "one_press_gate"
+        }
+      ]
+    }
+  }
+}
