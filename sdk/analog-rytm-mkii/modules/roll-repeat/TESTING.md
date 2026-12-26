@@ -279,3 +279,24 @@ rytm-emu, stock 1.74, 127 BPM. Times are those of the events the audio block pla
 | Dearest audio block, instructions, against WC08 (0.3.2) | Rolls changing length: 69,051 to 64,862. Making a catch loop: 71,441 to 65,976. Without a roll: about 64,100 |
 
 Not tested: a unit, SONG mode, external clock, live recording while an ADVANCED pattern is scaled, pattern copy and paste.
+
+## 0.4.1: one job a block (WC12, 26 December 2026, emulator only)
+
+bg's unit read end handlers of 10 to 13 % in the dearest block after WC09 was out (build not stated), against 2 to 5 % on average. Per-block profile with the cache model of `cpu-budget` (16 KB, 1.5 cycles an instruction, 25 a miss; points of a block, not the unit's): most of the cost is fetching the code, about 200 lines a block.
+
+| Dearest block of roll-repeat, model points | 0.4.0 | 0.4.1 |
+| --- | --- | --- |
+| 1/32 held | 7.1 | 5.0 |
+| 1/16 and 1/32 in turn | 7.2 | 5.4 |
+| Rolls and speed keys together | 9.0 | 5.6 |
+| Making a catch loop | 7.5 | 5.6 |
+| Nothing held | 1.2 | 1.2 |
+
+Up to about 185 BPM a block now looks at one track or prepares one step, never both. The second step a block is only for hits due on the next pulse.
+
+| Check | Result |
+| --- | --- |
+| Rolls in turn, random rolls, random rolls and speed keys, at 127, 172, 217 and 252 BPM, 8 catch loops | Every hit the same as 0.4.0 |
+| Own speeds, pattern end, pattern change, stop, pause | Same as 0.4.0 |
+| 15 random speed key runs, then TRIG 11 | Same as without the keys afterwards |
+| 24 random key runs with RECORD | No crash. 809 and 825 end in the COPY PATTERN box that freezes the emulator on stock too |
