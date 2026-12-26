@@ -5,8 +5,9 @@
 //
 // Stock's pattern select asks the sequencer for the restart with one call. This
 // mod takes that call's place: it asks as stock does, then moves the restart up
-// if the pick was early enough in the step. With FUNC held at the pick, the
-// pattern restarts on every step until FUNC is let go. Nothing saved.
+// if the pick was early enough in the step. While FUNC and the pick's TRIG
+// key are both held, whichever went down first, the pattern restarts on every
+// step. Nothing saved.
 
 #include "ar2-1.74.h"
 
@@ -25,9 +26,12 @@ static volatile unsigned owed;              // sequencer time the new pattern is
 static volatile unsigned char quiet;        // pulses still to pass without a MIDI clock byte
 static unsigned last;                       // SEQ_PULSE_LEFT as the last block found it
 static unsigned clock_send;                 // stock's MIDI clock setting, while this holds it off
-static volatile unsigned char repeating;    // FUNC was held at the pick and still is
+static volatile unsigned char repeating;    // FUNC and the pick's TRIG key are held
 static volatile unsigned char asked_again;  // the restart stock waits with is the repeat's
 static int repeated;                        // the pattern that repeats
+static volatile unsigned char armed;        // the last pick's TRIG key is still down: FUNC repeats it
+static int armed_pattern;
+static unsigned armed_view;                 // the view that picked, for the banner
 
 static inline unsigned mask_interrupts(void)
 {
@@ -79,6 +83,12 @@ static void start_now(void)
     restore_interrupts(sr);
 }
 
+// The TRIG key a pattern is picked with, in any bank.
+static int trig_held(int pattern)
+{
+    return IS_KEY_HELD(pattern & (TRIG_KEYS - 1)) != 0;
+}
+
 static int restart_waits(void)
 {
     return U32(START_ASKED) || (int)U32(START_IN) > 0;
@@ -93,14 +103,14 @@ static void stop_repeating(void)
     repeating = asked_again = 0;
 }
 
-// FUNC is held: whenever no restart waits, ask stock for the next one, which it
+// FUNC and TRIG are held: whenever no restart waits, ask stock for the next one, which it
 // makes when its step counter moves on. So the pattern's first step sounds on
 // every step, on stock's own grid.
 static void repeat(void)
 {
     unsigned sr = mask_interrupts();
 
-    if (U32(SEQ_PLAYING) != 1 || !IS_KEY_HELD(KEY_FUNC))
+    if (U32(SEQ_PLAYING) != 1 || !IS_KEY_HELD(KEY_FUNC) || !trig_held(repeated))
         stop_repeating();
     else if (!catching && !restart_waits()) {
         if (*(volatile signed char *)SEQ_PATTERN != repeated)
@@ -115,7 +125,7 @@ static void repeat(void)
     restore_interrupts(sr);
 }
 
-// Once an audio block, at its end. Nothing but two tests while no restart is on.
+// Once an audio block, at its end. Nothing but three tests while no restart is on.
 // First it waits for stock's next pulse, which must be the restart: if anything
 // else took the request meanwhile, this stands down and stock's timing holds.
 // Then it catches up: the new pattern started `owed` of sequencer time after the
@@ -131,6 +141,8 @@ void direct_start_block(void)
 
     if (repeating)
         repeat();
+    if (armed && !trig_held(armed_pattern))
+        armed = 0;
     if (!catching)
         return;
     sr = mask_interrupts();
@@ -181,6 +193,14 @@ static void banner(unsigned view, const char *text)
     SHARED_DROP(&made.count);
 }
 
+static void start_repeating(unsigned view, int pattern, int quietly)
+{
+    repeated = pattern;
+    repeating = 1;
+    if (!quietly)
+        banner(view, "REPEAT STEP 1");
+}
+
 // Stock's pattern select picks a pattern, in stock's call's place: restart is 1 in
 // DIRECT START and 0 in DIRECT JUMP, which goes on from the step it is on and so
 // stays stock's. A pick while an earlier one still waits for its step does too,
@@ -191,6 +211,7 @@ __attribute__((used)) static void picked(unsigned view, int pattern, int restart
     unsigned sr = mask_interrupts(), was = repeating, asked;
 
     stop_repeating();
+    armed = 0;
     restore_interrupts(sr);
     asked = U32(START_ASKED) | U32(START_IN);
     ASK_CHANGE(pattern, restart);
@@ -198,12 +219,13 @@ __attribute__((used)) static void picked(unsigned view, int pattern, int restart
         return;
     if (!asked)
         start_now();
-    if (U32(SEQ_PLAYING) == 1 && IS_KEY_HELD(KEY_FUNC)) {
-        repeated = pattern;
-        repeating = 1;
-        if (!was)
-            banner(view, "REPEAT STEP 1");
-    }
+    if (U32(SEQ_PLAYING) != 1 || !trig_held(pattern))
+        return;
+    armed_pattern = pattern;
+    armed_view = view;
+    armed = 1;
+    if (IS_KEY_HELD(KEY_FUNC))
+        start_repeating(view, pattern, was);
 }
 
 __asm__(
@@ -224,19 +246,28 @@ int direct_start_repeats(unsigned view)
     return PATTERN_MODE(U32(view + VIEW_SETTINGS)) == MODE_DIRECT_START;
 }
 
-// A second TRIG key while one is down is no longer a pick (stock's chains, or a
-// catch loop where Page, Roll, Catch Looping is installed): the repeat makes way.
+// FUNC pressed while the pick's TRIG key is still down repeats too, from the next
+// step on. A second TRIG key while one is down is no longer a pick (stock's chains,
+// or a catch loop where Page, Roll, Catch Looping is installed): the repeat makes way.
 int direct_start_key(void *brain, void *event)
 {
     unsigned key = U32((unsigned)event + EVENT_KEY), other, sr;
 
     (void)brain;
-    if (!repeating || key >= TRIG_KEYS || (U32((unsigned)event + EVENT_FLAGS) & (DOWN | REPEAT)) != DOWN)
+    if (!(repeating || armed) || (U32((unsigned)event + EVENT_FLAGS) & (DOWN | REPEAT)) != DOWN)
+        return 0;
+    if (key == KEY_FUNC) {
+        if (armed && !repeating && U32(SEQ_PLAYING) == 1 && trig_held(armed_pattern))
+            start_repeating(armed_view, armed_pattern, 0);
+        return 0;
+    }
+    if (key >= TRIG_KEYS)
         return 0;
     for (other = 0; other < TRIG_KEYS; other++)
         if (other != key && IS_KEY_HELD(other)) {
             sr = mask_interrupts();
             stop_repeating();
+            armed = 0;
             restore_interrupts(sr);
             break;
         }

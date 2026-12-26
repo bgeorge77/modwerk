@@ -1,6 +1,6 @@
 # Improved DIRECT START
 
-In stock's DIRECT START mode, a pattern picked on the beat or a little after it starts at once and stays on the grid. Stock makes it wait for the next 16th. Version 0.2.0-experimental, for the Analog Rytm MKII on OS 1.74. Split off from Bank Lock 0.1.0, where it ran on one unit; emulator only since the split.
+In stock's DIRECT START mode, a pattern picked on the beat or a little after it starts at once and stays on the grid. Stock makes it wait for the next 16th. Version 0.2.1-experimental, for the Analog Rytm MKII on OS 1.74. Split off from Bank Lock 0.1.0, where it ran on one unit; emulator only since the split.
 
 ## Tutorial
 
@@ -8,11 +8,11 @@ In stock's DIRECT START mode, a pattern picked on the beat or a little after it 
 2. Press PLAY, hold a BANK key and press a TRIG key on the beat.
 3. The new pattern starts at once, on the grid, even if the press came a little late.
 
-## Repeat with FUNC held
+## Repeat while FUNC and TRIG are held
 
-1. In DIRECT START mode, playing, hold a BANK key, add FUNC and tap a TRIG key. REPEAT STEP 1 shows.
-2. The picked pattern's first step sounds on every step for as long as FUNC is down (every 16th at pattern speed 1x). Tap another TRIG key to repeat that pattern instead; let go of the first one before.
-3. Let go of FUNC: the pattern runs on from step 1.
+1. In DIRECT START mode, playing, hold a BANK key, then hold FUNC and a TRIG key, in either order. REPEAT STEP 1 shows.
+2. The picked pattern's first step sounds on every step for as long as both are down (every 16th at pattern speed 1x). With FUNC still down, press the TRIG key again, or another one after letting go of the first, to repeat again.
+3. Let go of either one: the pattern runs on from step 1.
 
 BANK goes down before FUNC, as FUNC + BANK picks the pattern mode. Two TRIG keys down at once end the repeat. STOP ends it. With Bank Lock 0.2.1 the lock stands in for the BANK key.
 
@@ -36,4 +36,4 @@ MIDI clock out is not disturbed. On an external clock nothing changes. SEQUENTIA
 
 ## How it works
 
-One site: `0x4003e9d0`, where stock's pattern select asks the sequencer for the change (`0x4009c608`). The mod asks as stock does and, inside the window, sets stock's own countdown (`0x405c8d94`) to one pulse, so stock restarts by itself. For the few milliseconds after it, a routine at the end of the audio block (`ev_render_out`) gives the sequencer its next quarter pulses early, moving the sequencer's time on with them, until the pattern has made up the pulses it started late, and holds MIDI clock off for exactly those pulses. Outside those milliseconds the routine is two tests. While the repeat is on, it asks stock for the next restart whenever none waits, so every restart is stock's own and on its grid. No storage.
+One site: `0x4003e9d0`, where stock's pattern select asks the sequencer for the change (`0x4009c608`). The mod asks as stock does and, inside the window, sets stock's own countdown (`0x405c8d94`) to one pulse, so stock restarts by itself. For the few milliseconds after it, a routine at the end of the audio block (`ev_render_out`) gives the sequencer its next quarter pulses early, moving the sequencer's time on with them, until the pattern has made up the pulses it started late, and holds MIDI clock off for exactly those pulses. Outside those milliseconds the routine is three tests. While the repeat is on, it asks stock for the next restart whenever none waits, so every restart is stock's own and on its grid. No storage.

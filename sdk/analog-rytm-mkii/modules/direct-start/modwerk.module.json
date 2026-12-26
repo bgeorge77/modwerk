@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "id": "direct-start",
   "name": "Improved DIRECT START",
-  "version": "0.2.0-experimental",
+  "version": "0.2.1-experimental",
   "machine": "analog-rytm-mkii",
   "category": "playback",
   "exclusive": false,
@@ -19,7 +19,7 @@
     "label": "DIRECT START",
     "family": "Performance",
     "summary": "In DIRECT START mode, a pattern picked on the beat or a little after it starts at once and stays on the grid. Stock makes it wait for the next 16th.",
-    "overview": "Changes when stock's DIRECT START restarts, and nothing else. A pick up to a third of a 16th after the beat counts for that beat. With FUNC held at the pick, its first step repeats on every step until FUNC is let go. No settings.",
+    "overview": "Changes when stock's DIRECT START restarts, and nothing else. A pick up to a third of a 16th after the beat counts for that beat. While FUNC and the pick's TRIG key are both held, its first step repeats on every step. No settings.",
     "highlights": [
       "Tap on the beat, hear it on the beat",
       "The new pattern stays in step with the old one's 16ths",
@@ -29,7 +29,7 @@
       "Press FUNC + BANK B: PTN: DIRECT START, stock's own pattern mode.",
       "Play, hold a BANK key and press a TRIG key on the beat.",
       "The new pattern starts at once, on the grid, even if the press came a little late.",
-      "Hold BANK, add FUNC and press a TRIG key: the pattern's first step repeats until you let go of FUNC, then the pattern runs on."
+      "Hold BANK, then hold FUNC and a TRIG key, in either order: the pattern's first step repeats until you let go of either one, then the pattern runs on."
     ]
   },
   "access": {
@@ -38,7 +38,7 @@
       "Press FUNC + BANK B: PTN: DIRECT START, stock's own pattern mode.",
       "Play, hold a BANK key and press a TRIG key on the beat.",
       "The new pattern starts at once, on the grid, even if the press came a little late.",
-      "Hold BANK, add FUNC and press a TRIG key: the pattern's first step repeats until you let go of FUNC, then the pattern runs on."
+      "Hold BANK, then hold FUNC and a TRIG key, in either order: the pattern's first step repeats until you let go of either one, then the pattern runs on."
     ],
     "screenshots": []
   },
@@ -75,7 +75,7 @@
   },
   "evidence": {
     "tier": "none",
-    "moduleVersion": "0.2.0-experimental",
+    "moduleVersion": "0.2.1-experimental",
     "sourceSha256": null,
     "reports": [],
     "hardware": null,
