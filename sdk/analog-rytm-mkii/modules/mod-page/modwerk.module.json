@@ -1,0 +1,104 @@
+{
+  "schemaVersion": 3,
+  "id": "mod-page",
+  "name": "Modulation Page",
+  "version": "0.1.0-experimental",
+  "machine": "analog-rytm-mkii",
+  "category": "playback",
+  "exclusive": false,
+  "author": {
+    "github": "bgeorge77",
+    "credits": [
+      "bgeorge77"
+    ]
+  },
+  "maintainers": [
+    "bgeorge77"
+  ],
+  "presentation": {
+    "label": "MOD PAGE",
+    "family": "Sound",
+    "summary": "FUNC + FIX shows and sets the sound's velocity and aftertouch mods.",
+    "overview": "Stock keeps these mods deep in SOUND SETTINGS. FUNC + FIX, stock's FIXED VELOCITY box, now holds them beside the fixed velocity.",
+    "highlights": [
+      "Velocity and aftertouch mods one key press away",
+      "Stock's own mod slots and list",
+      "Fixed velocity stays on the page"
+    ],
+    "usage": [
+      "Press FUNC + FIX for the sound's velocity mods. FUNC + FIX again, or RIGHT, shows its aftertouch mods.",
+      "LEVEL sets the fixed velocity, as on stock; FIX is boxed while it is on.",
+      "Knobs A to D pick what each of the four mods moves: YES keeps the choice, NO puts the old one back.",
+      "Knobs E to H set the amounts; FUNC + the knob sets 0."
+    ]
+  },
+  "access": {
+    "location": "FUNC + FIX.",
+    "steps": [
+      "Press FUNC + FIX for the sound's velocity mods. FUNC + FIX again, or RIGHT, shows its aftertouch mods.",
+      "LEVEL sets the fixed velocity, as on stock; FIX is boxed while it is on.",
+      "Knobs A to D pick what each of the four mods moves: YES keeps the choice, NO puts the old one back.",
+      "Knobs E to H set the amounts; FUNC + the knob sets 0."
+    ],
+    "screenshots": []
+  },
+  "controls": [],
+  "compatibility": {
+    "releases": [
+      "1.74"
+    ],
+    "requires": [],
+    "conflicts": [],
+    "limitations": [
+      "Sound tracks only: on the FX track the box is stock's."
+    ]
+  },
+  "platform": {
+    "kind": "elemod",
+    "core": "0.7",
+    "build": "build.json",
+    "events": [
+      "ev_tick"
+    ],
+    "claims": [
+      "ui:knobs A..H, LEFT, RIGHT and FUNC + FIX in the FIXED VELOCITY box"
+    ]
+  },
+  "resources": {
+    "memoryBytes": 0,
+    "fastBytes": 0,
+    "load": {
+      "display": "None",
+      "method": "static",
+      "conditions": "Runs on the UI tick, only while the box is open; nothing in the audio interrupt."
+    }
+  },
+  "evidence": {
+    "tier": "none",
+    "moduleVersion": "0.1.0-experimental",
+    "sourceSha256": null,
+    "reports": [],
+    "hardware": null,
+    "verifiedBy": null
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "Emulator only; not tested on a unit."
+  },
+  "license": {
+    "spdx": "GPL-3.0-or-later",
+    "file": "LICENSE",
+    "declaration": "Original work by the author."
+  },
+  "media": [
+    {
+      "path": "media/thumbnail.svg",
+      "kind": "thumbnail",
+      "caption": "Modulation Page thumbnail",
+      "alt": "Placeholder thumbnail for Modulation Page",
+      "credit": "bgeorge77",
+      "license": "GPL-3.0-or-later",
+      "source": "Original placeholder from the Modwerk SDK template; replace with your own artwork."
+    }
+  ]
+}

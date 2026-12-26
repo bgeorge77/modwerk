@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "sources": [
+    "src/main.c"
+  ],
+  "defsym": {},
+  "cflags": [],
+  "weak": [],
+  "subscribe": [
+    {
+      "event": "ev_tick",
+      "fn": "mod_page_tick",
+      "order": 60
+    }
+  ],
+  "contribute": [],
+  "collections": {},
+  "copied": [],
+  "regions": [],
+  "claims": [
+    "ui:knobs A..H, LEFT, RIGHT and FUNC + FIX in the FIXED VELOCITY box"
+  ],
+  "requires": [],
+  "derive": null,
+  "releases": {
+    "1.74": {
+      "defsym": {},
+      "cflags": [],
+      "sites": [
+        {
+          "addr": "0x40234ec8",
+          "len": 4,
+          "stockSha256": "c01cbb9012fb02346e52ff5f5c47a1432359d656396cb9ceae8cbd36883e4353",
+          "op": "ptr",
+          "target": "mod_page_key"
+        },
+        {
+          "addr": "0x40234ed0",
+          "len": 4,
+          "stockSha256": "6917905ae235a3d37bb1f1c5d966b9afff9c80178165122d3bb012ca44ba4fd6",
+          "op": "ptr",
+          "target": "mod_page_draw"
+        },
+        {
+          "addr": "0x40234f1c",
+          "len": 4,
+          "stockSha256": "6c3201bb9efa038116d38e8e674a2c845e260c534067f908f6b59db1fd2f0e89",
+          "op": "ptr",
+          "target": "mod_page_enc"
+        }
+      ]
+    }
+  }
+}
