@@ -1,6 +1,6 @@
 # Testing
 
-## 0.2.2-experimental, 26 December 2026: emulator only, not released as a build yet
+## 0.2.2-experimental, 26 December 2026: RAT04, emulator only, not yet run on a unit
 
 - Fixed, found by the author on RAT02 (0.2.0 and 0.2.1 have it): after letting go during the count its boxes stayed on the screen. Checked with DOWN held for 12 lengths from 0.25 to 2.1 s, each with DOWN let go first, FUNC first, and FUNC right after the hit: the boxes are gone within half a second, before FOUR nothing moved, and FUNC + UP works afterwards.
 - Fixed: with a master length shorter than a track (12 against 16) in the ADVANCED scale mode, the count turned the whole track, so other steps were heard afterwards. Now the sound is identical, in both scale modes, with the ONE at 4 or 5 different steps.
