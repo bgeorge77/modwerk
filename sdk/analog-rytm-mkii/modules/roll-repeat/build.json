@@ -101,6 +101,13 @@
           "target": "roll_repeat_site"
         },
         {
+          "addr": "0x4009c02a",
+          "len": 8,
+          "stockSha256": "e7935464f6aea76650f55814efc9b45785485164937f3bd5ed6f2a4d384b8d4b",
+          "op": "jmp",
+          "target": "roll_repeat_prepare_first"
+        },
+        {
           "addr": "0x400a4784",
           "len": 6,
           "stockSha256": "971da25abfe144f7cf7d1f873ee7d864594f362c62b4026b5b96f3bf50163316",

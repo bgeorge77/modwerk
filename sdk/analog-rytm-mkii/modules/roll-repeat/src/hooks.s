@@ -30,6 +30,15 @@ roll_repeat_lists_site:
 	lea	24(%sp),%sp
 	rts
 
+| 0x4009c02a, the start of stock's preparing of every track's first event for PLAY: its first two
+| instructions.
+	.globl	roll_repeat_prepare_first
+roll_repeat_prepare_first:
+	jsr	roll_repeat_settle
+	lea	-52(%sp),%sp
+	movem.l	%d2-%d7/%a2-%a6,(%sp)
+	jmp	0x4009c032
+
 | 0x40099aee and 0x40099b30, the beat's interrupt: stock tests what is left of the pulse and
 | of its quarter.
 	.globl	speed_whole_site

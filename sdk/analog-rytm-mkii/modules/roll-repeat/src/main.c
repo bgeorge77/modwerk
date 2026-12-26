@@ -1018,6 +1018,18 @@ __attribute__((used)) void roll_repeat_work(void)
     restore_interrupts(sr);
 }
 
+// Before stock prepares the step PLAY begins on (roll_repeat_prepare_first): it does so at once
+// at STOP and pause, maybe before an audio block has taken a roll off its lists.
+__attribute__((used)) void roll_repeat_settle(void)
+{
+    unsigned sr = mask_interrupts();
+    if (U32(PLAYING_AT) != 1 && (want || rolling || done || ranging || part)) {
+        put = 0;
+        roll_repeat_work();
+    }
+    restore_interrupts(sr);
+}
+
 // The audio block's way past this module when it has nothing to do: two lines of the instruction
 // cache, which every block fetches again.
 __asm__(

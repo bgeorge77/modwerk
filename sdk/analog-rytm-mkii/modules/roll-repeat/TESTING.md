@@ -336,4 +336,10 @@ Nothing new to use. `roll_repeat_block` is a test of a few instructions; the wor
 
 Its dearest block is as before (4 to 5). Against 0.5.0 every hit is the same in 8 catch loops, random rolls and speed keys, page loops, pads and pause during a roll, STOP and PLAY, a pattern change (two patterns). A roll key let go on the edge of a pulse can fall to one side or the other, as before. 32 random key runs with RECORD: no crash.
 
-Known, in 0.5.0 too: STOP while a roll key is held, then PLAY: the first hit can be the rolled step, not step 1. The second step is right. Not tested: a unit, SONG mode.
+STOP while a roll key is held, then PLAY: the first hit is the rolled step, not step 1 (in 0.5.0 too; fixed in 0.5.2). Not tested: a unit, SONG mode.
+
+## 0.5.2: STOP or pause in a roll, then PLAY (26 December 2026, emulator only, in no build yet)
+
+At STOP and at pause stock prepares the events PLAY begins with (0x4009c02a), and it did so before the roll was off the step lists, so the first hit after PLAY was the rolled step. The roll is now taken off first, at the start of that routine (one new site, 0x4009c02a, 8 bytes).
+
+Checked on WC14's set with this module, the first two steps of every track after PLAY against the same keys without the roll: 36 cases each with 13 tracks of their own SCALE (LEN INF and 16) and with SCALE 1/2X: TRIG 13, 14 and 16, let go before STOP, at speed 3/2, over a page loop; STOP and pause at three moments. All the same; 0.5.1 differs in 34 of the 36 (LEN 16). A catch loop needs FUNC held and ends with it; FUNC + STOP and FUNC + PLAY are stock's. Rolls, page loops, pads, speed keys and catch loops: the hits of 0.5.1. 16 random key runs with RECORD: no crash. Not tested: a unit, SONG mode, STOP from MIDI clock.
