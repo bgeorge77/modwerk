@@ -62,3 +62,5 @@ Same on stock's AMT
 Only a real unit can show
 - Real processor load: the emulator counts instructions, not cycles.
 - How it sounds, and whether the crushed noise floor is audible at high settings.
+
+0.2.1: the same sound code. With both knobs at 0 it leaves the audio block after one test (0.04 points of a block for 0.11 in the emulator's load model). In WC14, emulator only.

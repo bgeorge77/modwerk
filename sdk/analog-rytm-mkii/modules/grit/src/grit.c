@@ -91,6 +91,7 @@ struct side {
     int v;                              // the value that set is for
 } __attribute__((aligned(16)));
 static struct side delay, reverb;
+__attribute__((used)) int grit_ringing;  // a side still holds something of what it crushed
 
 void grit_crush(int32_t *p, struct ret *r, const struct set *s);
 
@@ -129,11 +130,29 @@ static void play(struct side *s, int word, int32_t *p)
     grit_crush(p, &s->ret, &s->set);
 }
 
-void grit_render_out(void)
+__attribute__((used)) void grit_render(void)
 {
     play(&delay, WORD_DBIT, (int32_t *)0x80007c44);
     play(&reverb, WORD_RBIT, (int32_t *)0x80007b44);
+    grit_ringing = delay.ret.level | reverb.ret.level;
 }
+
+// The audio block's way past this module when it has nothing to do: two lines of the instruction
+// cache, which every block fetches again.
+// Both knobs at 0 (their words are 8.8) and both sides at rest.
+__asm__(
+    "\t.text\n"
+    "\t.balign 16\n"
+    "\t.globl grit_render_out\n"
+    "grit_render_out:\n"
+    "\tmvs.w 0x8000fbd2,%d0\n"           // ENGINE_FX[WORD_DBIT]
+    "\tmvs.w 0x8000fb98,%d1\n"           // ENGINE_FX[WORD_RBIT]
+    "\tor.l %d1,%d0\n"
+    "\tasr.l #8,%d0\n"
+    "\tor.l grit_ringing,%d0\n"
+    "\tbne.s 1f\n"
+    "\trts\n"
+    "1:\tjmp grit_render\n");
 
 // ---------------------------------------------------------------- the page
 
