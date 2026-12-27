@@ -63,7 +63,11 @@
 #define ROOMY 20                    // blocks a pulse (up to 185 BPM) for one job a block: a look
                                     // at one track or one step prepared. Either is mostly the
                                     // fetching of its code, which no other block needs
-#define SAY_TICKS 40                // of ev_tick, about a second
+#define SAY_TICKS 20                // of ev_tick, 20 a second
+#define BANNER_TICKS 10             // PAGE held this long with nothing else done brings the banner
+#define LOCK_TICKS 3                // a speed key held this long after PAGE is let go locks: hands
+                                    // that let go of both at once do not
+#define CTRL_REDRAW 0x20            // in ev_tick's controller: 1 has the screen drawn again
 #define SHARE 2                     // steps prepared in a block when a roll starts or ends and the
                                     // next pulse is near (about 2000 instructions each), else one
 #define PART 3                      // tracks taken to another roll in a block (about 450 each)
@@ -103,7 +107,6 @@ typedef void (*prepare_t)(int track, int pattern, int step, int slot);
 #define PROJECT_SEQ ((seq_t)PROJECT_SEQ_AT)
 #define SELECTED_TRACK ((selected_t)SELECTED_TRACK_AT)
 #define EDITED_CHOICES ((chosen_t)EDITED_CHOICES_AT)
-#define VIEW_REDRAW ((void (*)(unsigned view))VIEW_REDRAW_AT)
 #define TEXT_DRAW ((void (*)(void *bmp, unsigned font, int x, int y, int centred, int, int width, const char *fmt, ...))TEXT_DRAW_AT)
 #define FILLRECT ((fillrect_t)FILLRECT_AT)
 #define FRAME ((fillrect_t)FRAME_AT)
@@ -852,6 +855,14 @@ static void keep_home(void)
     home_live = live;
 }
 
+// PLAY has just set the beat's count to 0. The audio interrupt may have taken the places
+// before that, against the old count: they are taken again.
+void roll_repeat_began(void)
+{
+    home_pattern = -1;
+    roll_repeat_wake();
+}
+
 // Sends every track to its place. What waits to sound is taken back and the next step
 // is queued here, as after a roll.
 static void put_tracks(void)
@@ -1425,29 +1436,99 @@ static void hand_over(void)
     roll(i < ROLL_KEYS ? 1 << i : 0);
 }
 
-// The word on the screen after a tap, drawn in the PAGE screen's place.
+// The box on the screen for a speed, drawn over whatever page is open.
 static const char *said;
 static int said_ticks;              // how long it still shows
+static unsigned char said_lock;     // it says that a speed is locked: it outlives the PAGE screen
 static unsigned page_view;          // stock's PAGE screen while it is up
+static char *screen;                // ev_tick's controller
 
-static void say(const char *text)
+static void redraw(void)
+{
+    if (screen)
+        screen[CTRL_REDRAW] = 1;
+}
+
+static void say(const char *text, int lock)
 {
     said = text;
     said_ticks = SAY_TICKS;
-    if (page_view)
-        VIEW_REDRAW(page_view);
+    said_lock = lock;
+    redraw();
 }
 
-// TRIG 9 to 12 under PAGE, or with a roll on: the speed from the next step on. TRIG 11 also
-// takes the pattern to where it would have been.
+// The banner that says what the TRIG keys do under PAGE. Any key, pad or knob ends it.
+static unsigned char banner;        // it is up
+static unsigned char touched;       // something was pressed or turned since PAGE went down
+static int page_ticks;              // how long PAGE has been down
+
+static void touch(void)
+{
+    touched = 1;
+    if (banner)
+        redraw();
+    banner = 0;
+}
+
+int roll_repeat_turn(void *brain, void *event)
+{
+    (void)brain;
+    (void)event;
+    touch();
+    return 0;
+}
+
+static const char *const speed_name[2][SPEED_KEYS] = {
+    { "SPEED 1/2", "SPEED 3/4", "SPEED 1", "SPEED 3/2" },
+    { "SPEED 1/2 LOCKED", "SPEED 3/4 LOCKED", "SPEED 1", "SPEED 3/2 LOCKED" } };
+static int speed_locked = SPEED_OWN;    // the speed with no key held
+static signed char speed_last;          // the key pressed last
+static signed char lock_ticks;          // until the key still held after PAGE locks its speed
+
+// The speed is the key's that was pressed last, of those held, else the one that is locked.
+static void speed_follow(void)
+{
+    int i;
+    if (!speed_taken) {
+        lock_ticks = 0;
+        speed_wanted = speed_locked;
+        return;
+    }
+    if (!(speed_taken >> speed_last & 1)) {
+        for (i = 0; !(speed_taken >> i & 1); i++)
+            ;
+        speed_last = i;
+    }
+    speed_wanted = speeds[(int)speed_last];
+}
+
+// Once a tick: PAGE let go before the speed's key locks the speed.
+static void speed_lock(int page)
+{
+    if (page) {
+        page_ticks++;
+        lock_ticks = 0;
+        return;
+    }
+    if (page_ticks && speed_taken)
+        lock_ticks = LOCK_TICKS;
+    else if (lock_ticks && !--lock_ticks && speed_wanted != SPEED_OWN) {
+        speed_locked = speed_wanted;
+        say(speed_name[1][(int)speed_last], 1);
+    }
+    page_ticks = 0;
+}
+
+// TRIG 9 to 12 under PAGE, or with a roll on: the speed from the next step on, for as long as
+// the key is down. TRIG 11, and letting go, also take the pattern to where it would have been.
 static int speed_key(int key, unsigned flags)
 {
-    static const char *const name[SPEED_KEYS] = { "SPEED 1/2", "SPEED 3/4", "SPEED 1", "SPEED 3/2" };
-    int bit = 1 << (key - KEY_SPEED);
+    int i = key - KEY_SPEED, bit = 1 << i;
     if (!(flags & FLAG_DOWN)) {
         if (!(speed_taken & bit))
             return 0;
         speed_taken &= ~bit;
+        speed_follow();
         return 1;
     }
     if (speed_taken & bit)
@@ -1456,8 +1537,11 @@ static int speed_key(int key, unsigned flags)
             || recording())
         return 0;
     speed_taken |= bit;
-    speed_wanted = speeds[key - KEY_SPEED];
-    say(name[key - KEY_SPEED]);
+    speed_last = i;
+    if (speeds[i] == SPEED_OWN)
+        speed_locked = SPEED_OWN;
+    speed_follow();
+    say(speed_name[0][i], 0);
     return 1;
 }
 
@@ -1467,6 +1551,10 @@ int roll_repeat_key(void *brain, void *event)
     unsigned flags = *(unsigned *)((char *)event + 16);
     int i, bit;
     views = *(unsigned *)((char *)brain + 32);
+    if (key != KEY_PAGE)
+        touch();
+    else if ((flags & (FLAG_DOWN | FLAG_REPEAT)) == FLAG_DOWN)
+        touched = 0;
     if (key == KEY_PAGE) {          // before stock draws the keys again
         range_lights(SHOW_NONE);
         pad_lights(0);
@@ -1503,7 +1591,7 @@ int roll_repeat_key(void *brain, void *event)
 
 // Stock's PAGE screen draws a banner over the page. The header shows the same
 // (roll_repeat_draw), so its view gets a copy of its class's table whose draw
-// shows only a speed key's word, whose lights routine puts our colours on after stock's, and
+// shows nothing, whose lights routine puts our colours on after stock's, and
 // whose key routine leaves the parameter page keys to the page underneath (stock
 // closes the PAGE screen on them and changes no page). The table has 18 entries
 // on OS 1.74; the view's life stays stock's.
@@ -1515,21 +1603,11 @@ static unsigned quiet[VTABLE_HEAD + VTABLE_SLOTS];
 #define VTABLE_LIGHTS 5
 #define KEY_PAGE_FIRST 0x30          // TRIG, SRC, SMPL, FLTR, AMP, LFO
 #define KEY_PAGE_LAST 0x35
-// Nothing but the word a speed key says, in a box as stock's messages have.
-static void word_draw(void *view, void *bmp)
+// Nothing: the box and the banner come from roll_repeat_draw.
+static void nothing_draw(void *view, void *bmp)
 {
-    const signed char *widths = *(const signed char *const *)(POPUP_FONT_AT + FONT_WIDTHS);
-    const char *c;
-    int wide = 0, left;
     (void)view;
-    if (!said_ticks)
-        return;
-    for (c = said; *c; c++)
-        wide += widths[(unsigned char)*c] + 1;
-    left = 64 - wide / 2;
-    FILLRECT(bmp, left - 7, 22, left + wide + 5, 40, 0);
-    FRAME(bmp, left - 6, 23, left + wide + 4, 39, 1);
-    TEXT_DRAW(bmp, POPUP_FONT_AT, left, 29, 0, 0, wide + 8, "%s", said);
+    (void)bmp;
 }
 
 // Stock lights the page keys red: ours go over them, each tick and straight after
@@ -1570,7 +1648,7 @@ static int page_view_open(void)
             if (!quiet[VTABLE_HEAD + VTABLE_DRAW]) {
                 for (i = 0; i < VTABLE_HEAD + VTABLE_SLOTS; i++)
                     quiet[i] = U32(PAGE_VIEW_VTABLE - 4 * VTABLE_HEAD + 4 * i);
-                quiet[VTABLE_HEAD + VTABLE_DRAW] = (unsigned)word_draw;
+                quiet[VTABLE_HEAD + VTABLE_DRAW] = (unsigned)nothing_draw;
                 quiet[VTABLE_HEAD + VTABLE_LIGHTS] = (unsigned)view_lights;
                 quiet[VTABLE_HEAD + VTABLE_KEY] = (unsigned)view_key;
             }
@@ -1590,7 +1668,7 @@ static int page_open;               // stock's PAGE screen is up, as of the last
 void roll_repeat_tick(void *ctrl)
 {
     int i;
-    (void)ctrl;
+    screen = ctrl;
     if (want || rolling)
         roll_repeat_wake();         // a length or SCALE may have been edited
     if (taken) {
@@ -1604,8 +1682,10 @@ void roll_repeat_tick(void *ctrl)
             roll(0);
     }
     for (i = 0; speed_taken && i < SPEED_KEYS; i++)
-        if ((speed_taken >> i & 1) && !IS_KEY_HELD(KEY_SPEED + i))
+        if ((speed_taken >> i & 1) && !IS_KEY_HELD(KEY_SPEED + i)) {
             speed_taken &= ~(1 << i);
+            speed_follow();
+        }
     if (span) {
         unsigned was = span;
         for (i = 0; i < PAGE_STEPS; i++)
@@ -1630,9 +1710,17 @@ void roll_repeat_tick(void *ctrl)
     page_open = i;
     if (i)
         page_lights();
-    if (said_ticks && !--said_ticks && i)
-        VIEW_REDRAW(page_view);
-    i = i && IS_KEY_HELD(KEY_PAGE);
+    speed_lock(IS_KEY_HELD(KEY_PAGE));
+    if (said_ticks && (!--said_ticks || !(i || said_lock))) {
+        said_ticks = 0;
+        redraw();
+    }
+    i = i && page_ticks;
+    if (banner != (i && page_ticks >= BANNER_TICKS && !touched && !said_ticks && !want && !taken && !span
+            && !IS_KEY_HELD(KEY_FUNC) && !recording())) {
+        banner = !banner;
+        redraw();
+    }
     if (i || speed_wanted != SPEED_OWN)
         teal(1);
     lights(i);
@@ -1697,14 +1785,66 @@ static void white(void *bmp, int x, int row)
     data[x * *(int *)((char *)bmp + 12) + (y >> 5)] |= 0x80000000u >> (y & 31);
 }
 
-void roll_repeat_draw(void *bmp, void *ctrl)
+static int wide(const char *c)
+{
+    const signed char *widths = *(const signed char *const *)(POPUP_FONT_AT + FONT_WIDTHS);
+    int w = -1;
+    while (*c)
+        w += widths[(unsigned char)*c++] + 1;
+    return w;
+}
+
+static void text(void *bmp, int left, int row, const char *c)
+{
+    TEXT_DRAW(bmp, POPUP_FONT_AT, left, 63 - row - (TEXT_ROWS - 1), 0, 0, wide(c) + 9, "%s", c);
+}
+
+// A box as stock's messages have.
+static void box_draw(void *bmp)
+{
+    int w = wide(said) + 1, left = 64 - w / 2;
+    FILLRECT(bmp, left - 7, 22, left + w + 5, 40, 0);
+    FRAME(bmp, left - 6, 23, left + w + 4, 39, 1);
+    text(bmp, left, 30, said);
+}
+
+#define BANNER_LEFT 3
+#define BANNER_RIGHT 124
+#define BANNER_TOP 12
+#define BANNER_BOTTOM 52
+#define BANNER_TITLE 21             // the title's last row, black on white
+static void banner_draw(void *bmp)
+{
+    static const char title[] = "HOLD PAGE + TRIG";
+    static const char *const line[3][6] = {
+        { "1-4", "LOOP", "P1", "P2", "P3", "P4" },
+        { "9-12", "SPEED", "1/2", "3/4", "1", "3/2" },
+        { "13-16", "ROLL", "1/32", "1/16", "1/8", "1/4" } };
+    static const unsigned char middle[4] = { 61, 81, 99, 115 };
+    int i, k, x, row;
+    unsigned *data = *(unsigned **)((char *)bmp + 16);
+    FILLRECT(bmp, BANNER_LEFT - 1, 63 - BANNER_BOTTOM - 1, BANNER_RIGHT + 1, 63 - BANNER_TOP + 1, 0);
+    FRAME(bmp, BANNER_LEFT, 63 - BANNER_BOTTOM, BANNER_RIGHT, 63 - BANNER_TOP, 1);
+    text(bmp, 64 - wide(title) / 2, BANNER_TOP + 3, title);
+    for (x = BANNER_LEFT + 1; x < BANNER_RIGHT; x++)
+        for (row = BANNER_TOP + 1; row <= BANNER_TITLE; row++)
+            data[x * *(int *)((char *)bmp + 12) + ((63 - row) >> 5)] ^= 0x80000000u >> ((63 - row) & 31);
+    for (i = 0; i < 3; i++) {
+        row = BANNER_TITLE + 4 + 9 * i;
+        text(bmp, 27 - wide(line[i][0]), row, line[i][0]);
+        text(bmp, 31, row, line[i][1]);
+        for (k = 0; k < 4; k++)
+            text(bmp, middle[k] - wide(line[i][2 + k]) / 2, row, line[i][2 + k]);
+    }
+}
+
+static void strip_draw(void *bmp)
 {
     // a digit's rows, the left pixel bit 2
     static const unsigned char digit[4][DIGIT_SIZE] = {
         { 2, 2, 2 }, { 6, 2, 3 }, { 7, 3, 7 }, { 5, 7, 1 } };
     unsigned mask;
     int row, x, page;
-    (void)ctrl;
     mask = looping_pages();
     if (!page_open && !mask)
         return;
@@ -1729,4 +1869,16 @@ void roll_repeat_draw(void *bmp, void *ctrl)
         if (mask >> page & 1)
             white(bmp, left + 1, MARK_ROW);
     }
+}
+
+void roll_repeat_draw(void *bmp, void *ctrl)
+{
+    (void)ctrl;
+    strip_draw(bmp);
+    if (*(int *)((char *)bmp + 4) < 128 || *(int *)((char *)bmp + 8) < 64)
+        return;
+    if (said_ticks)
+        box_draw(bmp);
+    else if (banner)
+        banner_draw(bmp);
 }

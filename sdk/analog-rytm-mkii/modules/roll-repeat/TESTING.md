@@ -351,3 +351,20 @@ New: `roll_repeat_moved(master, earlier)`, which rotate-all-tracks 0.2.0 calls (
 FUNC + DOWN held to the ONE against the same keys without DOWN, every hit compared for 4 s or more, each at several moments: plain, tracks at their own speeds with LEN INF, speeds 3/2 and 3/4, a page loop, a page loop at 3/2, TRIG 11 afterwards, a roll after leaving GRID REC, DIRECT START afterwards: the same. With a master length and tracks at other speeds the pattern starts over at the new ONE, so those tracks differ from there on. At 1/2 the count follows the slowed beat.
 
 With WC15's set against WC14's: page loops and rolls, speeds, 8 catch loops, pads: the same hits, but for one value of one hit after STOP in a roll, which the fix of 0.5.2 changes; 42 STOP and pause cases as without a roll. 32 random key runs with RECORD, UP and DOWN: no crash; two stop answering keys after COPY PATTERN with a paste or a clear, as the stock OS does in the emulator. Not tested: a unit, SONG mode, external clock.
+
+## Held speeds, the lock and the PAGE banner (0.6.0, RR30, 27 December 2026)
+
+rytm-emu only, this module alone on Modwerk's plain base `8c2aecf9`. **Not run on a unit.**
+
+| Check | Result |
+| --- | --- |
+| Random speed keys and rolls let go, or a lock and its unlock, on four patterns; the hits afterwards against a run without the keys | Same hits at the same times, 24 of 24 on this image, 36 of 36 on one before the PLAY fix |
+| The same following MIDI clock at 100 BPM with 0.6 ms jitter (140 BPM before the PLAY fix) | Same, 6 of 6 and 6 of 6 |
+| 15 orders of pressing and letting go of PAGE and the speed keys | Locks only when PAGE goes clearly first; 30 and 60 ms apart does not |
+| Lock, STOP twice, PLAY, unlock; and with a pause | Off within 0.4 s and in the right place, 6 of 6; 4 of 4 with a pause before the last relink |
+| PLAY with a speed locked, 60 random pasts | Without the fix in `speed_play` one start in 60 counted from the old beat and unlocking took seconds; with it 0 of 90 |
+| Page loops, rolls and catch loops without speed keys against 0.5.3 | Same hits in 18 cases |
+| Random keys and knobs with RECORD, 13 s each | 20 of 20 without a crash, sequencer plays afterwards, nothing left on but a lock |
+| Banner and boxes | Up at half a second, gone after a knob or pad, back on the next hold |
+
+Not tested: a unit, DIN sync, SONG mode, other modules beside this version. Copying a pattern and then pasting or clearing freezes the emulator on stock too.

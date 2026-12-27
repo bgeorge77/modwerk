@@ -19,6 +19,7 @@ extern int speed_tempo;             // TEMPO_AT at that speed: twice this passes
 
 // A pulse of the beat begins `now`: 1 once the pattern is where it would be at its own speed.
 int roll_repeat_home(unsigned now);
+void roll_repeat_began(void);
 
 static inline unsigned mask_interrupts(void)
 {

@@ -43,9 +43,6 @@
 #define TRACK_HEARD_AT 0x405c8cea       // the step that sounds
 #define TRACK_PULSE_AT 0x405c8cdd       // pulses into the step
 #define TRACK_RESTART_AT 0x405c8d6a      // pulses until the track goes to its first step, below 0 for none
-#define TRACK_BEGIN_AT 0x405c8d77        // the pulse its step then begins at
-#define FIRST_STEPS_AT 0x405c8d84       // a bit per track: its next step starts part way in
-#define TRACK_PULSE_COPY_AT 0x42ac13ba  // what live recording times a hit by
 #define TRACK_PASS_AT 0x405c8de0        // steps into the loop
 #define TRACK_LOOPS_AT 0x4193c024
 #define FILL_CUED_AT 0x4193c006         // moved on when a loop is counted
@@ -64,10 +61,8 @@
 #define PATTERN_BYTES 85760
 #define PATTERN_LENGTH 0x14eb3          // in ADVANCED the master's LEN, 1 for INF
 #define PATTERN_PER_TRACK 0x14eb9        // SCALE is on ADVANCED
-#define PATTERN_SPEED 0x14eba           // SCALE's last value, MASTER SCALE in ADVANCED: a place in STEP_PULSES
 #define TRACK_BYTES 917
 #define TRACK_LENGTH 709
-#define TRACK_OWN_SPEED 711             // in ADVANCED
 #define TRACK_COUNT 852
 #define TRACK_LIST 853
 
@@ -80,7 +75,6 @@
 #define NODE_BELOW 4
 #define NODE_VIEW 8
 #define PAGE_VIEW_VTABLE 0x401cfb34     // LoopPagesMenuView, the screen a PAGE hold opens; +16 its draw
-#define VIEW_REDRAW_AT 0x40078580       // (view)
 #define FRAME_AT 0x400703f4             // (bitmap, x0, y0, x1, y1, colour)
 #define TEXT_DRAW_AT 0x4007154c         // (bitmap, font, x, y, centred, 0, width, fmt, ...)
 #define POPUP_FONT_AT 0x40278ea0        // the font of stock's short messages

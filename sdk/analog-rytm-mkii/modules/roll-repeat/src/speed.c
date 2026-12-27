@@ -156,6 +156,7 @@ void speed_play(int countdown)
     speed_beat = 0;
     due = beat_due = 0;
     waiting = SPLIT_AFTER_PULSE;
+    roll_repeat_began();
 }
 
 // TRIG 11 lands on a pulse of the beat, which stock's one clock goes on from.

@@ -2,9 +2,9 @@
 
 (Roll Repeat until 0.1.0; the id stays `roll-repeat`.)
 
-Hold PAGE and hold one of TRIG 13 to 16 to repeat a short piece of the pattern. Let go and the pattern carries on where it would have been. Hold PAGE and tap one of TRIG 9 to 12 to play the pattern slower or faster. Version 0.5.3-experimental, for the Analog Rytm MKII on OS 1.74. Earlier builds, without the range loop and the speed keys, have run on one unit.
+Hold PAGE and hold one of TRIG 13 to 16 to repeat a short piece of the pattern. Let go and the pattern carries on where it would have been. Hold PAGE and hold TRIG 9, 10 or 12 to play the pattern slower or faster; let PAGE go first and the speed stays on. Version 0.6.0-experimental (build RR30), for the Analog Rytm MKII on OS 1.74. This version has run in the emulator only.
 
-| Hold PAGE and tap | Speed | then, at SCALE 1X, TRIG 13 repeats | 14 | 15 | 16 |
+| Hold PAGE and hold | Speed | then, at SCALE 1X, TRIG 13 repeats | 14 | 15 | 16 |
 | --- | --- | --- | --- | --- | --- |
 | TRIG 9 | 1/2 | 1/16 | 1/8 | 1/4 | 1/2 |
 | TRIG 10 | 3/4 | 1/24 | 1/12 | 1/6 | 1/3 |
@@ -34,8 +34,9 @@ Hold FUNC while the pattern plays, outside the recording modes, and all 16 TRIG 
 2. Hold PAGE. TRIG 13 to 16 light dim purple, TRIG 9 to 12 teal, the brightest the speed now.
 3. Hold TRIG 16: the current beat repeats, and the key turns bright.
 4. Keep holding and press TRIG 15, 14, then 13. Each one narrows the piece inside the last. Let one go and a key you still hold takes over.
-5. Tap TRIG 12: the pattern runs half as fast again and the same keys roll triplets. TRIG 11 takes it back.
-6. Let go. The pattern is where it would have been without the roll.
+5. Hold TRIG 12 as well: the pattern runs half as fast again and the same keys roll triplets. Let go and it is back.
+6. Hold TRIG 12 and let PAGE go first: SPEED 3/2 LOCKED, and the PAGE key stays teal. PAGE + TRIG 11 unlocks.
+7. Let go. The pattern is where it would have been without the roll.
 
 ## How it behaves
 
@@ -59,15 +60,20 @@ Hold FUNC while the pattern plays, outside the recording modes, and all 16 TRIG 
 ## The speed keys
 
 - They are for playing, like the rest of what PAGE does: nothing in the pattern changes and nothing is saved. FUNC + PAGE still shows the pattern's SCALE. A box on the screen names the speed for a second.
-- The speed stays when PAGE is let go, through STOP, PLAY and pattern changes, until TRIG 11 is tapped. It is 1 after power-up.
+- A speed lasts as long as its key is held. With two held the last one pressed counts, and letting it go gives the other. After it the pattern is where it would have been.
+- PAGE let go before the key locks the speed: the box says SPEED 3/2 LOCKED. A tenth of a second or so between the two keys counts as letting go of both, which does not lock. A locked speed stays through STOP, PLAY and pattern changes until PAGE + TRIG 11. Another key held over it returns to the lock. Rolls never lock. The speed is 1 after power-up.
 - The PAGE key itself is teal while a speed other than 1 is on. It is green while pages loop; with both it is teal, as the header shows the pages.
 - 1/2, 3/4 and 3/2 come in on the pattern's next step, for all tracks at once. In ADVANCED every track runs at its own SCALE times the speed.
-- TRIG 11 comes back inside a step and puts the pattern where it would be had it run at its own speed all along, so it is back on the bar. In the last two steps of the pattern's length it waits for the first. A pattern that began at another speed goes to where it would be had it begun on the nearest beat.
+- Letting go, or TRIG 11, comes back inside a step and puts the pattern where it would be had it run at its own speed all along, so it is back on the bar. In the last two steps of the pattern's length it waits for the first. A pattern that began at another speed goes to where it would be had it begun on the nearest beat.
 - The BPM does not change. MIDI clock and sync out, the delay, LFOs and tempo synced effects follow the BPM. The pattern's trigs, swing, micro timing, retrigs, note lengths, live recording and the metronome follow the speed.
 - It works with the Rytm following MIDI clock as well.
 - The keys work playing and stopped, not in GRID or LIVE RECORDING; a speed that is on stays on there. A:B and 1ST conditions count the loops that were played.
 - At more than about 250 BPM and speed 3/2, retrigs run by stock (QUANT RTRG TO SWING off) fall behind.
 - Until 0.4.1 these keys set SCALE itself, and MASTER SCALE moved the tracks in ADVANCED. Neither is so now: ADVANCED plays as on stock.
+
+## The PAGE banner
+
+Hold PAGE for half a second and touch nothing else: a box lists what the TRIG keys do. It goes at the next TRIG key, pad, knob or any other key, which does its job as always, and when PAGE is let go. It does not come up in GRID or LIVE RECORDING.
 
 ## The range loop
 

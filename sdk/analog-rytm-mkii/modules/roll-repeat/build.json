@@ -15,6 +15,11 @@
       "order": 50
     },
     {
+      "event": "ev_enc",
+      "fn": "roll_repeat_turn",
+      "order": 1
+    },
+    {
       "event": "ev_tick",
       "fn": "roll_repeat_tick",
       "order": 50
