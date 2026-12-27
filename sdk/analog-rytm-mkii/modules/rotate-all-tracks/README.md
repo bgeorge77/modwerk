@@ -1,10 +1,10 @@
 # Rotate All Tracks
 
-An Analog Rytm MKII mod by @bgeorge77. Version 0.2.2-experimental, for OS 1.74 on the Modwerk base (core-ar2 0.7). No mod storage: it saves nothing of its own. What has been tested where is in [TESTING.md](TESTING.md).
+An Analog Rytm MKII mod by @bgeorge77. Version 0.2.3-experimental, for OS 1.74 on the Modwerk base (core-ar2 0.7). No mod storage: it saves nothing of its own. What has been tested where is in [TESTING.md](TESTING.md).
 
 ## Overview
 
-A live recording can come out as a good groove that sits a step early or late. Stock's FUNC + LEFT and RIGHT in GRID RECORDING move one track by a step, so putting it right means doing that on every track. This mod does all twelve tracks and the FX track with one press, with stock's own routine.
+A live recording can come out as a good groove that sits a step early or late. Stock's FUNC + LEFT and RIGHT in GRID RECORDING move one track by a step, so putting it right means doing that on every track. This mod does all twelve tracks and the FX track with one press, and can set the pattern's first beat by ear.
 
 ## Controls
 
@@ -34,9 +34,10 @@ Trigs take everything on their step along: parameter locks, conditions, retrigs,
 ### Quick tutorial
 
 1. Press RECORD for GRID RECORDING, with a pattern that has trigs on a few tracks.
-2. Hold FUNC and press UP. The screen says ROTATE ALL TRACKS, and every trig sits one step later. Press other pads with TRK held to see that all the tracks moved.
+2. Hold FUNC and press UP. The screen says ROTATE ALL TRACKS, and every trig sits one step later.
 3. Hold FUNC and press DOWN. Everything is back where it was.
-4. Press PLAY and do it again while the pattern plays: all tracks move together.
+4. Press PLAY. Hold FUNC and hit DOWN where you hear the ONE, and keep DOWN down while four boxes count the beats.
+5. On FOUR the screen says FIRST BEAT SET: the step you hit is now step 1 of every track. Let go before FOUR and nothing changes.
 
 A track rotates within its own length, so what falls off its end comes back on its first step. Tracks of different lengths each wrap at their own end.
 
@@ -52,7 +53,7 @@ Setting the first beat turns each track by its own number of steps, so that the 
 
 ## Changes to stock flows
 
-FUNC + UP and FUNC + DOWN do nothing on the main screen in GRID RECORDING on stock OS 1.74, so no stock gesture is replaced. Checked in rytm-emu, and left to stock:
+FUNC + UP and FUNC + DOWN do nothing on the main screen in GRID RECORDING on stock OS 1.74, pressed or held, so no stock gesture is replaced and there is nothing to switch off. Against 0.1.0 one thing differs: DOWN held while the pattern plays counts to set the first beat, where it repeated before. Checked in rytm-emu, and left to stock:
 
 - A held TRIG: UP and DOWN open its retrig menu.
 - CHROMATIC mode, where FUNC + UP and DOWN move the pads by an octave. Press CHRO to leave it first.
@@ -65,20 +66,25 @@ OS 1.74 only. No other library module changes `0x401cc934` or takes these keys o
 
 - A track at another speed moves by one of its own steps, so its place in time changes by more or less than the others'.
 - While the pattern plays, rotating later repeats one step once and rotating earlier skips one.
-- A key kept down repeats, about 13 steps a second, as stock's FUNC + LEFT and RIGHT do. During a long hold the loading icon can show beside the kit name while the unit saves the pattern in the background.
+- UP kept down repeats, and so does DOWN while stopped, about 13 steps a second, as stock's FUNC + LEFT and RIGHT do. During a long hold the loading icon can show beside the kit name while the unit saves the pattern in the background.
 - There is no separate undo. The opposite key takes a step back; after FIRST BEAT SET, UP or DOWN while stopped can turn the tracks on, but tracks of different lengths may have moved by different amounts.
 - The count is four beats at every pattern length. When the master length is shorter than a track, only the steps you hear turn, and the rest stay where they are.
 - A trig before the ONE moves to the end of the loop, so with an A:B condition it plays on the other pass.
 - The count needs the edited pattern to be the one playing. The pattern's end moves with the ONE, so a track or page loop that the pattern length cuts short is cut at another place.
-- Not tested: SONG mode, external clock, and rotating while a pad is held in recording.
+- In SONG mode the count sets the ONE of the pattern that plays; the row then ends at the new ONE. If the song moves to another pattern before FOUR, nothing changes.
+- SONG mode and external clock are tested in the emulator only. Not tested: rotating while a pad is held in recording.
 
 ## Tests and measurements
 
-Load: none in the audio path. [TESTING.md](TESTING.md) has the tests and what is still open.
+Memory: 10,864 bytes of the shared mod area, most of it room to prepare a track's steps aside. Load: none in the audio path. [TESTING.md](TESTING.md) has the tests and what is still open.
 
 ## Screens and audio
 
 ![The main screen in GRID RECORDING with the ROTATE ALL TRACKS message](media/rotate-banner.png)
+
+![SET THE ONE with two of four boxes filled](media/count-two.png)
+
+![The main screen with the FIRST BEAT SET message](media/first-beat-set.png)
 
 Captured in rytm-emu ([capture record](media/capture.json)). It moves trigs and makes no sound of its own, so there is no audio preview.
 

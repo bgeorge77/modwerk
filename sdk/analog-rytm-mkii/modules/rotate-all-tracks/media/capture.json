@@ -2,13 +2,13 @@
  "schemaVersion": 1,
  "machine": "analog-rytm-mkii",
  "moduleId": "rotate-all-tracks",
- "moduleVersion": "0.1.0-experimental",
- "imageSha256": "842cbabb8c02a606e5db12f17de276aaaaa3325d22e2ae5f6f396d5272e31c22",
+ "moduleVersion": "0.2.3-experimental",
+ "imageSha256": "fe09c60aab12a2f9fae7689951ccde454c80552edf89b08badb8d85537e9da38",
  "firmware": "1.74",
  "stockSha256": "cb0f99d620edde994fb860c0e79cc2464e427d06882828cfdfb00fc53700e123",
- "build": "RAT01: plain Rytm base 8c2aecf9 + the package rotate-all-tracks 0.1.0-experimental, scripts/link-image.mjs, m68k-elf-gcc 16.2.0",
+ "build": "RAT05: plain Rytm base 8c2aecf9 + rotate-all-tracks 0.2.3-experimental, scripts/link-image.mjs, m68k-elf-gcc 16.2.0",
  "emulator": "rytm-emu 2ac0f1f09e0c126d314b87de494f8da2848cfa8b, dtboot headless, 3x PNG without interpolation",
- "capturedAt": "2026-12-26",
+ "capturedAt": "2026-12-27",
  "setup": "An emulated +Drive with a factory kit; trigs were set with panel input.",
  "captures": [
   {
@@ -16,6 +16,18 @@
    "sha256": "483ed57300bffc68bc31e85fc49c45bfafe27707b3976cde443fef86832497cc",
    "plan": "SD selected, GRID RECORDING on; FUNC held, UP pressed.",
    "frame": "The screen 120 ms after UP went down"
+  },
+  {
+   "path": "media/count-two.png",
+   "sha256": "0da5379a89c73316bb714ae51a99c38fe1a518175a3a999a83fc753d8bc2d850",
+   "plan": "GRID RECORDING on, the pattern playing; FUNC held, DOWN pressed and kept down.",
+   "frame": "The screen 700 ms after DOWN went down, on TWO"
+  },
+  {
+   "path": "media/first-beat-set.png",
+   "sha256": "1505a98eb70b1daaee1bae5f852a7db972b3f4c338fbfde1db86c7f234c83a81",
+   "plan": "The same press, still held after FOUR.",
+   "frame": "The screen 2 s after DOWN went down"
   }
  ]
 }

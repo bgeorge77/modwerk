@@ -1,7 +1,20 @@
 # Testing
 
+## 0.2.3-experimental, 27 December 2026: RAT05, emulator only, not yet run on a unit
+
+Fixes a fault of 0.2.0 to 0.2.2: on external clock (MIDI SYNC, CLOCK RECEIVE on) the count reached FOUR and never set anything. The guard read `0x405c8b28`, the time left to the next pulse, which only the internal clock counts down. It now takes the next pulse's time `0x405c8b20` less the present time `0x8000fe54`, which holds on both, and waits up to half a pulse (with a bound) for a good moment, as at 100 or 150 BPM every tick can come at the same bad one.
+
+- External clock with START, 70, 90, 120.5 (2 ms jitter), 127 and 160 BPM (3 ms jitter), three hits each: set every time, and the analog voices play on as without a count.
+- The clock running all the time without a START, PLAY pressed on the Rytm, 100, 127 and 150 BPM; and 100 BPM with the clock moved against the 50 ms tick in 13 places, twice over: set every time.
+- BD to CB hits that fall on the same step come out in one of two slightly different ways, in runs without a count too (seen between runs that only start at another time).
+- SONG mode, internal clock, 16 steps: rows of one pattern, five hits: set every time, same sound, later rows follow; the song's length changes by the steps before the ONE. Rows A01, A02, A01: a count that runs into A02 changes nothing.
+- Repeated from 0.2.2 with the same results: single steps against 0.1.0, counts with plain, normal, lengths, speeds, swing, page loop, master 12, release orders and lengths, NO, STOP, PLAY, menus, Euclidean, power cycle, 24 random key runs.
+
 ## 0.2.2-experimental, 26 December 2026: RAT04, emulator only, not yet run on a unit
 
+RAT04 (image sha256 `91f6a91a9a38d6521e2f7b10f86846e5cd75b2b59b87ff4b4bc5d9506b5ff660`) is the plain Rytm base `8c2aecf9` with this version's package (sha256 `b2e91139de7f949f0e1af7b696df5f6edc4db2b5c416892fef94dbbf2a215265`, m68k-elf-gcc 16.2.0, binutils 2.42), linked with the author's own lockfile. rytm-emu `2ac0f1f0`.
+
+- Stock first: on the base alone, FUNC + UP and FUNC + DOWN held for 2 s in GRID RECORDING while playing change no byte of the pattern and nothing on the screen.
 - Fixed, found by the author on RAT02 (0.2.0 and 0.2.1 have it): after letting go during the count its boxes stayed on the screen. Checked with DOWN held for 12 lengths from 0.25 to 2.1 s, each with DOWN let go first, FUNC first, and FUNC right after the hit: the boxes are gone within half a second, before FOUR nothing moved, and FUNC + UP works afterwards.
 - Fixed: with a master length shorter than a track (12 against 16) in the ADVANCED scale mode, the count turned the whole track, so other steps were heard afterwards. Now the sound is identical, in both scale modes, with the ONE at 4 or 5 different steps.
 - A track at half speed with the ONE between two of its steps, and a track whose steps don't fit the master length, can't keep every hit: they start over with the master.

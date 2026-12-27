@@ -100,8 +100,9 @@ typedef void (*make_message_t)(word_t *count, int a, int b, word_t *scratch, con
 #define PLAYING_PATTERN_AT 0x405c8d04
 #define CLOCK_AT 0x405c8b20
 #define CLOCK_DONE_AT 0x42ac13e4            // equal while no pulse is half done
-#define PULSE_LEFT_AT 0x405c8b28            // to the next pulse, of 900000
-#define PULSE_HALF 450000
+#define NOW_AT 0x8000fe54                   // the time CLOCK_AT, of the next pulse, is compared with,
+#define PULSE_HALF 450000                   // half a pulse in it, on the internal and an external clock
+#define WAIT_READS 400000                   // at most this long for a pulse
 #define MASTER_NEXT_AT 0x405c8c94           // the master's next step and the one playing, words
 #define MASTER_STEP_AT 0x405c8c98
 #define MASTER_PULSE_AT 0x405c8c96          // pulses into it
@@ -396,13 +397,22 @@ static int start_count(word_t view)
     return 1;
 }
 
+// Just after a pulse, so none comes before the positions are all moved.
+static int room(void)
+{
+    return (int)(WORD(CLOCK_AT) - WORD(NOW_AT)) >= PULSE_HALF && WORD(CLOCK_AT) == WORD(CLOCK_DONE_AT);
+}
+
 // FOUR: every track's ONE becomes its first step, and the positions go along. 0: not now.
 static int set_the_one(void)
 {
     word_t pattern = edited(), sr;
     int t, whole = master_length(count.pattern);
 
-    if (WORD(PULSE_LEFT_AT) < PULSE_HALF || WORD(CLOCK_AT) != WORD(CLOCK_DONE_AT) || WORD(RESTART_AT))
+    for (t = 0; !room(); t++)               // at 100 or 150 BPM every tick may come at the same bad time
+        if (t == WAIT_READS)
+            return 0;
+    if (WORD(RESTART_AT))
         return 0;
     for (t = 0; t < TRACKS; t++)            // stock would write its own position over this one
         if ((signed char)BYTE(TRACK_RESTART_AT + t) >= 0)

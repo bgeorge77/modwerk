@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "id": "rotate-all-tracks",
   "name": "Rotate All Tracks",
-  "version": "0.2.2-experimental",
+  "version": "0.2.3-experimental",
   "machine": "analog-rytm-mkii",
   "category": "playback",
   "exclusive": false,
@@ -18,30 +18,33 @@
   "presentation": {
     "label": "ROTATE ALL",
     "family": "Sequencer",
-    "summary": "Rotate every track's trigs by one step at once, for a live recording that grooves but sits a step off.",
-    "overview": "In GRID RECORDING stock's FUNC + LEFT and RIGHT rotate the active track. FUNC + UP and DOWN do the same to all twelve tracks and the FX track at once, and the screen says ROTATE ALL TRACKS. The opposite key takes it back. While the pattern plays, FUNC + DOWN hit on the ONE and held for four beats makes that step the first of the pattern.",
+    "summary": "Rotate every track's trigs by one step at once, or hit a key on the ONE to set the pattern's first beat.",
+    "overview": "In GRID RECORDING stock's FUNC + LEFT and RIGHT rotate the active track. FUNC + UP and DOWN do the same to all twelve tracks and the FX track at once. While the pattern plays, hit FUNC + DOWN on the ONE and hold it for four beats: that step becomes the first of the pattern, and the groove plays on without a jump.",
     "highlights": [
       "All twelve tracks and the FX track with one press.",
-      "Locks, conditions, retrigs, micro timing, accents and slides come along.",
-      "The pulses of Euclidean tracks come along too.",
+      "Set the first beat by ear: hit DOWN on the ONE and hold it to FOUR.",
+      "Locks, conditions, retrigs, micro timing, accents and slides come along, and so do the pulses of Euclidean tracks.",
       "FUNC + LEFT and RIGHT still rotate the active track only."
     ],
     "usage": [
       "Press RECORD for GRID RECORDING, with a pattern that has trigs on a few tracks.",
-      "Hold FUNC and press UP. The screen says ROTATE ALL TRACKS, and every trig sits one step later. Press other pads with TRK held to see that all the tracks moved.",
+      "Hold FUNC and press UP. The screen says ROTATE ALL TRACKS, and every trig sits one step later.",
       "Hold FUNC and press DOWN. Everything is back where it was.",
-      "Press PLAY and do it again while the pattern plays: all tracks move together."
+      "Press PLAY. Hold FUNC and hit DOWN where you hear the ONE, and keep DOWN down while four boxes count the beats.",
+      "On FOUR the screen says FIRST BEAT SET: the step you hit is now step 1 of every track. Let go before FOUR and nothing changes."
     ]
   },
   "access": {
     "location": "The main screen, in GRID RECORDING.",
     "steps": [
       "Press RECORD for GRID RECORDING.",
-      "FUNC + UP rotates every track one step later, FUNC + DOWN one step earlier.",
-      "The screen says ROTATE ALL TRACKS. The opposite key takes it back."
+      "FUNC + UP rotates every track one step later, FUNC + DOWN one step earlier. The opposite key takes it back.",
+      "While the pattern plays, hit FUNC + DOWN on the ONE and hold it for four beats to set the first beat."
     ],
     "screenshots": [
-      "media/rotate-banner.png"
+      "media/rotate-banner.png",
+      "media/count-two.png",
+      "media/first-beat-set.png"
     ]
   },
   "controls": [],
@@ -54,10 +57,11 @@
     "limitations": [
       "In GRID RECORDING only. With a TRIG held and in CHROMATIC mode UP and DOWN stay stock's.",
       "A track at another speed moves by one of its own steps.",
-      "While the pattern plays, rotating later repeats one step once and rotating earlier skips one.",
-      "A key kept down repeats, about 13 steps a second.",
-      "Swing trigs stay on their steps, as with stock's FUNC + LEFT and RIGHT. After setting the first beat an odd number of steps in, the late hits change places.",
-      "There is no separate undo: the opposite key takes it back.",
+      "While the pattern plays, a single step later repeats one step once and a single step earlier skips one. DOWN acts when it is let go then.",
+      "UP kept down repeats, about 13 steps a second, and so does DOWN while stopped.",
+      "Swing trigs stay on their steps, as with stock's FUNC + LEFT and RIGHT. With the ONE an odd number of steps in, the late hits change places.",
+      "After setting the first beat, an A:B trig from before the ONE plays on the other pass.",
+      "Setting the first beat has no undo; the opposite key takes back a single step.",
       "Not tested: SONG mode, external clock, rotating while a pad is held in recording."
     ]
   },
@@ -74,17 +78,17 @@
     ]
   },
   "resources": {
-    "memoryBytes": 1328,
+    "memoryBytes": 10864,
     "fastBytes": 0,
     "load": {
-      "display": "None in the audio path: runs when FUNC + UP or DOWN is pressed",
+      "display": "None in the audio path: runs on FUNC + UP or DOWN, and 20 times a second during the count",
       "method": "static",
-      "conditions": "Static: the only site is the key routine of the sequencer's main view, on the UI task. Nothing is added to the audio, sequencer or tick paths. Not a measurement. Memory: link-image with the plain base, what the shared mod area has free alone less what it has with this module."
+      "conditions": "Static: the key routine of the sequencer's main view, on the UI task, and the base's tick and draw events, which return at once unless a count runs. Setting the first beat masks interrupts for one track at a time while its steps are copied. Not a measurement. Memory: link-image with the plain base, what the shared mod area has free alone less what it has with this module."
     }
   },
   "evidence": {
     "tier": "none",
-    "moduleVersion": "0.2.2-experimental",
+    "moduleVersion": "0.2.3-experimental",
     "sourceSha256": null,
     "reports": [],
     "hardware": null,
@@ -92,19 +96,22 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "Ten minutes on the author's Rytm MKII with only this module. In rytm-emu on the same image: every track against stock's own keys, Euclidean and FX tracks, playing, power cycle, held keys, random keys. See TESTING.md.",
+    "summary": "In rytm-emu: single steps against 0.1.0 byte for byte, the sound before and after setting the first beat, letting go at every stage, power cycle, random keys. 0.1.0 ran on the author's Rytm MKII. See TESTING.md.",
     "documentation": {
       "tutorial": {
         "title": "Quick tutorial",
         "steps": [
           "Press RECORD for GRID RECORDING, with a pattern that has trigs on a few tracks.",
-          "Hold FUNC and press UP. The screen says ROTATE ALL TRACKS, and every trig sits one step later. Press other pads with TRK held to see that all the tracks moved.",
+          "Hold FUNC and press UP. The screen says ROTATE ALL TRACKS, and every trig sits one step later.",
           "Hold FUNC and press DOWN. Everything is back where it was.",
-          "Press PLAY and do it again while the pattern plays: all tracks move together."
+          "Press PLAY. Hold FUNC and hit DOWN where you hear the ONE, and keep DOWN down while four boxes count the beats.",
+          "On FOUR the screen says FIRST BEAT SET: the step you hit is now step 1 of every track. Let go before FOUR and nothing changes."
         ]
       },
       "screenshots": [
-        "media/rotate-banner.png"
+        "media/rotate-banner.png",
+        "media/count-two.png",
+        "media/first-beat-set.png"
       ],
       "captureRecord": "media/capture.json"
     }
@@ -135,9 +142,41 @@
       "capture": {
         "type": "emulator",
         "release": "1.74",
-        "moduleVersion": "0.2.2-experimental",
-        "imageSha256": "842cbabb8c02a606e5db12f17de276aaaaa3325d22e2ae5f6f396d5272e31c22",
-        "setup": "rytm-emu 2ac0f1f0 headless; the plain Rytm base 8c2aecf9 with this module, build RAT01. UI documentation only."
+        "moduleVersion": "0.2.3-experimental",
+        "imageSha256": "fe09c60aab12a2f9fae7689951ccde454c80552edf89b08badb8d85537e9da38",
+        "setup": "rytm-emu 2ac0f1f0 headless; the plain Rytm base 8c2aecf9 with this module, build RAT05. UI documentation only."
+      }
+    },
+    {
+      "path": "media/count-two.png",
+      "kind": "screenshot",
+      "caption": "Hit FUNC + DOWN on the ONE and hold it: the boxes count four beats, here TWO.",
+      "alt": "A message box, SET THE ONE, with four squares, the first two filled.",
+      "credit": "bgeorge77 documentation capture; Elektron interface",
+      "license": "LicenseRef-Rytm-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "emulator",
+        "release": "1.74",
+        "moduleVersion": "0.2.3-experimental",
+        "imageSha256": "fe09c60aab12a2f9fae7689951ccde454c80552edf89b08badb8d85537e9da38",
+        "setup": "rytm-emu 2ac0f1f0 headless; the plain Rytm base 8c2aecf9 with this module, build RAT05. UI documentation only."
+      }
+    },
+    {
+      "path": "media/first-beat-set.png",
+      "kind": "screenshot",
+      "caption": "After FOUR the step you hit is step 1 of every track.",
+      "alt": "The main screen with the message FIRST BEAT SET.",
+      "credit": "bgeorge77 documentation capture; Elektron interface",
+      "license": "LicenseRef-Rytm-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "emulator",
+        "release": "1.74",
+        "moduleVersion": "0.2.3-experimental",
+        "imageSha256": "fe09c60aab12a2f9fae7689951ccde454c80552edf89b08badb8d85537e9da38",
+        "setup": "rytm-emu 2ac0f1f0 headless; the plain Rytm base 8c2aecf9 with this module, build RAT05. UI documentation only."
       }
     }
   ]
