@@ -47,9 +47,11 @@
       "1.74"
     ],
     "requires": [],
-    "conflicts": [],
+    "conflicts": [
+      "grid-rec-indicators"
+    ],
     "limitations": [
-      "Shares the SEQUENCER CONFIG site 0x400ec234 with Improved GRID REC Indicators."
+      "Not together with Improved GRID REC Indicators yet: both add their SEQUENCER CONFIG row at 0x400ec234."
     ]
   },
   "platform": {
@@ -66,17 +68,17 @@
     ]
   },
   "resources": {
-    "memoryBytes": 816,
+    "memoryBytes": 5336,
     "fastBytes": 0,
     "load": {
-      "display": "None in the audio path: runs when the TRIG key lights are redrawn",
+      "display": "None in the audio path: runs when a project is saved, and in the KIT menu and SEQUENCER CONFIG",
       "method": "static",
-      "conditions": "Static: one site is in the sequencer's grid view and one in a menu's constructor, both on the UI task. Nothing is added to the audio, sequencer or tick paths. Not a measurement. Memory: link-image with the plain base, what the shared mod area has free alone less what it has with this module."
+      "conditions": "Static: the sites are in the project save, the KIT menu's constructor and SEQUENCER CONFIG's constructor, all on the UI task. Its UI tick handler only tests one flag. Nothing is added to the audio or sequencer paths. Not a measurement. Memory: link-image with the plain base, what the shared mod area has free alone less what it has with this module."
     }
   },
   "evidence": {
     "tier": "none",
-    "moduleVersion": "0.3.0-experimental",
+    "moduleVersion": "0.1.0-experimental",
     "sourceSha256": null,
     "reports": [],
     "hardware": null,
