@@ -386,3 +386,36 @@ rytm-emu only, stock OS 1.74 + plain base + this module. **Nothing has run on a 
 | Loops and rolls at a speed, against RR30 | Same steps; they end up to two steps sooner, and TRIG 14 rolls may start a step sooner |
 | Random keys, RECORD among them, seeds 9 to 44 | No crash, the pattern plays (9 to 26 before the last change) |
 | Dearest audio block | 68391 internal clock, 72899 external; the same patterns without a key 63139 and 67252 |
+
+## Test version RR31t (27 December 2026)
+
+rytm-emu only, stock OS 1.74 + plain base + this module + test-page. **Nothing has run on a unit.**
+
+| Check | Result |
+| --- | --- |
+| START BEAT at 14 random moments, 16 steps, 1X | 13 as computed for all 13 tracks; one on the last step waits for step 1 |
+| START BEAT against START STEP pressed just before that beat, ADVANCED patterns | Same steps and times in 5 of 6; one on the last step |
+| 3/2 on MIDI clock at 120 BPM with 3 ms of jitter | Hits 6.0 ms apart at most from an even line (5.3 without a speed); with RR31 one of two presses was between the beats |
+| Let go 11 ms before a step | That step sounds (RR31 lost it) |
+| END NOW, STEP, BEAT | Back at once, on the next step, on the next beat |
+| Speeds and rolls at random, four patterns, MIDI clock at 100 and 140 BPM | Back in place in 36 of 36 |
+| Left-out tracks | Never move |
+| Page loops, pads, catch loops, STOP, PLAY without a speed, against RR31 | Same hits |
+| STOP and PLAY during speeds | 6 of 6 in place |
+| PAGE lock: pads, pages, rolls, speeds, PLAY MODE, MUTE, BANK, RECORD, NO | As described (lights, choices and state read from memory; no pad was struck: the emulator has no strike) |
+| Random keys with RECORD, double taps of PAGE, PLAY MODE and the test page, 17 runs | No crash; a speed left locked in RECORD unlocks after it |
+| Dearest audio block | 69813 internal clock, 72617 external |
+
+## 0.8.0 (RR32), emulator only
+
+| What | Result |
+|---|---|
+| Live recorded hits against the step heard: no loop, page loops 1, 3, 2+3, 1+4, length 20, speeds 1/2, 3/4, 3/2 with and without a page loop, quantize on and off | 9 of 9 right in each case; stock writes them where the pattern would have been |
+| A recorded hit is heard again | On the very next pass, also with a page loop, a speed, on an outside clock |
+| PAGE held: stopped, playing, after STOP and PLAY, outside START and STOP, SONG mode after its end | TRIG 13 to 16 lit in all; until 0.7 they went dark while stopped |
+| PAGE held for long | Pads stay pink (0.7 with the test page flickered between two colours) |
+| Page loops, rolls, catch loops, STOP, PLAY against RR31 | Same hits |
+| Random keys with RECORD, 8 runs; 12 runs before the light change | No crash |
+| Dearest audio block | 69164 internal clock, 69393 external |
+
+In SONG mode stock stops by itself at the end of the song. Not tested: a unit, MIDI notes in, EUC tracks, a whole song.

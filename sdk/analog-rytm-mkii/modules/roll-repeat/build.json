@@ -46,7 +46,8 @@
   "claims": [
     "ui:PAGE + TRIG 9-16",
     "ui:FUNC + two TRIG keys while playing",
-    "ui:pads and FX during a FUNC + two TRIG keys loop"
+    "ui:pads and FX during a FUNC + two TRIG keys loop",
+    "ui:live recording in a page loop"
   ],
   "requires": [],
   "derive": null,
@@ -96,6 +97,83 @@
           "stockSha256": "6dc3ed51cf394eb08e24d431160b8ae7a535fa800ec9a7cbd8a065500b8a1b3c",
           "op": "jsr",
           "target": "roll_repeat_lift"
+        },
+        {
+          "addr": "0x4009a7e2",
+          "len": 8,
+          "stockSha256": "43be806c5fc1b8383521db9f26bcabac443f86b1bc3a68375ceeda1bb4125a42",
+          "op": "jmp",
+          "target": "roll_repeat_step_site"
+        },
+        {
+          "addr": "0x400b43ec",
+          "len": 6,
+          "stockSha256": "a7fd7379ca3dbbe911d84ef93767d492a755613c1102ae245b62c0dbb52a61b2",
+          "op": "jsr",
+          "target": "roll_repeat_heard"
+        },
+        {
+          "addr": "0x400b46a2",
+          "len": 6,
+          "stockSha256": "f8abbf7d4b20e498def60022ed33c1781a5902abd777103dfd37dc48c7321e02",
+          "op": "jsr",
+          "target": "roll_repeat_record_site"
+        },
+        {
+          "addr": "0x400c7f3e",
+          "len": 6,
+          "stockSha256": "a7fd7379ca3dbbe911d84ef93767d492a755613c1102ae245b62c0dbb52a61b2",
+          "op": "jsr",
+          "target": "roll_repeat_handler_step"
+        },
+        {
+          "addr": "0x400c8062",
+          "len": 6,
+          "stockSha256": "ef126a8b4ca27801ed8551c751f7ad3ff3adb7dd9dc4e70d8488924ac27ce53e",
+          "op": "jsr",
+          "target": "roll_repeat_loop_held"
+        },
+        {
+          "addr": "0x400c807a",
+          "len": 6,
+          "stockSha256": "11fbacbd12e6ef7d2c2c0662224f9400e5774b98b1b6c931bae6927e9e58f3bc",
+          "op": "jsr",
+          "target": "roll_repeat_loop_locks"
+        },
+        {
+          "addr": "0x400c8080",
+          "len": 6,
+          "stockSha256": "170a0788cbe3f3f68f2a0d074d715f82656f7a834abade1bba96e46ff9e70398",
+          "op": "jsr",
+          "target": "roll_repeat_loop_wipe"
+        },
+        {
+          "addr": "0x400c81b0",
+          "len": 6,
+          "stockSha256": "d3db667c0667a5a604e78f5928e677e4569e5274de3754c68a6bfe8d0ea299a6",
+          "op": "jsr",
+          "target": "roll_repeat_loop_clear"
+        },
+        {
+          "addr": "0x400e2748",
+          "len": 6,
+          "stockSha256": "a7fd7379ca3dbbe911d84ef93767d492a755613c1102ae245b62c0dbb52a61b2",
+          "op": "jsr",
+          "target": "roll_repeat_heard"
+        },
+        {
+          "addr": "0x400e2820",
+          "len": 6,
+          "stockSha256": "a7fd7379ca3dbbe911d84ef93767d492a755613c1102ae245b62c0dbb52a61b2",
+          "op": "jsr",
+          "target": "roll_repeat_heard"
+        },
+        {
+          "addr": "0x400e29ca",
+          "len": 6,
+          "stockSha256": "a7fd7379ca3dbbe911d84ef93767d492a755613c1102ae245b62c0dbb52a61b2",
+          "op": "jsr",
+          "target": "roll_repeat_heard"
         }
       ]
     }

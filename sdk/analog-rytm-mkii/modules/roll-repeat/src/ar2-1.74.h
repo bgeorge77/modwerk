@@ -108,3 +108,21 @@
 #define PAD_STRIKE_AT 0x400a0398       // (brain, event): a pad's strike or lift to the windows
 #define PAD_PRESS_AT 0x400a03b4        // (brain, event): its pressure
 #define PAD_EVENT_PAD 20               // BD 0 to CB 11
+
+// Live recording. Stock turns a hit's time into the counter's step (0x4009cb2c) and wipes, records
+// and retrigs there; only its knob locks and running light look the step up in the page loop.
+#define PATTERN_SWING 85688             // SWING - 50
+#define STEP_SWING 0x10                 // in a step's word: the swing trig
+#define SEQUENCER_STEP_AT 0x4003532c    // (view's sequencer, track): TRACK_HEARD_AT as last polled
+#define SEQUENCER_SINGLETON_AT 0x40181790
+#define SEQUENCER_POLL_AT 0x40035348    // (sequencer): polls them, and tells who listens if one moved
+#define PATTERN_TRACK_AT 0x400ab29e     // (the pattern's choices, track) -> its track object
+#define TRACK_OBJECT_BYTES 96           // they lie one after another
+#define TRACK_LOOPS_PAGES_AT 0x400c29f8 // (track object): it has a page loop, in d0's low byte
+#define LOOPED_STEP_AT 0x400c2a2c       // (track object, counter's step) -> the step that is heard
+#define QUANTIZES_AT 0x400b5be6         // (its config): QUANTIZE LIVE REC, in d0's low byte
+#define RECORDER_CONFIG 236             // in the recorder
+#define HELD_ELSEWHERE_AT 0x400b0730    // (recorder, track, step): a note is held that began on another step
+#define TAKE_TRIG_AT 0x400c2758         // (track object, step, keep a lock trig): wipes the step
+#define HAS_LOCKS_AT 0x400bfb6a         // (track object, step)
+

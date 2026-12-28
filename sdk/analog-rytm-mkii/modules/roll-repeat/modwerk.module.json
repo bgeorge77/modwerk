@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "id": "roll-repeat",
   "name": "Page, Roll, Catch Looping",
-  "version": "0.7.0-experimental",
+  "version": "0.8.0-experimental",
   "machine": "analog-rytm-mkii",
   "category": "playback",
   "exclusive": false,
@@ -77,7 +77,8 @@
     "claims": [
       "ui:PAGE + TRIG 9-16",
       "ui:FUNC + two TRIG keys while playing",
-      "ui:pads and FX during a FUNC + two TRIG keys loop"
+      "ui:pads and FX during a FUNC + two TRIG keys loop",
+      "ui:live recording in a page loop"
     ]
   },
   "resources": {

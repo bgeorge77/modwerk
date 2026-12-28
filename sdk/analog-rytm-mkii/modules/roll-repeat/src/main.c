@@ -68,6 +68,7 @@ static inline void restore_interrupts(unsigned sr)
 #define KEY_FIRST 12                // TRIG 13
 #define ROLL_KEYS 4
 #define FLAG_DOWN 1
+#define FLAG_FUNC 2
 #define FLAG_REPEAT 8
 #define THIRTYSECOND 3              // pulses
 #define BEAT 24
@@ -86,13 +87,37 @@ static inline void restore_interrupts(unsigned sr)
                                     // fetching of its code, which no other block needs
 #define SAY_TICKS 20                // of ev_tick, 20 a second
 #define BANNER_TICKS 10             // PAGE held this long with nothing else done brings the banner
-#define LOCK_TICKS 3                // a speed key held this long after PAGE is let go locks: hands
-                                    // that let go of both at once do not
 #define CTRL_REDRAW 0x20            // in ev_tick's controller: 1 has the screen drawn again
 #define SHARE 2                     // steps prepared in a block when a roll starts or ends and the
                                     // next pulse is near (about 2000 instructions each), else one
 #define PART 3                      // tracks taken to another roll in a block (about 450 each)
 #define PARTS ((TRACKS + PART - 1) / PART)
+
+// When a speed comes in and goes out, and what a pad in the loop shows. RR_TEST, for a test
+// version, makes them variables that the module test-page turns.
+#define START_STEP 0                // on the pattern's next step
+#define START_HEARD 1               // at once, as if it had begun on the step that sounds
+#define START_BEAT 2                // at once, as if it had begun on the beat: whole beats line up
+#define END_NOW 0
+#define END_STEP 1                  // on the pattern's next step
+#define END_BEAT 2                  // on its next beat
+#define LOCK_TICKS_SET 3            // a speed key held this long after PAGE is let go locks: hands
+                                    // that let go of both at once do not
+#define PADS_SET 1
+#ifdef RR_TEST
+int roll_repeat_start = START_BEAT, roll_repeat_end = END_NOW, roll_repeat_lock = LOCK_TICKS_SET,
+    roll_repeat_pads = PADS_SET;
+#define SPEED_START roll_repeat_start
+#define SPEED_END roll_repeat_end
+#define LOCK_TICKS roll_repeat_lock
+#define PAD_COLOUR roll_repeat_pads
+#else
+#define SPEED_START START_BEAT
+#define SPEED_END END_NOW
+#define LOCK_TICKS LOCK_TICKS_SET
+#define PAD_COLOUR PADS_SET
+#endif
+#define BEAT_PULSES 24
 
 #define DIM 0x5c                    // stock's palette: 0x51 to 0x5f is purple
 #define BRIGHT 0x5f
@@ -103,7 +128,9 @@ static inline void restore_interrupts(unsigned sr)
 #define RUNNING 0x65                // the running light, a dim white
 #define RUNNING_RANGE 0x6f          // stock's own white, over the keys of a range
 #define HINT 0x56                   // all 16 with FUNC held: two of them make a loop
-#define TAKES_PART 0x18             // a pad in the loop: the green stock's PAGE screen has
+// A pad in the loop. Stock's PAGE screen has the green of its MUTE mode.
+static const unsigned char pad_colours[] = { 0x18, DIM, TEAL_BRIGHT, 0x2a, 0x3a, 0x67 };
+#define TAKES_PART (pad_colours[PAD_COLOUR])
 #define LEFT_OUT 0x00
 
 typedef unsigned (*singleton_t)(void);
@@ -217,6 +244,8 @@ struct player {
     int place;                      // the pattern's place then, in pulses
     unsigned loops;
     unsigned every, hit;            // a roll's: the clock between hits, and at the next one
+    unsigned char late;             // `heard` is to be played yet, while the clock is at
+    unsigned late_at;
 };
 
 static struct player players[TRACKS];
@@ -897,8 +926,16 @@ static void player_leave(int t)
     counter[t] = U8(TRACK_STEP_AT + t);
     sounding[t] = listed(t, U8(TRACK_HEARD_AT + t));
     coming[t] = listed(t, counter[t]);
-    if (!pulse)
-        return;                     // it does so on the next pulse
+    if (!pulse) {                   // it does so on the next pulse
+        // but the step that begins with this one is played yet, unless a hit was just heard
+        if (players[t].steps || (int)(U32(CLOCK_AT) - (players[t].when - step_pulses(t) * scale)) < PULSE)
+            return;
+        r->owed = 1;
+        r->owed_step = U8(TRACK_HEARD_AT + t);
+        r->next = U32(CLOCK_AT);
+        hurry = 1;
+        return;
+    }
     r->owed = 1;
     r->owed_step = counter[t];
     r->next = U32(CLOCK_AT) + (step_pulses(t) - pulse) * PULSE;
@@ -932,16 +969,41 @@ static void players_leave(void)
     asked++;                        // a key still held rolls on at the pattern's own speed
 }
 
-// All of them begin where stock is, on a step of the pattern.
+// The next step comes `later` (or sooner, below 0): back a step where that is more than one away.
+static void player_shift(int t, int later)
+{
+    struct player *p = &players[t];
+    int pulses = step_pulses(t), len = length(t), most = BEAT_PULSES;
+    p->when += later;
+    if (pulses <= 0 || len < 1)
+        return;
+    while ((int)(p->when - U32(CLOCK_AT)) > pulses * scale && p->place > pulses && most--) {
+        int count = S8(track_at(t) + TRACK_COUNT);
+        p->when -= pulses * scale;
+        p->place -= pulses;
+        p->step = p->step ? p->step - 1 : len - 1;
+        if (p->pass) {
+            p->pass--;
+        } else {
+            p->pass = (count > 0 ? count : len) - 1;
+            p->loops--;
+        }
+        p->heard = listed(t, p->step ? p->step - 1 : len - 1);
+    }
+}
+
+// All of them begin where stock is, or where they would be by now had they begun on the step
+// that sounds or on the beat: ahead of stock at 3/2, behind it below 1.
 static void players_enter(void)
 {
-    int step, end, place, t;
+    int step, end, place, back, t;
     pattern = S8(PATTERN_PLAYING_AT);
     speed_now = speed_wanted;
     scale = PULSE * SPEED_OWN / speed_now;
     step = U16(MASTER_STEP_AT);
     end = master_length() * master_pulses();
     place = (step ? step * master_pulses() : end) - master_pulses() + U8(MASTER_PULSE_AT);
+    back = SPEED_START == START_BEAT ? place % BEAT_PULSES : SPEED_START == START_HEARD ? U8(MASTER_PULSE_AT) : 0;
     for (t = 0; t < TRACKS; t++) {
         struct player *p = &players[t];
         int left = step_pulses(t) - U8(TRACK_PULSE_AT + t);
@@ -952,8 +1014,14 @@ static void players_enter(void)
         p->when = U32(CLOCK_AT) + left * scale;
         p->place = place + left;
         p->heard = listed(t, U8(TRACK_HEARD_AT + t));
+        if (back)
+            player_shift(t, back * (scale - PULSE));
         player_end(p, end);
         player_next(t);
+        player_move(t, end);
+        // a step that would have begun within this pulse is played yet, unless stock just played one
+        p->late = back && U8(TRACK_PULSE_AT + t) && (int)(U32(CLOCK_AT) - (p->when - step_pulses(t) * scale)) < PULSE;
+        p->late_at = U32(CLOCK_AT);
     }
     ranging = 0;
     players_range = 0;
@@ -1145,6 +1213,13 @@ static int player_feed(int t)
         p->hit += p->every;
         return 1;
     }
+    if (p->late) {
+        p->late = 0;
+        if (!p->steps && U32(CLOCK_AT) == p->late_at) {
+            player_queue(t, p->heard, p->late_at, 0);
+            return 1;
+        }
+    }
     if (p->fed)
         return 0;
     if (!player_queue(t, p->next, p->when, 0)) {
@@ -1187,6 +1262,8 @@ static void players_beat(void)
         players_grid = p->when - (p->place % GRID + GRID) * scale;
 }
 
+static int players_ready(void);
+
 // One audio block's part of the players' work, a few of them a block.
 static void players_block(void)
 {
@@ -1203,12 +1280,18 @@ static void players_block(void)
         players_at = U32(CLOCK_AT);
         for (t = 0; t < TRACKS; t++)
             player_move(t, end);
-        changing = speed_wanted != speed_now;
+        changing = speed_wanted != speed_now && speed_wanted != SPEED_OWN;
         return;                     // the rest in the blocks after
     }
     if (changing) {                 // looked at once a pulse
         changing = 0;
-        players_change();
+        if (SPEED_START == START_STEP) {
+            players_change();
+        } else if (players_ready()) {   // anew from where the pattern is
+            for (t = 0; t < TRACKS; t++)
+                players_keep(t);
+            players_enter();
+        }
         return;
     }
     if (looks == 0) {
@@ -1236,12 +1319,22 @@ static void players_block(void)
 static int players_ready(void)
 {
     int t;
-    if (S8(PATTERN_PLAYING_AT) < 0 || U8(MASTER_PULSE_AT) || U32(CHANGING_AT) || !U16(MASTER_STEP_AT))
+    if (S8(PATTERN_PLAYING_AT) < 0 || U32(CHANGING_AT) || !U16(MASTER_STEP_AT)
+            || (SPEED_START == START_STEP && U8(MASTER_PULSE_AT)))
         return 0;
     for (t = 0; t < TRACKS; t++)
         if (S8(TRACK_RESTART_AT + t) >= 0 || players[t].leaving)
             return 0;
     return 1;
+}
+
+// Whether they end now. On a step or a beat they do a pulse before it, for stock to prepare it.
+static int players_over(void)
+{
+    int step = master_pulses(), unit = SPEED_END == END_BEAT ? BEAT_PULSES : step;
+    if (speed_wanted != SPEED_OWN)
+        return 0;
+    return SPEED_END == END_NOW || (U16(MASTER_STEP_AT) * step + U8(MASTER_PULSE_AT)) % unit == unit - 1;
 }
 
 // For a module that moves the playhead in a playing pattern, once stock's master counter is
@@ -1366,7 +1459,7 @@ __attribute__((used)) void roll_repeat_work(void)
             looks = 0;
         }
         if (speed_now != SPEED_OWN) {
-            if (speed_wanted == SPEED_OWN)
+            if (players_over())
                 players_leave();
         } else if (speed_wanted != SPEED_OWN && players_ready()) {
             if (rolling || done || part) {  // what rolls at the pattern's own speed ends first
@@ -1433,6 +1526,46 @@ __asm__(
     "\trts\n"
     "1:\tjmp roll_repeat_work\n");
 
+static int recording(void);
+static unsigned top_view(void);
+static int selecting(void);
+
+// PAGE tapped twice stays on without its key, stock's screen for it closed: the TRIG keys do
+// what they do under PAGE, and the pads choose tracks until a key for another use of them
+// (PLAY MODE, MUTE, CHRO, SCNE, PERF) is pressed. PAGE takes the pads back; PAGE again, or NO,
+// ends it. It stands back for windows and pattern select, and ends with a recording mode.
+#define KEY_NO 0x45
+#define KEY_MUTE 0x11               // CHRO, SCNE and PERF follow
+#define KEY_PERF 0x14
+#define KEY_PLAY_MODE 0xb5
+#define DOUBLE 10                   // ticks from the first press to the second, and
+#define HOLD 6                      // the longest a tap is down, as in Bank Lock
+#define BLINK 4                     // ticks dark, then as many lit
+static unsigned char page_lock;     // it is on
+static unsigned char lock_pads;     // and the pads are its own
+static unsigned lock_time;          // counts ticks
+
+static int locked(void)
+{
+    unsigned top;
+    if (!page_lock || recording() || selecting())
+        return 0;
+    top = top_view();
+    return top == PAGES_VTABLE || top == MUTE_VTABLE || top == CHRO_VTABLE || top == SCNE_VTABLE
+        || top == PERF_VTABLE;
+}
+
+static int page_down(void)
+{
+    return IS_KEY_HELD(KEY_PAGE) || locked();
+}
+
+// The pads choose tracks and do not play: in a catch loop, and under a lock that has them.
+static int pads_choose(void)
+{
+    return !IS_KEY_HELD(KEY_PAGE) && (want == RANGE || (lock_pads && locked()));
+}
+
 static int recording(void)
 {
     void *app = (void *)APP();
@@ -1456,7 +1589,7 @@ static int resting(int key)
     if (key >= KEY_SPEED && key < KEY_SPEED + SPEED_KEYS)
         return speed_wanted == speeds[key - KEY_SPEED] ? TEAL_BRIGHT : TEAL;
     if (key >= KEY_FIRST)
-        return U32(PLAYING_AT) != 1 ? 0 : want == 1 << (key - KEY_FIRST) ? BRIGHT : DIM;
+        return want == 1 << (key - KEY_FIRST) ? BRIGHT : DIM;
     if (key >= 4 || S8(PATTERN_PLAYING_AT) < 0)
         return key < 4 ? PAGE_FREE : 0;
     at = PROJECT() + CHOICES + CHOICES_BYTES * S8(PATTERN_PLAYING_AT);
@@ -1527,6 +1660,7 @@ static void paint(int lamp, int colour)
 #define SHOW_NONE 0
 #define SHOW_RANGE 1
 #define SHOW_HINT 2
+#define SHOW_LOCK 3                  // PAGE is locked: as while it is held
 static void range_lights(int show)
 {
     int i, key = -1, to = 0;
@@ -1537,11 +1671,13 @@ static void range_lights(int show)
         to = range_from + tracks[range_track].steps - 1;
         if (!tracks[range_track].steps || to > range_to)
             to = range_to;
-    } else if (show == SHOW_HINT && watched >= 0 && known) {
+    } else if (show && watched >= 0 && known) {
         key = sounding[watched] % PAGE_STEPS;
+        if (show == SHOW_LOCK && ((key >= KEY_FIRST && want == 1 << (key - KEY_FIRST)) || resting(key) == TEAL_BRIGHT))
+            key = -1;               // a held key and the speed keep their colour
     }
     for (i = 0; i < PAGE_STEPS; i++) {
-        int colour = !show ? -1 : i == key ? RUNNING_RANGE : show == SHOW_HINT ? HINT
+        int colour = !show ? -1 : i == key ? RUNNING_RANGE : show == SHOW_HINT ? HINT : show == SHOW_LOCK ? resting(i)
             : i >= range_from % PAGE_STEPS && i <= to % PAGE_STEPS ? DIM : -1;
         int was = ours >> i & 1;
         paint(i, colour);
@@ -1554,10 +1690,12 @@ static void range_lights(int show)
 static void pad_lights(int on)
 {
     int i;
+    unsigned at;
     if (!on && !(ours >> PAGE_STEPS))
         return;
+    at = want == RANGE ? choices() : EDITED_CHOICES(PROJECT());
     for (i = 0; i <= FX; i++)
-        paint(PAGE_STEPS + i, !on ? -1 : U8(choices() + CHOSEN_TRACKS + i) ? TAKES_PART : LEFT_OUT);
+        paint(PAGE_STEPS + i, !on ? -1 : U8(at + CHOSEN_TRACKS + i) ? TAKES_PART : LEFT_OUT);
 }
 
 // TRIG 9 to 12's teal, the hue of TRIG MUTES, follows LED INTENSITY. Stock's two colours come
@@ -1613,6 +1751,8 @@ static void page_light(void)
 {
     static int was;
     int colour = speed_wanted != SPEED_OWN ? TEAL_BRIGHT : looping_pages() ? PAGE_LOOPS : 0;
+    if (page_lock)                  // it flashes, white if nothing is on
+        colour = lock_time / BLINK & 1 ? 0 : colour ? colour : RUNNING_RANGE;
     if (colour != was || (colour && led_shown(LED_PAGE) != colour))
         LED(LED_PAGE, colour);
     was = colour;
@@ -1732,10 +1872,11 @@ static int pad_key(int key, unsigned flags)
     }
     if (pads & bit)
         return 1;
-    if ((flags & FLAG_REPEAT) || want != RANGE || IS_KEY_HELD(KEY_PAGE))
+    if ((flags & FLAG_REPEAT) || !pads_choose())
         return 0;
     pads |= bit;
-    at = choices();
+    project = PROJECT();
+    at = want == RANGE ? choices() : EDITED_CHOICES(project);
     U8(at + CHOSEN_TRACKS + track) ^= 1;
     roll_repeat_wake();
     if (EDITED_CHOICES(project) == at)      // page loops: stock's lists follow the choice
@@ -1753,10 +1894,147 @@ static int struck_pad(void *event)
     return pad < PADS ? 1 << pad : 0;
 }
 
+// ---- Live recording: what is played goes on the step that is heard.
+//
+// Stock's page loop leaves the counter running through the whole pattern, and live recording
+// writes and wipes at the counter: with page 1 looping, a hit heard on step 1 went on step 33.
+// Stock's own way from the counter to the heard step, which it uses for knob locks alone, is
+// asked here for hits, held notes, wiping and the RETRIG menu too. A track at another speed is
+// recorded where its player is, and stock's idea of the step it plays follows the player.
+
+typedef unsigned (*of_track_t)(unsigned of, int n);
+#define SEQUENCER_STEP ((of_track_t)SEQUENCER_STEP_AT)
+#define PATTERN_TRACK ((of_track_t)PATTERN_TRACK_AT)
+#define SEQUENCER ((singleton_t)SEQUENCER_SINGLETON_AT)
+#define SEQUENCER_POLL ((void (*)(unsigned sequencer))SEQUENCER_POLL_AT)
+#define LOOPED_STEP ((of_track_t)LOOPED_STEP_AT)
+#define QUANTIZES ((unsigned char (*)(unsigned config))QUANTIZES_AT)
+#define TRACK_LOOPS_PAGES ((unsigned char (*)(unsigned track))TRACK_LOOPS_PAGES_AT)
+
+static int looped(unsigned track, int step)
+{
+    return track && step >= 0 && TRACK_LOOPS_PAGES(track) ? (int)LOOPED_STEP(track, step) : step;
+}
+
+static unsigned edited_track(int t) { return PATTERN_TRACK(EDITED_CHOICES(PROJECT()), t); }
+
+// Over stock's 0x4009a7e2: the counter's step that a track plays, 13 for the master.
+int roll_repeat_step(int t)
+{
+    if ((unsigned)t >= TRACKS)
+        return U16(MASTER_HEARD_AT);
+    if (speed_now != SPEED_OWN && players[t].on) {
+        int step = players[t].step;
+        return step ? step - 1 : length(t) - 1;
+    }
+    return U8(TRACK_HEARD_AT + t);
+}
+
+// The step a track plays, by the counter: stock's last look at it, or at a speed the player's, which
+// has often moved on since.
+int roll_repeat_counted(unsigned sequencer, int t)
+{
+    return speed_now == SPEED_OWN ? (int)SEQUENCER_STEP(sequencer, t) : roll_repeat_step(t);
+}
+
+// Over the sequencer's step for a track, where stock forgot the page loop.
+int roll_repeat_heard(unsigned sequencer, int t)
+{
+    return looped(edited_track(t), roll_repeat_counted(sequencer, t));
+}
+
+static int swing_at(int t, int step, int pulses)
+{
+    int swing = S8(pattern_at() + PATTERN_SWING);
+    return swing > 0 && swing <= 30 && (U16(track_at(t) + 2 * step) & STEP_SWING) ? swing * pulses * (PULSE / 50) : 0;
+}
+
+// A hit at the counter's place, as the player has it. Its place is a step and 1/24ths of one.
+static void played_place(int t, int *step, int *micro)
+{
+    const struct player *p = &players[t];
+    int pulses, len, one, turns, from;
+    unsigned sr = mask_interrupts();
+    if (speed_now == SPEED_OWN || !p->on || *step < 0)
+        goto out;
+    pulses = step_pulses(t);
+    len = length(t);
+    if (pulses <= 0 || len < 1 || *step >= len)
+        goto out;
+    // its time after the player's next step begins
+    turns = *step - U8(TRACK_STEP_AT + t);
+    if (2 * turns >= len)
+        turns -= len;
+    else if (2 * turns < -len)
+        turns += len;
+    if (turns < -4 || turns > 4)
+        goto out;
+    from = (int)(U32(CLOCK_AT) - p->when) + (pulses - S8(TRACK_PULSE_AT + t)) * PULSE
+        + turns * pulses * PULSE + *micro * pulses * (PULSE / 24) + swing_at(t, *step, pulses);
+    one = pulses * scale;
+    // the step nearest to it, and what is left once that step's swing is off
+    turns = 0;
+    for (;;) {
+        int at = wrapped(p->step + turns, len), rest = from - turns * one - swing_at(t, listed(t, at), pulses);
+        if (rest < -one / 2 && turns > -8) {
+            turns--;
+        } else if (rest > one / 2 && turns < 8) {
+            turns++;
+        } else {
+            rest = (rest + (rest < 0 ? -one : one) / 48) / (one / 24);
+            *step = at;
+            *micro = rest < -23 ? -23 : rest > 23 ? 23 : rest;
+            break;
+        }
+    }
+out:
+    restore_interrupts(sr);
+}
+
+struct place { int step, micro; unsigned track; };
+
+// The recorder has a hit's track: its place becomes the one that is heard. `raw` is the hit's own
+// place: with quantize on stock has already dropped its micro timing.
+void roll_repeat_record(struct place *place, unsigned recorder, int t, int raw_step, int raw_micro)
+{
+    int whole = QUANTIZES(recorder + RECORDER_CONFIG);
+    if (whole)
+        place->micro = place->step == raw_step ? raw_micro : 0;
+    if (t >= 0 && t < TRACKS)
+        played_place(t, &place->step, &place->micro);
+    if (whole)
+        place->micro = 0;
+    place->step = looped(place->track, place->step);
+}
+
+// What stock's step handler asks for each track, with the selected track's step by the counter. At
+// a speed the tracks are on steps of their own.
+static int handled(unsigned track, int step)
+{
+    if (speed_now != SPEED_OWN)
+        step = roll_repeat_step((track - edited_track(0)) / TRACK_OBJECT_BYTES);
+    return looped(track, step);
+}
+
+unsigned roll_repeat_held(unsigned recorder, int t, int step)
+{
+    return ((unsigned (*)(unsigned, int, int))HELD_ELSEWHERE_AT)(recorder, t, handled(edited_track(t), step));
+}
+
+unsigned roll_repeat_locks(unsigned track, int step)
+{
+    return ((unsigned (*)(unsigned, int))HAS_LOCKS_AT)(track, handled(track, step));
+}
+
+void roll_repeat_wipe(unsigned track, int step, int keep)
+{
+    ((void (*)(unsigned, int, int))TAKE_TRIG_AT)(track, handled(track, step), keep);
+}
+
 unsigned roll_repeat_strike(void *brain, void *event)
 {
     int bit = struck_pad(event);
-    if (want == RANGE && !IS_KEY_HELD(KEY_PAGE)) {
+    if (pads_choose()) {
         struck |= bit;
         return 1;
     }
@@ -1891,7 +2169,7 @@ static int speed_key(int key, unsigned flags)
     }
     if (speed_taken & bit)
         return 1;
-    if ((flags & FLAG_REPEAT) || span || !(taken || IS_KEY_HELD(KEY_PAGE)) || IS_KEY_HELD(KEY_FUNC)
+    if ((flags & FLAG_REPEAT) || span || !(taken || page_down()) || IS_KEY_HELD(KEY_FUNC)
             || recording())
         return 0;
     speed_taken |= bit;
@@ -1904,8 +2182,75 @@ static int speed_key(int key, unsigned flags)
     return 1;
 }
 
+static void page_unlock(void)
+{
+    page_lock = 0;
+    range_lights(SHOW_NONE);
+    pad_lights(0);
+    redraw();
+}
+
+// PAGE itself goes on to stock, whose screen opens on a hold.
+static void lock_key(int key, unsigned flags)
+{
+    static unsigned first, down;    // the press before, and this one's
+    static unsigned char second, over;
+    int down_now = (flags & (FLAG_DOWN | FLAG_REPEAT)) == FLAG_DOWN;
+    if (key == KEY_PLAY_MODE || (key >= KEY_MUTE && key <= KEY_PERF)) {
+        if (down_now && !(flags & FLAG_FUNC) && lock_pads) {
+            lock_pads = 0;
+            pad_lights(0);
+        }
+    } else if (key == KEY_PAGE && down_now) {
+        down = lock_time;
+        second = !page_lock && first && down - first <= DOUBLE;
+        over = page_lock && lock_pads;
+        first = page_lock || second || recording() || (flags & FLAG_FUNC) ? 0 : down;
+        if (page_lock)
+            lock_pads = 1;
+    } else if (key == KEY_PAGE && !(flags & FLAG_DOWN)) {
+        if (touched || lock_time - down > HOLD) {
+            first = 0;
+        } else if (over) {
+            page_unlock();
+        } else if (second && !recording()) {
+            page_lock = lock_pads = 1;
+            redraw();
+        }
+        second = over = 0;
+    }
+}
+
+// TRIG 1 to 8 under a lock: the pages, as on stock's screen.
+static int lock_page(int key, unsigned flags)
+{
+    static unsigned char mine;
+    int bit = 1 << key;
+    unsigned at;
+    if (!(flags & FLAG_DOWN)) {
+        if (!(mine & bit))
+            return 0;
+        mine &= ~bit;
+        return 1;
+    }
+    if (mine & bit)
+        return 1;
+    if ((flags & FLAG_REPEAT) || span || IS_KEY_HELD(KEY_PAGE) || IS_KEY_HELD(KEY_FUNC) || !locked())
+        return 0;
+    mine |= bit;
+    if (key < 4) {
+        at = EDITED_CHOICES(PROJECT());
+        U8(at + CHOSEN_PAGES) ^= bit;
+        REBUILD_LISTS();
+        roll_repeat_wake();
+        redraw();
+    }
+    return 1;
+}
+
 int roll_repeat_key(void *brain, void *event)
 {
+    static unsigned char no_taken;
     int key = *(int *)((char *)event + 12);
     unsigned flags = *(unsigned *)((char *)event + 16);
     int i, bit;
@@ -1913,14 +2258,31 @@ int roll_repeat_key(void *brain, void *event)
     if (key != KEY_PAGE)
         touch();
     else if ((flags & (FLAG_DOWN | FLAG_REPEAT)) == FLAG_DOWN)
-        touched = 0;
-    if (key == KEY_PAGE) {          // before stock draws the keys again
+        touched = 0, page_ticks = page_lock;    // the banner's wait begins
+    if (key == KEY_PAGE && !(flags & FLAG_REPEAT)) {    // before stock draws the keys again
         range_lights(SHOW_NONE);
         pad_lights(0);
         if (!(flags & FLAG_DOWN))
             lights(0);
     }
+    lock_key(key, flags);
+    if (key == KEY_NO) {
+        if (!(flags & FLAG_DOWN)) {
+            i = no_taken;
+            no_taken = 0;
+            return i;
+        }
+        if (no_taken)
+            return 1;
+        if (!(flags & (FLAG_REPEAT | FLAG_FUNC)) && !IS_KEY_HELD(KEY_PAGE) && locked()) {
+            page_unlock();
+            no_taken = 1;
+            return 1;
+        }
+    }
     if (key >= 0 && key < PAGE_STEPS && range_key(key, flags))
+        return 1;
+    if (key >= 0 && key < KEY_SPEED && lock_page(key, flags))
         return 1;
     if (pad_key(key, flags))
         return 1;
@@ -1940,7 +2302,7 @@ int roll_repeat_key(void *brain, void *event)
     }
     if (taken & bit)
         return 1;
-    if ((flags & FLAG_REPEAT) || span || !IS_KEY_HELD(KEY_PAGE) || IS_KEY_HELD(KEY_FUNC) || recording())
+    if ((flags & FLAG_REPEAT) || span || !page_down() || IS_KEY_HELD(KEY_FUNC) || recording())
         return 0;
     taken |= bit;
     project = PROJECT();
@@ -1985,8 +2347,10 @@ static int page_view_open(void);
 static void view_lights(void *view, void *dirty)
 {
     ((view_lights_t)U32(PAGE_VIEW_VTABLE + 4 * VTABLE_LIGHTS))(view, dirty);
-    if (page_view_open())           // not once the view has closed
+    if (page_view_open()) {         // not once the view has closed
         page_lights();
+        pad_lights(1);
+    }
 }
 static int view_key(void *view, void *event)
 {
@@ -2026,8 +2390,13 @@ static int page_open;               // stock's PAGE screen is up, as of the last
 
 void roll_repeat_tick(void *ctrl)
 {
-    int i;
+    int i, in_lock;
     screen = ctrl;
+    lock_time++;
+    if (page_lock && recording())
+        page_unlock();
+    if (speed_now != SPEED_OWN)     // stock looks when its own steps move, and a player's come between
+        SEQUENCER_POLL(SEQUENCER());
     if (want || rolling)
         roll_repeat_wake();         // a length or SCALE may have been edited
     if (taken) {
@@ -2062,29 +2431,31 @@ void roll_repeat_tick(void *ctrl)
     watched = SELECTED_TRACK(PROJECT_SEQ(PROJECT()));
     if (watched >= TRACKS)
         watched = -1;
+    page_open = page_view_open();       // every tick: the banner goes before it is drawn
+    in_lock = !page_open && locked();
     i = want == RANGE && !IS_KEY_HELD(KEY_PAGE);
-    range_lights(i ? SHOW_RANGE : hinting() ? SHOW_HINT : SHOW_NONE);
-    pad_lights(i);
-    i = page_view_open();               // every tick: the banner goes before it is drawn
-    page_open = i;
+    range_lights(i ? SHOW_RANGE : hinting() ? SHOW_HINT : in_lock ? SHOW_LOCK : SHOW_NONE);
+    pad_lights(page_open || pads_choose());
+    i = page_open;
     if (i)
         page_lights();
-    speed_lock(IS_KEY_HELD(KEY_PAGE));
-    if (said_ticks && (!--said_ticks || !(i || said_lock))) {
+    speed_lock(IS_KEY_HELD(KEY_PAGE) || page_lock);
+    page_open |= page_lock;
+    if (said_ticks && (!--said_ticks || !(i || page_lock || said_lock))) {
         said_ticks = 0;
         redraw();
     }
-    i = i && page_ticks;
+    i = i && page_ticks && IS_KEY_HELD(KEY_PAGE);
     if (banner != (i && page_ticks >= BANNER_TICKS && !touched && !said_ticks && !want && !taken && !span
             && !IS_KEY_HELD(KEY_FUNC) && !recording())) {
         banner = !banner;
         redraw();
     }
-    if (i || speed_wanted != SPEED_OWN)
+    if (i || page_open || speed_wanted != SPEED_OWN)
         teal(1);
     lights(i);
     page_light();
-    if (!i && speed_wanted == SPEED_OWN)
+    if (!i && !page_open && speed_wanted == SPEED_OWN)
         teal(0);                    // once no light shows it
 }
 
@@ -2107,6 +2478,7 @@ void roll_repeat_project(int how, unsigned dropped)
         tracks[t].steps = tracks[t].hit = tracks[t].owed = tracks[t].leaving = players[t].on = players[t].leaving = 0;
     speed_now = SPEED_OWN;
     restore_interrupts(sr);
+    page_lock = 0;
 }
 
 // The header in place of stock's banner: a black strip takes the play arrow's

@@ -2,7 +2,15 @@
 
 (Roll Repeat until 0.1.0; the id stays `roll-repeat`.)
 
-Hold PAGE and hold one of TRIG 13 to 16 to repeat a short piece of the pattern. Let go and the pattern carries on where it would have been. Hold PAGE and hold TRIG 9, 10 or 12 to play the green tracks slower or faster; let PAGE go first and the speed stays on. Version 0.7.0-experimental (build RR31), for the Analog Rytm MKII on OS 1.74. This version has run in the emulator only.
+Hold PAGE and hold one of TRIG 13 to 16 to repeat a short piece of the pattern. Let go and the pattern carries on where it would have been. Hold PAGE and hold TRIG 9, 10 or 12 to play the green tracks slower or faster; let PAGE go first and the speed stays on. Version 0.8.0-experimental (build RR32), for the Analog Rytm MKII on OS 1.74. This version has run in the emulator only.
+
+**This is the test version RR31t.** It differs from the text below in this:
+
+- A speed starts at once, as if it had begun on the last beat, so whole beats line up with everything that keeps the pattern's own time. (START on the test page: BEAT; NOW starts it from the step that sounds; STEP is RR31's next step.) On the pattern's last step it waits for the first.
+- A step due up to a pulse before the press or the release is still played.
+- PAGE tapped twice is locked: its key flashes, TRIG 1 to 16 and the pads do what they do under PAGE. PLAY MODE, MUTE, CHRO, SCNE or PERF give the pads to that mode, PAGE takes them back. PAGE again, or NO, ends the lock, and so does a recording mode. Pattern select, menus and the TRIG MUTES, ACCENT, SWING, SLIDE and SCALE windows come first while they are open. A speed held while the lock ends is locked.
+- Pads that take part are pink (PADS on the test page), as stock's green is that of MUTE.
+- The module `test-page` beside it takes the SONG MODE key.
 
 | Hold PAGE and hold | Speed | then, at SCALE 1X, TRIG 13 repeats | 14 | 15 | 16 |
 | --- | --- | --- | --- | --- | --- |
@@ -105,5 +113,12 @@ At another speed stock goes on counting every track at its own pace, and its pre
 ## Lights
 
 - With PAGE held, TRIG 1 to 4 are a low yellow, and green for a page in the loop (stock: dim red, red). The green is the panel's brightest; the yellow is kept low so it stands out.
-- TRIG 13 to 16 and the keys of a FUNC range are purple at three quarters of full; TRIG 9 to 12 are teal, the speed now twice as bright as the rest. A held roll key is at full. While the pattern is stopped only the page and speed keys are lit. The teal borrows palette entries 0x4d and 0x4e while these lights or the PAGE key's teal are on. The PAGE key has a light of its own, which stock leaves dark.
+- TRIG 13 to 16 and the keys of a FUNC range are purple at three quarters of full; TRIG 9 to 12 are teal, the speed now twice as bright as the rest. A held roll key is at full. They are lit while the pattern is stopped too, where holding a roll key does nothing: dark keys looked like a fault. The teal borrows palette entries 0x4d and 0x4e while these lights or the PAGE key's teal are on. The PAGE key has a light of its own, which stock leaves dark.
 - Every colour is an entry of stock's own palette, set through stock's LED routine. The panel's controller drives the LEDs as it does for stock; the module does no dimming or blinking of its own.
+
+## Live recording in a page loop
+
+- What is played goes on the step that is heard. Stock leaves the counter running through the whole pattern while pages loop, and records there: with page 1 looping, a hit heard on step 1 can go on step 33.
+- The same goes for what a held pad or NO wipes, the RETRIG menu's writing to steps, and MIDI notes. Knob locks were right in stock already.
+- While a speed is locked, a hit goes where the faster or slower track is, micro timing included. Stock wipes ten times a second, so at 3/2 a held pad can pass over a step.
+- Sites: `0x400b46a2`, `0x400b43ec` (the recorder), `0x400c7f3e`, `0x400c8062`, `0x400c807a`, `0x400c8080`, `0x400c81b0` (the step handler), `0x400e2748`, `0x400e2820`, `0x400e29ca` (the RETRIG menu), `0x4009a7e2` (the step a track plays).
