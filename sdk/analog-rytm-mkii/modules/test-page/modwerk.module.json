@@ -1,0 +1,103 @@
+{
+  "schemaVersion": 3,
+  "id": "test-page",
+  "name": "Test Page",
+  "version": "0.1.0-experimental",
+  "machine": "analog-rytm-mkii",
+  "category": "playback",
+  "exclusive": false,
+  "author": {
+    "github": "bgeorge77",
+    "credits": [
+      "bgeorge77"
+    ]
+  },
+  "maintainers": [
+    "bgeorge77"
+  ],
+  "presentation": {
+    "label": "TEST PAGE",
+    "family": "Performance",
+    "summary": "For test versions: values of another module on the knobs, and the CPU load, behind the SONG MODE key.",
+    "overview": "Press SONG MODE to open the page, again or NO to close it. Knobs turn values of the module under test while it plays; nothing is saved.",
+    "highlights": [
+      "Values change while you play"
+    ],
+    "usage": [
+      "Press SONG MODE.",
+      "Turn knobs A to H.",
+      "Hold SONG MODE and press UP or DOWN for the next page.",
+      "FUNC + PLAY: the starting values; again: undo."
+    ]
+  },
+  "access": {
+    "location": "The SONG MODE key.",
+    "steps": [
+      "Press SONG MODE."
+    ],
+    "screenshots": []
+  },
+  "controls": [],
+  "compatibility": {
+    "releases": [
+      "1.74"
+    ],
+    "requires": [],
+    "conflicts": [],
+    "limitations": [
+      "Takes the SONG MODE key from SONG mode. FUNC + SONG MODE stays Edit Song."
+    ]
+  },
+  "platform": {
+    "kind": "elemod",
+    "core": "0.7",
+    "build": "build.json",
+    "events": [
+      "ev_key",
+      "ev_enc",
+      "ev_tick",
+      "ev_render_out",
+      "ev_draw"
+    ],
+    "claims": [
+      "ui:SONG MODE key"
+    ]
+  },
+  "resources": {
+    "memoryBytes": 2924,
+    "fastBytes": 0,
+    "load": {
+      "display": "Not measured yet",
+      "method": "unmeasured",
+      "conditions": "A dozen instructions an audio block."
+    }
+  },
+  "evidence": {
+    "tier": "none",
+    "moduleVersion": "0.1.0-experimental",
+    "sourceSha256": null,
+    "reports": [],
+    "hardware": null,
+    "verifiedBy": null
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "Emulator only; not tested on a unit."
+  },
+  "license": {
+    "spdx": "GPL-3.0-or-later",
+    "file": "LICENSE",
+    "declaration": "Original work by the author."
+  },
+  "media": [
+    {
+      "path": "media/thumbnail.svg",
+      "kind": "thumbnail",
+      "caption": "Test Page thumbnail",
+      "alt": "Placeholder thumbnail for Test Page",
+      "credit": "bgeorge77",
+      "license": "GPL-3.0-or-later",
+      "source": "Original placeholder from the Modwerk SDK template; replace with your own artwork."
+    }
+  ]
+}

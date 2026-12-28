@@ -369,13 +369,15 @@ static int moved(word_t pat)
 static void look_after_groove(word_t pat)
 {
     groove_t seen;
-    word_t others = sum_of(pat, 0, FX - 1);
+    word_t others;
 
     if (owed && (now_in != pat || !--owed)) {
         owed = 0;
         write_groove(now_in, &now, 1);
     }
     read_groove(pat, &seen);
+    // The other tracks' steps only say what became of a groove: without one they are left alone.
+    others = now.stored || seen.stored ? sum_of(pat, 0, FX - 1) : 0;
     if (now_in != pat || !now.stored || seen.stored
         || ((others != now_others || whole || !any_trigs(pat)) && !moved(pat)))
         copy(&now, &seen, sizeof now);
@@ -407,27 +409,18 @@ static void set_groove(const groove_t *g)
 }
 
 // For a module that rotates the whole pattern, once every track's steps are at their new
-// places and the groove's still at the old ones: it turns by as many steps, 0 or less for
-// later. It has 16, so tracks of another length come round to another part of it.
+// places. The swing stays where it is, as stock's does, so `earlier` turns nothing here. A
+// retrig that moved took its settings along: the groove goes back into the step it left, at
+// once and from the copy here, as the places alone may no longer have all of it.
 void efgh_groove_moved(int earlier)
 {
     word_t pat = pattern();
-    groove_t old, g;
-    int s;
+    groove_t g;
 
-    if (now_in == pat && now.stored)
-        copy(&old, &now, sizeof old);
-    else
-        read_groove(pat, &old);
-    if (!old.stored)                // the swing trigs were all there was
-        return;
-    copy(&g, &old, sizeof g);
-    g.follow = 0;
-    for (s = 0; s < GROOVE; s++) {
-        int from = (s + earlier) & (GROOVE - 1);
-        g.own[s] = old.own[from];
-        g.follow |= (old.follow >> from & 1) << s;
-    }
+    (void)earlier;
+    if (now_in != pat || !now.stored)
+        return;                     // not seen yet, or stock's swing trigs are all there is
+    copy(&g, &now, sizeof g);
     set_groove(&g);
 }
 

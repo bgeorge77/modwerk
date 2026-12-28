@@ -46,7 +46,6 @@
 #define SLIDE_VTABLE 0x401d014c
 #define WINDOW_KEY_AT 0x40066aca            // (view, event) -> taken: slot 2
 #define WINDOW_LEDS_AT 0x40066e5a           // (view, &what is still to be lit): slot 5
-#define LEDS_TRIGS 1
 #define LEDS_PADS 2
 #define SWING_DRAW_AT 0x40067712            // (view, bitmap): slot 4
 #define MUTE_CLEAR_AT 0x4006bb7e            // (view): slot 14, FUNC + PLAY: the active track's marks
@@ -115,7 +114,6 @@
 #define LOW_LEVEL_AT 0x400a0fb0             // () -> the lower of stock's two key levels
 #define SEND_LIGHT_AT 0x40095fc0            // (light, palette entry)
 #define PAD_LED_AT 0x400a0690               // (manager, track, red, green, blue, blink)
-#define PAD_GREEN_AT 0x417e3688             // MUTE mode's green, three words a brightness step
 #define PALETTE_AT 0x40287b70               // what was last sent for each entry: red, green, blue bytes
 #define SET_PALETTE_AT 0x40095ed4           // (entry, red, green, blue), 0..31 each; sends only a change
 

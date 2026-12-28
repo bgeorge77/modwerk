@@ -1,0 +1,166 @@
+{
+  "schemaVersion": 1,
+  "sources": [
+    "src/main.c",
+    "src/hooks.s"
+  ],
+  "defsym": {},
+  "cflags": [],
+  "weak": [],
+  "subscribe": [
+    {
+      "event": "ev_tick",
+      "fn": "swing_tick",
+      "order": 60
+    }
+  ],
+  "contribute": [],
+  "collections": {},
+  "copied": [],
+  "regions": [],
+  "claims": [
+    "ui:pads and FX in the SWING window",
+    "ui:TRIG keys, arrows, LEVEL and knobs A and D in the SWING window",
+    "ui:GLOBAL > CONTROL > SEQUENCER CONFIG row UNIVERSAL SWING",
+    "led:palette entries 0x48 to 0x4a while the SWING window is open"
+  ],
+  "requires": [],
+  "derive": null,
+  "releases": {
+    "1.74": {
+      "defsym": {},
+      "cflags": [],
+      "sites": [
+        {
+          "addr": "0x4006704a",
+          "len": 6,
+          "stockSha256": "7543aed17251516acc3f6b59034e4c410648b6c914fb60731e230a1943ed5149",
+          "op": "jsr",
+          "target": "swing_trig_light_site"
+        },
+        {
+          "addr": "0x4009ad7e",
+          "len": 6,
+          "stockSha256": "326d1640bb935045832c3122e150c04378fea453c2d9264c6cfba934eac03463",
+          "op": "jmp",
+          "target": "swing_step"
+        },
+        {
+          "addr": "0x4009ae50",
+          "len": 6,
+          "stockSha256": "46423e2b06923b6709bf0bf2acd5d2f20ab9fa57b84c73bed7d56a96f7df3606",
+          "op": "jmp",
+          "target": "swing_slide"
+        },
+        {
+          "addr": "0x4009cbda",
+          "len": 6,
+          "stockSha256": "b15ea6882d2b0bad4670831891e41d855a7234ca6dc7a7083dd860cb2eec889a",
+          "op": "jmp",
+          "target": "swing_place_before"
+        },
+        {
+          "addr": "0x4009cc0c",
+          "len": 6,
+          "stockSha256": "b15ea6882d2b0bad4670831891e41d855a7234ca6dc7a7083dd860cb2eec889a",
+          "op": "jmp",
+          "target": "swing_place_after"
+        },
+        {
+          "addr": "0x400a043e",
+          "len": 6,
+          "stockSha256": "7619cbf22260e90f67d031bd714ec17cba34c0a1f0bca423acdf58a525a545b1",
+          "op": "jmp",
+          "target": "swing_send_light_site"
+        },
+        {
+          "addr": "0x400ec22e",
+          "len": 6,
+          "stockSha256": "973f214ed01c757207f3b9e48159de2c3bcdaeb1cec963a2bdd25adad04c21ec",
+          "op": "jmp",
+          "target": "swing_menu"
+        },
+        {
+          "addr": "0x401d4ae0",
+          "len": 4,
+          "stockSha256": "5541ca1673b4627790f3b423d2532da74d77c85092d11a71a19a1f272ea6164c",
+          "op": "ptr",
+          "target": "swing_key"
+        },
+        {
+          "addr": "0x401d4ae8",
+          "len": 4,
+          "stockSha256": "5422920c16167b6acc8ccd7867c58008aafc9a849a6ec5c7b51116fe9395b665",
+          "op": "ptr",
+          "target": "swing_draw"
+        },
+        {
+          "addr": "0x401d4aec",
+          "len": 4,
+          "stockSha256": "d35286b0e9f5a92a5f3a229e083b127032f4c2f1f41034559f26bdce2dfd3126",
+          "op": "ptr",
+          "target": "swing_leds"
+        },
+        {
+          "addr": "0x401d4b0c",
+          "len": 4,
+          "stockSha256": "e2cb79f3f223fdc5d9158c11f41937f7e4cbb4111231fc0d1ae9ed26f27a2ac0",
+          "op": "ptr",
+          "target": "swing_copy"
+        },
+        {
+          "addr": "0x401d4b10",
+          "len": 4,
+          "stockSha256": "d426224b61fc7adf773269e0c88494f3d6f0160920844703c7e2cc716343d218",
+          "op": "ptr",
+          "target": "swing_clear"
+        },
+        {
+          "addr": "0x401d4b14",
+          "len": 4,
+          "stockSha256": "7017ec108485d01e5a604b0d396edd1829c259c80b4a5ab645946b9c008ba471",
+          "op": "ptr",
+          "target": "swing_paste"
+        },
+        {
+          "addr": "0x401d4b34",
+          "len": 4,
+          "stockSha256": "ca080096e78d3ed65d7a34cb96d09f246bdf1c4e3b3658d50deae646a9facb72",
+          "op": "ptr",
+          "target": "swing_enc"
+        },
+        {
+          "addr": "0x401e1430",
+          "len": 4,
+          "stockSha256": "186b0d8b35dba7834540f87cd5574c67f2b8fe57bc6f21b19437fbd3853dec0c",
+          "op": "ptr",
+          "target": "swing_chro_pads"
+        },
+        {
+          "addr": "0x401e1834",
+          "len": 4,
+          "stockSha256": "9feacaba8ae0b3691724044e6902478b88aa7942af50488d4698b9192578afa2",
+          "op": "ptr",
+          "target": "swing_pads"
+        }
+      ]
+    }
+  },
+  "storage": [
+    {
+      "sym": "universal_swing_off",
+      "scope": "global",
+      "bits": 1
+    },
+    {
+      "sym": "universal_swing_step",
+      "scope": "track",
+      "bits": 8
+    },
+    {
+      "sym": "universal_swing_rest",
+      "scope": "pattern",
+      "bits": 32
+    }
+  ]
+}

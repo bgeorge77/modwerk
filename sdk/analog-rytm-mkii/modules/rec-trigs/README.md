@@ -4,7 +4,7 @@ Trigs that start the sampler, for the Analog Rytm MKII on OS 1.74. Idea: bgeorge
 
 ## Use
 
-1. On a spare track, open the machine list (FUNC + SRC) and choose REC, below DISABLE, with the five bars of the SAMPLING key as its icon. The track makes no sound.
+1. On a spare track, open the machine list (FUNC + SRC) and choose REC, below DISABLE, with the five bars of the SAMPLING key as its icon. With a sample on its SMPL page each trig plays that sample too; with SMP OFF the track makes no sound.
 2. Its SYNTH page has three knobs. SRC and SLOT show their value, LEN is a dial:
    - **A, SRC:** what is recorded, the same list as on the SAMPLING page. Starts on MAIN.
    - **B, LEN:** the length, 1 to 128 sixteenths at the tempo. Starts on 16.
@@ -16,7 +16,7 @@ SMPL on that track, pressed again for its second view, shows the take's waveform
 
 A trig later in the pattern than the rec trig plays what was just recorded. A trig on the same step as the rec trig plays the take from the loop before.
 
-SRC, LEN and SLOT take parameter locks. Each slot recorded to keeps its own take, so one trig can record to 127 and another, with SLOT locked to 126, to 126. A trig for another slot ends the take that is running. All 127 slots can hold takes and share the 33 seconds. A slot that needs a new place gets the memory after the last one given out, round and round, and the takes that lie there are emptied. A trig for a slot that holds a sample records nothing. Trig conditions, FILL, probability, retrigs and mutes work as on any track: mute the REC track to keep the take. Its pad starts a recording too.
+SRC, LEN and SLOT take parameter locks. Each slot recorded to keeps its own take, so one trig can record to 127 and another, with SLOT locked to 126, to 126. A trig for another slot ends the take that is running. There is one recorder: when several REC tracks fire on the same step, only the last of them, counted from BD to CB, records. All 127 slots can hold takes and share the 33 seconds. A slot that needs a new place gets the memory after the last one given out, round and round, and the takes that lie there are emptied. A trig for a slot that holds a sample records nothing. Trig conditions, FILL, probability, retrigs and mutes work as on any track: mute the REC track to keep the take. Its pad starts a recording too.
 
 To keep the takes for good:
 
@@ -31,6 +31,7 @@ The slots hold those samples from then on, so the players play on as before, and
 
 - Saving all takes never writes over a file: with a name that is in use it says so and saves nothing. If the +Drive or the project's sample memory is full it stops and says how many takes it saved; an incomplete file can be left behind.
 - One recorder: mono, 33 seconds, shared with sampling by hand. A take made by hand is not recorded over until it is saved or discarded.
+- With SRC on MAIN the REC track's own sample is in the take, as any playing track is.
 - The take is lost at power-off unless saved. Projects keep the REC track and its settings.
 - MAIN records the playing track too, so a loop can build up into noise when the player is loud. Record another source, or turn the player down.
 - FUNC + SAMPLING is stock's DIRECT SAMPLING: it starts and stops a take by hand from any page. While a rec trig records, it ends that take. After it there is an unsaved take in the recorder, so it does nothing (as in stock). With the recorder empty it starts a take by hand, and rec trigs wait: FUNC + SAMPLING stops it, then SAMPLING held + NO discards it, from any page. To record by hand, press SAMPLING, then FUNC + NO to discard, or save it.
@@ -39,7 +40,7 @@ The slots hold those samples from then on, so the players play on as before, and
 
 ## How it works
 
-No storage. The machine uses hidden slot 43. At `0x40120a66`, the end of each track's part of the audio block, a trig on a REC track is noted and taken from the voices. At `0x4013f738` stock's recorder runs later in the same block; the module starts it there, lends it SRC and stops it at LEN. Each slot gets a place in the recorder's memory, and its empty sample table entry points there. The value a take starts and ends on is taken off over 256 samples, so it does not click where it is cut and the attack stays. The start is faded 43 ms behind the recording and the end about 50 ms after it, so neither passes under a player nudged a little after the rec trig: with LEN as long as the loop, such a player gives the source through without a seam. Each block is written two blocks (1.3 ms) after it was recorded, so a player on the rec trig's own step stays in front of the recording and plays the take before, clean. The UI tick clears the memory after power-on (about a second; rec trigs wait for it).
+No storage. The machine uses hidden slot 43. At `0x40120a66`, the end of each track's part of the audio block, a trig on a REC track is noted, and taken from the voices when the track's SMP is OFF. At `0x4013f738` stock's recorder runs later in the same block; the module starts it there, lends it SRC and stops it at LEN. Each slot gets a place in the recorder's memory, and its empty sample table entry points there. The value a take starts and ends on is taken off over 256 samples, so it does not click where it is cut and the attack stays. The start is faded 43 ms behind the recording and the end about 50 ms after it, so neither passes under a player nudged a little after the rec trig: with LEN as long as the loop, such a player gives the source through without a seam. Each block is written two blocks (1.3 ms) after it was recorded, so a player on the rec trig's own step stays in front of the recording and plays the take before, clean. The UI tick clears the memory after power-on (about a second; rec trigs wait for it).
 
 Stock's job at the end of a take raises the whole memory to full scale; at `0x4013fc16` it leaves the takes of rec trigs alone. The waveform is worked out in the UI, 12 columns each time the page looks for the playhead (`0x400d1f70`), and stock's own routine draws it (`0x4006cb64`); `0x400d2590` tells the page that the slot is not empty. The message is stock's message box; with SAMPLING held it lets NO through, so the discard works while it is up.
 

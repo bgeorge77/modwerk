@@ -1,5 +1,39 @@
 # Testing
 
+## 0.9.1-experimental, 26 December 2026
+
+A test. rytm-emu, build RE13 (WC14 with this version). Fixed: a take made by hand kept the rec trigs waiting (`WAIT`) after it was saved, until it was discarded too.
+
+- Saved: once the SAMPLING page is left, all rec trigs record again. Not saved, or saving given up at the name: they wait, as before. A new take by hand after a saved one makes them wait again.
+- Three REC tracks: one discard, on the SAMPLING page or with SAMPLING + NO, stopped or playing, frees them all.
+- ARM checks of 0.9.0 repeated: the same. 16 random key runs of 16 s with RECORD, 12 of them with three REC tracks: no crash, all sound.
+
+Not tested: a unit, SONG mode, external clock.
+
+## 0.9.0-experimental, 26 December 2026
+
+A test. rytm-emu, build RE12 (the performance build WC14 with this version). New: knob D is ARM, the same switch as SYN on the TRIG page; a trig with it off records nothing.
+
+- ARM turned off shows SYN off on the TRIG page, SYN turned on shows ARM on. With a TRIG held in GRID REC, D sets that step's own SYN bit; turned back on, the step records again.
+- ARM off, for the track or for the step: no take is made, the track's sample plays as with ARM on (outputs correlate at 1.0). The pad does the same. SYN and SMP both off: silent, no take.
+- While playing with LIVE REC on, D changes the track's ARM. Knob D on other machines is unchanged, and ARM is not offered as an LFO destination.
+- 8 random key runs of 16 s with RECORD: no crash; seed 5 ends silent, as in earlier versions.
+
+Not tested: a unit, SCENE locks on D, SONG mode, external clock.
+
+## 0.8.0-experimental, 26 December 2026
+
+A test. rytm-emu, build RE10 (the performance build WC13 with this version, nothing else changed). New: a trig on a REC track also plays the track's own sample; SMP OFF gives the recording alone, as before.
+
+- SMP on a loaded slot: each trig records and plays; WC13 plays nothing there. STOP silences it, MUTE mode mutes both.
+- SMP OFF: the track is silent and records.
+- SMP OFF locked on one of two trigs: only the other one plays, both record.
+- SMP on the slot the track records to: it plays the take before, with no more jumps in the sound than a loaded sample.
+- Without a sample, against 0.7.1: the outputs differ by at most one step of 24 bits (a release now reaches the voice).
+- 8 random key runs of 16 s with RECORD: no crash; seed 5 ends silent, as in earlier versions.
+
+Not tested: a unit, SONG mode, external clock.
+
 ## 0.7.1-experimental, 25 December 2026
 
 rytm-emu, build RE09. New: REC's icon in the machine list, nothing else.
@@ -138,3 +172,5 @@ rytm-emu, build RE01, four send effects and LFO RND beside it. Not tested on a u
 PLAY dead: in GRID RECORDING, hold a trig, press SAMPLING, press YES with an unsaved take there, release the trig. **Stock 1.74 does the same** with a take made by hand. Rec Trigs makes it easier to meet, because there is usually an unsaved take. STOP and PLAY do nothing until that trig key is tapped once.
 
 Not tested: a unit, sound by ear, the `!` on screen, USB and AUDIO IN sources with a signal, probability and retrigs, kit and project load by hand, SONG mode, external clock, saving the file.
+
+0.9.2 (27 December 2026, emulator, with WC15's modules, against 0.9.1): the block handler returns after one test while nothing records, waits or fades. Same keys on both, three REC tracks playing: takes and their places, fades, the SAMPLING page, discard, a take made by hand, WAIT and its clearing, saving that take and recording going on after it, STOP and PLAY: same states and same trigs at every stage (block-end counters at most one 32-sample block apart). 20 random key runs with RECORD: same patterns, screens and trigs. Idle cost 0.35 to 0.16 points of a block (cache model). Not tested: a unit, save all takes, a project load while a take runs.

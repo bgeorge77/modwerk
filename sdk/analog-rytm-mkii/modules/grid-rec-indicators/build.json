@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "sources": [
+    "src/main.c",
+    "src/hooks.s"
+  ],
+  "defsym": {},
+  "cflags": [],
+  "weak": [],
+  "subscribe": [],
+  "contribute": [],
+  "collections": {},
+  "copied": [],
+  "regions": [],
+  "claims": [
+    "ui:TRIG key colors of trigs with a condition or retrig in GRID RECORDING",
+    "ui:GLOBAL > CONTROL > SEQUENCER CONFIG row GRID REC COLORS",
+    "led:palette entries 0x72 and 0x73"
+  ],
+  "requires": [],
+  "derive": null,
+  "releases": {
+    "1.74": {
+      "defsym": {
+        "STOCK_VIEW_REDRAW": "0x40078580",
+        "STOCK_BITMAP_DRAW": "0x400716e0"
+      },
+      "cflags": [],
+      "sites": [
+        {
+          "addr": "0x4003c4ee",
+          "len": 6,
+          "stockSha256": "4d70b2a396c34ca5d6f09c317fe03d6cf0ad5b1652ad7cc6841f3ea77387e8e4",
+          "op": "jsr",
+          "target": "grid_rec_color"
+        },
+        {
+          "addr": "0x400ec234",
+          "len": 6,
+          "stockSha256": "9268720e4fe0a8691ea4c243719c792178efbbbb8e8ba0665b6fc5f6646df41b",
+          "op": "jmp",
+          "target": "grid_rec_menu"
+        }
+      ]
+    }
+  }
+}

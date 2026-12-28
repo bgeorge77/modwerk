@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "sources": [
+    "src/main.c"
+  ],
+  "defsym": {},
+  "cflags": [],
+  "weak": [],
+  "subscribe": [
+    {
+      "event": "ev_key",
+      "fn": "test_page_key",
+      "order": 1
+    },
+    {
+      "event": "ev_enc",
+      "fn": "test_page_turn",
+      "order": 1
+    },
+    {
+      "event": "ev_tick",
+      "fn": "test_page_tick",
+      "order": 40
+    },
+    {
+      "event": "ev_render_out",
+      "fn": "test_page_block",
+      "order": 90
+    },
+    {
+      "event": "ev_draw",
+      "fn": "test_page_draw",
+      "order": 40
+    }
+  ],
+  "contribute": [],
+  "collections": {},
+  "copied": [],
+  "regions": [],
+  "claims": [
+    "ui:SONG MODE key"
+  ],
+  "requires": [],
+  "derive": null,
+  "releases": {
+    "1.74": {
+      "defsym": {},
+      "cflags": [],
+      "sites": []
+    }
+  }
+}

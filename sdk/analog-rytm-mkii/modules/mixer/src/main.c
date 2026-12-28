@@ -76,10 +76,6 @@ static const char track_name[TRACKS][3] = { "BD", "SD", "RS", "CP", "BT", "LT", 
 static const char row_name[ROWS][5] = { "LEV", "AMP", "PAN", "DEL", "REV", "WID" };
 static const unsigned char row_id[ROWS] = { 0, ID_VOL, ID_PAN, ID_DEL, ID_REV, 0 };
 
-#ifdef MIXER_DEBUG
-#define DBG ((volatile unsigned *)0x47fd0000)
-#endif
-
 // ---------------------------------------------------------------- stock's values
 
 static word_t vcall(word_t obj, int off)
@@ -197,9 +193,6 @@ static int in_sight(void)
         if (!view)
             continue;
         vt = *(word_t *)view;
-#ifdef MIXER_DEBUG
-        if (k < 12) DBG[4 + k] = vt;
-#endif
         k++;
         if (vt == SCENE_VIEW || vt == PERFORMANCE_VIEW)
             edit = 1;
@@ -210,10 +203,6 @@ static int in_sight(void)
             && vt != PAGE_HELD_VIEW && *(word_t *)(vt + 4) != PAGE_HELD_SECOND)
             return 0;                   // PAGE held keeps the mixer: its knobs ride a roll
     }
-#ifdef MIXER_DEBUG
-    DBG[3] = (unsigned)k;
-    { int j = k; while (j < 12) DBG[4 + j++] = 0; }
-#endif
     if (edit)
         for (i = 0; i < TRACKS; i++)
             if (IS_KEY_HELD(KEY_PAD_FIRST + i))
@@ -493,11 +482,6 @@ void mixer_tick(char *ctrl)
         if (dirty)
             ctrl[0x20] = 1;             // closed: stock's page, drawn clean
         dirty = 0;
-#ifdef MIXER_DEBUG
-        DBG[1] = (unsigned)row << 16 | (unsigned)have_send() << 8 | (unsigned)in_sight();
-        DBG[2] = (unsigned)mode[2] << 24 | (unsigned)mode[3] << 16 | (unsigned)mode[6] << 8 | mode[7];
-        DBG[3] = pushed;
-#endif
         return;
     }
     if (row >= rows())
@@ -511,13 +495,6 @@ void mixer_tick(char *ctrl)
         last_hash = h;
     }
     dirty = 0;
-#ifdef MIXER_DEBUG
-    DBG[0] = 0x4d495831;
-    DBG[1] = (unsigned)open << 24 | (unsigned)row << 16 | (unsigned)have_send() << 8 | (unsigned)in_sight();
-    DBG[2] = (unsigned)mode[2] << 24 | (unsigned)mode[3] << 16 | (unsigned)mode[6] << 8 | mode[7];
-    { int t; for (t = 0; t < TRACKS; t++) { DBG[16 + t] = val[t]; DBG[32 + t] = ((volatile unsigned *)PAD_GLOW_AT)[t]; DBG[48 + t] = (unsigned)level(t); }
-    { char *f = *(char *volatile *)PAD_FLASH_AT; int t; DBG[60] = (unsigned)f; for (t = 0; f && t < TRACKS; t++) DBG[64 + t] = *(volatile unsigned *)(f + PAD_FLASH_COUNTS + 4 * t); } }
-#endif
 }
 
 // ---------------------------------------------------------------- drawing: y counts down from the top row (0) here

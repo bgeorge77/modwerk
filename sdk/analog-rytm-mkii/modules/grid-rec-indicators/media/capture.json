@@ -1,0 +1,39 @@
+{
+ "schemaVersion": 1,
+ "machine": "analog-rytm-mkii",
+ "moduleId": "grid-rec-indicators",
+ "moduleVersion": "0.3.0-experimental",
+ "imageSha256": "818b10bb62e58011134b3d1e3a6d00f7d3b9aa4226e2d7de47314ad4a3c59084",
+ "firmware": "1.74",
+ "stockSha256": "cb0f99d620edde994fb860c0e79cc2464e427d06882828cfdfb00fc53700e123",
+ "build": "GRI02: plain Rytm base 8c2aecf9 + the package grid-rec-indicators 0.3.0-experimental, scripts/link-image.mjs, m68k-elf-gcc 16.2.0",
+ "emulator": "rytm-emu 2ac0f1f09e0c126d314b87de494f8da2848cfa8b, dtboot headless, 3x PNG without interpolation",
+ "capturedAt": "2026-12-26",
+ "setup": "An emulated +Drive with a factory kit; trigs and the setting were set with panel input.",
+ "captures": [
+  {
+   "path": "media/setting-on.png",
+   "plan": "GLOBAL, CONTROL, SEQUENCER CONFIG, last row; YES, then RIGHT.",
+   "frame": "The menu 500 ms after RIGHT went down; the TRIG keys read amber and magenta red",
+   "sha256": "c92cbfed4d60f54e215a32e2e4801b94bc5f9e1f14c8e79aa52dddfbb2b805b4"
+  },
+  {
+   "path": "media/condition.png",
+   "sha256": "029b795769fb46a792a29dabb13ea00edb99933aec0161cd915e254a6a274e79",
+   "plan": "BD, GRID RECORDING on, TRIG 5 set, TRIG page; TRIG 5 held, knob D turned up to 1:2.",
+   "frame": "The screen with TRIG 5 still held; its key read amber from the LED driver"
+  },
+  {
+   "path": "media/retrig.png",
+   "sha256": "d87d59f318bde34a12b4765ccf417e9b90dd620e14c3b4cade348e70cee59341",
+   "plan": "TRIG 9 set and held, RETRIG pressed, knob A turned up.",
+   "frame": "The screen with TRIG 9 still held; its key read deep magenta red from the LED driver"
+  },
+  {
+   "path": "media/setting-off.png",
+   "plan": "The same, after YES.",
+   "frame": "The menu 600 ms after YES went down; the TRIG keys read red",
+   "sha256": "d162eddac4a4c69a58f3c092464cecf7158205b8298c4a7d2df906be9cd018a7"
+  }
+ ]
+}

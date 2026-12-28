@@ -7,7 +7,7 @@
 // while it is still being made. Each slot recorded to keeps its own take. Nothing is normalized or saved.
 //
 // Two places run in the audio interrupt: rec_trigs_gate (hooks.s) at the end of each track's part of the block,
-// and rec_trigs_block in front of stock's recorder, later in the same block. The slots, and the silence the
+// and rec_trigs_block (with rec_trigs_work, when there is something to do) in front of stock's recorder, later in the same block. The slots, and the silence the
 // memory starts with, are looked after in the UI's tick.
 
 #include <stdint.h>
@@ -21,6 +21,7 @@ enum { SRC = 9, LEN = 10, SLOT = 11 };       // sound indices
 #define ID_SRC 403
 #define ID_LEN 404
 #define ID_SLOT 405
+#define ID_ARM 406
 #define SRC_MAIN 11
 #define LIGHT 0x10000000
 
@@ -46,17 +47,20 @@ const struct core_machine rec_trigs_machine = {
         { "Record Source", "SRC", 0, SOURCES - 1, SRC_MAIN, 0 },
         { "Record Length", "LEN", 0, 127, 15, 0 },
         { "Sample Slot", "SLOT", 1, 127, 127, 0 },
+        { "Record Arm", "ARM", 0, 1, 1, 0 },          // the sound's own value is not used: see ARM below
     },
 };
 
 void rec_trigs_stock(const int32_t *in, const int32_t *usb);
 
 volatile int32_t rec_trigs_pending;           // the track that fired in this block, plus 1
+volatile int32_t rec_trigs_busy;              // rec_trigs_work has more to do than ask stock
 static volatile int32_t ours;                 // a rec trig's take is running
 volatile int32_t rec_trigs_made;              // the takes in memory are rec trigs'
 static volatile int32_t hold;                 // the SAMPLING page is up: no new take
 static volatile int32_t cleared;              // frames of the memory silenced since power-on
 static int32_t source, track;
+static volatile int32_t hand_saved;           // the take made by hand that waits there is in a file: rec trigs may go on
 static volatile int32_t held_back;            // a rec trig found a take made by hand in its way
 
 // The recorder's memory holds a take for each slot, side by side. A slot keeps its place while its takes fit
@@ -295,7 +299,7 @@ static void begin(int32_t t)
     // A take made by hand, running, being normalized or not saved yet, is the player's: stock's key leaves
     // it alone too.
     if (hold || cleared < REC_MAX || state == ARMED || state == NORMALIZING || (state == RECORDING && !ours)
-        || (state == DONE && !rec_trigs_made)) {
+        || (state == DONE && !rec_trigs_made && !hand_saved)) {
         if (state >= RECORDING && !rec_trigs_made && !hold)
             held_back = 1;
         return;
@@ -321,11 +325,13 @@ static void begin(int32_t t)
     REC_FRAMES = takes[slot].start;
     REC_LIMIT = 0;
     REC_STATE = RECORDING;
-    ours = rec_trigs_made = 1;
+    ours = rec_trigs_made = rec_trigs_busy = 1;
+    hand_saved = 0;
 }
 
-// In front of stock's recorder block (0x4013f738), with its arguments.
-void rec_trigs_block(const int32_t *in, const int32_t *usb)
+// In front of stock's recorder block (0x4013f738), with its arguments. rec_trigs_block (hooks.s) comes here when a
+// trig waits, the last call left something over, or a take is being recorded, by hand too.
+void rec_trigs_work(const int32_t *in, const int32_t *usb)
 {
     int32_t t = rec_trigs_pending, start, end, at;
     if (t) {
@@ -341,10 +347,13 @@ void rec_trigs_block(const int32_t *in, const int32_t *usb)
     if (tail_at < tail_end)
         tail();
     if (!ours) {
+        if (REC_STATE != DONE)                // discarded, or a new one begins
+            hand_saved = 0;
         if (rec_trigs_made && REC_STATE == RECORDING)   // a take by hand has the memory now
             rec_trigs_made = 0;
         rec_trigs_stock(in, usb);
         next_late();
+        rec_trigs_busy = tail_at < tail_end || late_at[0] >= 0 || late_at[1] >= 0 || hand_saved;
         return;
     }
     start = takes[now].start;
@@ -544,6 +553,21 @@ static void values(void)
 {
     value(ID_SRC, LIKE_MODE, draw_source);
     value(ID_SLOT, LIKE_SMP, draw_slot);
+    if (KNOB(ID_ARM)[12] != KNOB(LIKE_SYN)[12]) {
+        KNOB(ID_ARM)[7] = KNOB(LIKE_SYN)[7];  // its text: ON, OFF
+        KNOB(ID_ARM)[8] = KNOB(LIKE_SYN)[8];
+        value(ID_ARM, LIKE_SYN, (void (*)(void *, int32_t, void *, int32_t, int32_t))KNOB(LIKE_SYN)[12]);
+    }
+}
+
+// ---- ARM ----
+// Knob D is the TRIG page's SYN, the track's and each trig's. A parameter page asks one object for all it shows,
+// turns and locks: the track's sound on the SRC page, the track's trigs on the TRIG page, both with the same methods.
+// For ARM the sound's methods (rec_trigs_arm_* in hooks.s) go on in the trigs' with SYN's id, so nothing is stored twice.
+uint32_t rec_trigs_trig_set(void)          // a number, so that both m68k ABIs return it in d0
+{
+    uint32_t project = PROJECT();
+    return PARAMETER_SET(project, TRACK_INDEX_OF(SAMPLE_POOL(project)), PAGE_TRIG);
 }
 
 // ---- every take into its slot ----
@@ -624,6 +648,10 @@ int32_t rec_trigs_save(const char *path, uint32_t first, int32_t frames)
     char *end;
     if (!all) {
         SAVE_FILE(path, first, frames);
+        if (!rec_trigs_made && FILE_PRINT(path, print) >= 0) {
+            hand_saved = 1;
+            rec_trigs_busy = 1;               // after it: a block in between would put it back
+        }
         return 0;
     }
     all = 0;
@@ -867,7 +895,7 @@ void rec_trigs_wave_look(uint8_t *widget)
 static int slot_text(char *b, int v)
 {
     int n;
-    if (!rec_trigs_made && REC_STATE != IDLE) {
+    if (!rec_trigs_made && REC_STATE != IDLE && !hand_saved) {
         for (n = 0; n < 5; n++)               // a take made by hand is not saved or discarded yet
             b[n] = "WAIT"[n];
         return CORE_TEXT_DONE;
