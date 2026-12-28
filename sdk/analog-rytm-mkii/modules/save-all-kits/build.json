@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "sources": [
+    "src/main.c",
+    "src/hooks.s"
+  ],
+  "defsym": {},
+  "cflags": [],
+  "weak": [],
+  "subscribe": [
+    {
+      "event": "ev_tick",
+      "fn": "save_kits_tick",
+      "order": 50
+    }
+  ],
+  "contribute": [],
+  "collections": {},
+  "copied": [],
+  "regions": [],
+  "claims": [
+    "ui:question at SAVE PROJECT when kits have unsaved edits",
+    "ui:KIT menu SAVE KIT row, LEFT and RIGHT",
+    "ui:GLOBAL > CONTROL > SEQUENCER CONFIG row ASK TO SAVE KITS"
+  ],
+  "requires": [],
+  "derive": null,
+  "releases": {
+    "1.74": {
+      "defsym": {},
+      "cflags": [],
+      "sites": [
+        {
+          "addr": "0x40054222",
+          "len": 6,
+          "stockSha256": "0be5bf1d59e7f96bf470b37d3a0c4daa206db8278825988d7474f9999278103e",
+          "op": "jsr",
+          "target": "save_kits_hook"
+        },
+        {
+          "addr": "0x400dd2ec",
+          "len": 6,
+          "stockSha256": "9f529f087216fae0a7afd6a954113ff5ca56cb00fa5f3ac73c4a278dc7c88f74",
+          "op": "jsr",
+          "target": "save_kits_kit_row"
+        },
+        {
+          "addr": "0x400ec234",
+          "len": 6,
+          "stockSha256": "9268720e4fe0a8691ea4c243719c792178efbbbb8e8ba0665b6fc5f6646df41b",
+          "op": "jmp",
+          "target": "save_kits_menu"
+        }
+      ]
+    }
+  },
+  "storage": [
+    {
+      "sym": "save_kits_no_question",
+      "scope": "global",
+      "bits": 1
+    }
+  ]
+}

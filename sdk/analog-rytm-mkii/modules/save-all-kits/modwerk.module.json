@@ -1,0 +1,105 @@
+{
+  "schemaVersion": 3,
+  "id": "save-all-kits",
+  "name": "Save All Kits",
+  "version": "0.1.0-experimental",
+  "machine": "analog-rytm-mkii",
+  "category": "playback",
+  "exclusive": false,
+  "author": {
+    "github": "bgeorge77",
+    "credits": [
+      "bgeorge77"
+    ]
+  },
+  "maintainers": [
+    "bgeorge77"
+  ],
+  "presentation": {
+    "label": "SAVE ALL KITS",
+    "family": "Kits",
+    "summary": "SAVE PROJECT asks whether to save every kit with unsaved edits too; KIT menu saves them all at once.",
+    "overview": "With KIT RELOAD ON CHG off, a kit keeps its edits when you change pattern, but stock's SAVE PROJECT keeps only the active kit's: the others' are gone at the next load or power off. This mod lists the kits with unsaved edits at every project save and offers to save them too. NO saves the project as stock does.",
+    "highlights": [
+      "Lists the kits with unsaved edits and the patterns that play them.",
+      "No kit is written without a YES.",
+      "SAVE KIT in the KIT menu gets (ALL), next to (KIT), as RELOAD has.",
+      "One tick box turns the question off."
+    ],
+    "usage": [
+      "Edit a few kits, then save the project as usual.",
+      "The question lists the kits with unsaved edits. YES saves them with the project, NO saves only the project.",
+      "Or press FUNC + PLAY MODE, choose SAVE KIT, press RIGHT for (ALL) and YES."
+    ]
+  },
+  "access": {
+    "location": "Project save; KIT menu, SAVE KIT; GLOBAL > CONTROL > SEQUENCER CONFIG, ASK TO SAVE KITS.",
+    "steps": [
+      "Edit a few kits, then save the project as usual.",
+      "The question lists the kits with unsaved edits. YES saves them with the project, NO saves only the project.",
+      "Or press FUNC + PLAY MODE, choose SAVE KIT, press RIGHT for (ALL) and YES."
+    ],
+    "screenshots": []
+  },
+  "controls": [],
+  "compatibility": {
+    "releases": [
+      "1.74"
+    ],
+    "requires": [],
+    "conflicts": [],
+    "limitations": [
+      "Shares the SEQUENCER CONFIG site 0x400ec234 with Improved GRID REC Indicators."
+    ]
+  },
+  "platform": {
+    "kind": "elemod",
+    "core": "0.7",
+    "build": "build.json",
+    "events": [
+      "ev_tick"
+    ],
+    "claims": [
+      "ui:question at SAVE PROJECT when kits have unsaved edits",
+      "ui:KIT menu SAVE KIT row, LEFT and RIGHT",
+      "ui:GLOBAL > CONTROL > SEQUENCER CONFIG row ASK TO SAVE KITS"
+    ]
+  },
+  "resources": {
+    "memoryBytes": 816,
+    "fastBytes": 0,
+    "load": {
+      "display": "None in the audio path: runs when the TRIG key lights are redrawn",
+      "method": "static",
+      "conditions": "Static: one site is in the sequencer's grid view and one in a menu's constructor, both on the UI task. Nothing is added to the audio, sequencer or tick paths. Not a measurement. Memory: link-image with the plain base, what the shared mod area has free alone less what it has with this module."
+    }
+  },
+  "evidence": {
+    "tier": "none",
+    "moduleVersion": "0.3.0-experimental",
+    "sourceSha256": null,
+    "reports": [],
+    "hardware": null,
+    "verifiedBy": null
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "See TESTING.md."
+  },
+  "license": {
+    "spdx": "GPL-3.0-or-later",
+    "file": "LICENSE",
+    "declaration": "Original work by the author, under GPL-3.0-or-later."
+  },
+  "media": [
+    {
+      "path": "media/thumbnail.svg",
+      "kind": "thumbnail",
+      "caption": "Save All Kits: every kit checked",
+      "alt": "Three outlined boxes, each with a check mark.",
+      "credit": "bgeorge77",
+      "license": "GPL-3.0-or-later",
+      "source": "Original illustration."
+    }
+  ]
+}
