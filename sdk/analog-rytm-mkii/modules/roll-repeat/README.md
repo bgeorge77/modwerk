@@ -2,7 +2,7 @@
 
 (Roll Repeat until 0.1.0; the id stays `roll-repeat`.)
 
-Hold PAGE and hold one of TRIG 13 to 16 to repeat a short piece of the pattern. Let go and the pattern carries on where it would have been. Hold PAGE and hold TRIG 9, 10 or 12 to play the pattern slower or faster; let PAGE go first and the speed stays on. Version 0.6.0-experimental (build RR30), for the Analog Rytm MKII on OS 1.74. This version has run in the emulator only.
+Hold PAGE and hold one of TRIG 13 to 16 to repeat a short piece of the pattern. Let go and the pattern carries on where it would have been. Hold PAGE and hold TRIG 9, 10 or 12 to play the green tracks slower or faster; let PAGE go first and the speed stays on. Version 0.7.0-experimental (build RR31), for the Analog Rytm MKII on OS 1.74. This version has run in the emulator only.
 
 | Hold PAGE and hold | Speed | then, at SCALE 1X, TRIG 13 repeats | 14 | 15 | 16 |
 | --- | --- | --- | --- | --- | --- |
@@ -17,9 +17,9 @@ Hold FUNC and two TRIG keys to loop the steps between them: FUNC + TRIG 5 + TRIG
 
 ## Which tracks take part
 
-One choice, the pattern's own, serves page loops, rolls and catch loops. A green pad takes part, an unlit one plays on underneath. Tap a pad, or FX, to take its track in or out:
+One choice, the pattern's own, serves page loops, rolls, speeds and catch loops. A green pad takes part, an unlit one plays on underneath. Tap a pad, or FX, to take its track in or out:
 
-- while PAGE is held, as on stock, for page loops and rolls
+- while PAGE is held, as on stock, for page loops, rolls and speeds
 - while a catch loop is on, from the second TRIG key until fewer than two are held, FUNC held or not
 
 The choice stays after the loop, as stock's does. During a catch loop a tapped pad makes no sound and does not change the selected track. With FUNC held and no loop yet, pads are stock's: they play at the trig page's velocity, or preselect mutes in MUTE mode.
@@ -34,7 +34,7 @@ Hold FUNC while the pattern plays, outside the recording modes, and all 16 TRIG 
 2. Hold PAGE. TRIG 13 to 16 light dim purple, TRIG 9 to 12 teal, the brightest the speed now.
 3. Hold TRIG 16: the current beat repeats, and the key turns bright.
 4. Keep holding and press TRIG 15, 14, then 13. Each one narrows the piece inside the last. Let one go and a key you still hold takes over.
-5. Hold TRIG 12 as well: the pattern runs half as fast again and the same keys roll triplets. Let go and it is back.
+5. Hold TRIG 12 as well: the green tracks run half as fast again and the same keys roll triplets. Let go and it is back.
 6. Hold TRIG 12 and let PAGE go first: SPEED 3/2 LOCKED, and the PAGE key stays teal. PAGE + TRIG 11 unlocks.
 7. Let go. The pattern is where it would have been without the roll.
 
@@ -63,12 +63,15 @@ Hold FUNC while the pattern plays, outside the recording modes, and all 16 TRIG 
 - A speed lasts as long as its key is held. With two held the last one pressed counts, and letting it go gives the other. After it the pattern is where it would have been.
 - PAGE let go before the key locks the speed: the box says SPEED 3/2 LOCKED. A tenth of a second or so between the two keys counts as letting go of both, which does not lock. A locked speed stays through STOP, PLAY and pattern changes until PAGE + TRIG 11. Another key held over it returns to the lock. Rolls never lock. The speed is 1 after power-up.
 - The PAGE key itself is teal while a speed other than 1 is on. It is green while pages loop; with both it is teal, as the header shows the pages.
-- 1/2, 3/4 and 3/2 come in on the pattern's next step, for all tracks at once. In ADVANCED every track runs at its own SCALE times the speed.
-- Letting go, or TRIG 11, comes back inside a step and puts the pattern where it would be had it run at its own speed all along, so it is back on the bar. In the last two steps of the pattern's length it waits for the first. A pattern that began at another speed goes to where it would be had it begun on the nearest beat.
-- The BPM does not change. MIDI clock and sync out, the delay, LFOs and tempo synced effects follow the BPM. The pattern's trigs, swing, micro timing, retrigs, note lengths, live recording and the metronome follow the speed.
+- Only green tracks change speed. The others play on as if no key were held. Tap a pad, or FX, under PAGE to take its track in or out while a speed is on: out, it is back in its true place at once.
+- 1/2, 3/4 and 3/2 come in on the pattern's next step, for all green tracks at once. In ADVANCED each runs at its own SCALE times the speed.
+- Letting go, or TRIG 11, comes back at once, wherever the pattern is: a hit already sounding rings out, nothing else of the speed is played, and the next step is the one the pattern would have reached by itself.
+- A pattern change comes when it would have come without the speed. A locked speed goes on in the new pattern, from its first steps.
+- The BPM, the metronome, MIDI clock and sync out, the delay, LFOs and tempo synced effects do not change. Micro timing follows the speed. Swing, retrigs and note lengths stay those of the BPM.
+- Live recording puts a hit where the pattern really is, not at the step a green track is heard playing.
 - It works with the Rytm following MIDI clock as well.
 - The keys work playing and stopped, not in GRID or LIVE RECORDING; a speed that is on stays on there. A:B and 1ST conditions count the loops that were played.
-- At more than about 250 BPM and speed 3/2, retrigs run by stock (QUANT RTRG TO SWING off) fall behind.
+- Until 0.6.0 a speed took the whole pattern, metronome included, and could run on for up to two steps after the key.
 - Until 0.4.1 these keys set SCALE itself, and MASTER SCALE moved the tracks in ADVANCED. Neither is so now: ADVANCED plays as on stock.
 
 ## The PAGE banner
@@ -89,7 +92,7 @@ Hold PAGE for half a second and touch nothing else: a box lists what the TRIG ke
 
 Stock's page playback keeps a list of steps for each track and plays `list[step % count]` while the real step counter runs on. The mod writes a list of a few steps there. A roll whose hits do not fall on the track's own steps keeps its short list, but stock's preparing of that track's steps is held back (`0x4009b62a`), and the mod asks the same stock routine for a step whenever a hit is due and puts it in the queue the audio block plays from. Stock's counters are never touched, so nothing has to be put right afterwards. Three calls in stock's message loop are replaced (`0x400a4784`, `0x400a47ce`, `0x400a4804`), where it hands a pad's pressure, strike and lift to its windows: a pad tapped during a catch loop stops there. The pads' lights are swapped to stock's green palette entry and back; stock's own colours for them keep running underneath.
 
-The speed (`src/speed.c`) is a second clock. Stock counts one clock down in the audio block, and at each quarter of a pulse forces the interrupt that sends MIDI clock, which forces the sequencer's. At another speed the block counts two, the beat's and the sequencer's, and each forces its own. The audio engine reads the sequencer's clock and tempo for trigs, retrigs and note lengths. At speed 1 stock's own code runs.
+At another speed stock goes on counting every track at its own pace, and its preparing of the green tracks' steps is held back in the same place. The mod counts for each of them where it would be, from where it was when the speed came on, and queues each step itself when it is due. To come back it takes what waits out of the queue and lets stock prepare again.
 
 ## Page loops in the header
 

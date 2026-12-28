@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Page, Roll, Catch Looping (Roll Repeat) for the Analog Rytm MKII: hold PAGE,
 // then hold TRIG 13 to 16 to repeat the last 1/32, 1/16, 1/8 or 1/4 of the whole
-// pattern. PAGE and TRIG 9 to 12 play the pattern at 1/2, 3/4, 1 or 3/2 of its speed, whatever
-// its SCALE, and change nothing in it (speed.c). The rolls follow: at 3/2 they are triplets
+// pattern. PAGE and TRIG 9, 10 or 12 play the tracks that take part at 1/2, 3/4 or 3/2 of their speed,
+// whatever the SCALE, and change nothing in the pattern. The rolls follow: at 3/2 they are triplets
 // (1/48, 1/24, 1/12, 1/6). Hold FUNC and
 // two or more TRIG keys to loop the steps from the first to the last of them. The pads and FX choose which tracks take part, in one choice
-// that stock's page loops, the rolls and the catch loops share.
+// that stock's page loops, the rolls, the speeds and the catch loops share.
 //
 // Stock's page playback keeps a list of steps per track and plays
 // list[step % count] while the real step counter runs on. A roll is a short
@@ -33,7 +33,28 @@
 // trigs land on the right pass during a roll and after it.
 
 #include "ar2-1.74.h"
-#include "speed.h"
+
+#define PULSE 900000                // stock's clock counts this much a pulse
+#define THIRD (PULSE / 3)
+#define SPEED_OWN 4                 // a speed is in quarters: 4 is the pattern's own
+
+#define U8(at) (*(volatile unsigned char *)(at))
+#define S8(at) (*(volatile signed char *)(at))
+#define S16(at) (*(volatile short *)(at))
+#define U16(at) (*(volatile unsigned short *)(at))
+#define U32(at) (*(volatile unsigned *)(at))
+
+static inline unsigned mask_interrupts(void)
+{
+    unsigned short sr;
+    __asm__ volatile("move.w %%sr,%0\n\tmove.w #0x2700,%%sr" : "=d"(sr) : : "memory");
+    return sr;
+}
+
+static inline void restore_interrupts(unsigned sr)
+{
+    __asm__ volatile("move.w %0,%%sr" : : "d"((unsigned short)sr) : "memory");
+}
 
 #define TRACKS 13
 #define KEY_FUNC 0x80
@@ -158,17 +179,9 @@ static unsigned char taken;         // the keys taken, bit 0 for TRIG 13
 static unsigned char speed_taken;   // and bit 0 for TRIG 9
 static const unsigned char speeds[SPEED_KEYS] = { 2, 3, SPEED_OWN, 6 };    // quarters
 
-// Where the pattern would be had it kept its own speed, for TRIG 11: places in pulses, true
-// when the beat has counted `home_at` of its own. Below 0 before the pattern begins.
-static int home_master, home_track[TRACKS];
-static int home_at;
-static int put;                     // all tracks were just gone through: work enough for a block
-static int home_live;               // it plays at its own speed: the places are stock's
-static int home_pattern = -1;       // that pattern
-static int home_speed;              // and its SCALE
-static int home_step;               // the master's counter when last seen
-static unsigned home_seen;          // and the clock
-static int first_beat;              // of the beat's pulses, the one PLAY began on
+static unsigned seen;               // the clock when last looked at
+static volatile int speed_wanted = SPEED_OWN;   // by the keys
+static int speed_now = SPEED_OWN;   // what the players below play at
 static int pace;                    // the SCALE the rolls were last made for, -1 to make them anew
 static int lit;
 
@@ -187,6 +200,28 @@ static int range_seen;              // that track's position when last seen
 static int range_at;                // the counter and pulse it was worked out from
 static int origin[TRACKS];          // each track's position at its step 1
 static unsigned views;
+
+// A track at another speed (below).
+struct player {
+    unsigned char on;               // the track's steps come from here
+    unsigned char leaving;          // the pattern has changed: only what sounds before `ends`
+    unsigned char step;             // the next step, as stock's counter
+    unsigned char pass;             // steps into the loop
+    unsigned char heard, next;      // the steps those are: in the page loop
+    unsigned char fed;              // the next one is queued
+    unsigned char steps;            // a roll's or range's window, 0 for none
+    unsigned char start, off;       // its first step, and a range's place at `next`
+    unsigned char wait;             // a range that begins a step later
+    unsigned char look;             // something was asked since it was last looked at
+    unsigned when;                  // the clock when the next step sounds
+    int place;                      // the pattern's place then, in pulses
+    unsigned loops;
+    unsigned every, hit;            // a roll's: the clock between hits, and at the next one
+};
+
+static struct player players[TRACKS];
+static unsigned char kept_start[TRACKS];    // a roll's first step and 1, while the speed changes under it
+static int scale;                   // the clock's units in a pulse of a player's
 
 // Stock's counter is a step ahead of the sound, and what it prepared stays as it
 // was when a list changes, so keep the step each track plays and its next one.
@@ -208,7 +243,7 @@ void roll_repeat_wake(void)
 // Audio blocks until the sequencer's next pulse.
 static int blocks_left(void)
 {
-    int passed = 2 * speed_tempo;
+    int passed = 2 * U32(TEMPO_AT);
     return passed > 0 ? (int)(U32(CLOCK_AT) - U32(AUDIO_CLOCK_AT)) / passed : 0;
 }
 
@@ -267,11 +302,16 @@ static int half_step(void)
     return speed < 1 || speed > 4 || advanced(pattern) ? THIRTYSECOND : pulses_at(speed) / 2;
 }
 
+// Stock's counters, or the players' while there is a speed.
+static int player_pulse(int t);
+static int step_of(int t) { return speed_now == SPEED_OWN ? U8(TRACK_STEP_AT + t) : players[t].step; }
+static int pulse_of(int t) { return speed_now == SPEED_OWN ? S8(TRACK_PULSE_AT + t) : player_pulse(t); }
+
 // Pulses until the first step that can still be changed sounds. Stock prepares a
 // step on the first pulse of the one before it: past that, it is the counter's next.
 static int until_free(int t)
 {
-    int pulse = S8(TRACK_PULSE_AT + t);
+    int pulse = pulse_of(t);
     return (pulse ? 2 : 1) * step_pulses(t) - pulse;
 }
 
@@ -279,7 +319,7 @@ static int until_free(int t)
 // does not fill them at the track's own pace plays them at another, set in *hit.
 static int window(int t, int len, int *hit)
 {
-    int pulses, steps, all;
+    int pulses, steps, all, in_window = speed_now == SPEED_OWN ? tracks[t].steps : players[t].steps;
     *hit = 0;
     if (!want || len < 2 || len > MAX_STEPS || !U8(choices() + CHOSEN_TRACKS + t))
         return 0;
@@ -287,7 +327,7 @@ static int window(int t, int len, int *hit)
     if (pulses <= 0)
         return 0;
     // A range takes a track when it gets there, not before.
-    if (want == RANGE && (!ranging || (!tracks[t].steps && range_phase + until_free(t) < 0)))
+    if (want == RANGE && (!ranging || (!in_window && range_phase + until_free(t) < 0)))
         return 0;
     all = want * half_step();
     if (want == RANGE)
@@ -376,7 +416,7 @@ static int wrapped(int value, int size)
 // Where the track sounds, in pulses. The counter is one of its own steps ahead.
 static int position(int t)
 {
-    return (U8(TRACK_STEP_AT + t) - 1) * step_pulses(t) + S8(TRACK_PULSE_AT + t);
+    return (step_of(t) - 1) * step_pulses(t) + pulse_of(t);
 }
 
 // Keeps the range's own clock. The pattern plays on until the next step that can
@@ -385,7 +425,7 @@ static int position(int t)
 static void range_clock(void)
 {
     int t = range_track, len, pulses, moved, next, from, to, i;
-    int at = U8(TRACK_STEP_AT + t) << 8 | U8(TRACK_PULSE_AT + t);
+    int at = step_of(t) << 8 | pulse_of(t);
     if (answered == asked && at == range_at)
         return;
     range_at = at;
@@ -413,7 +453,7 @@ static void range_clock(void)
     if (ranging) {
         next = (range_lo + wrapped(range_phase + until_free(t), range_pulses)) / pulses;
     } else {
-        next = U8(TRACK_STEP_AT + t) + (U8(TRACK_PULSE_AT + t) != 0);
+        next = step_of(t) + (pulse_of(t) != 0);
         next = listed(t, next >= len ? 0 : next);
         if (next < from || next > to)
             return;
@@ -446,7 +486,7 @@ static void unqueue_from(int t, int from)
 
 static void unqueue(int t) { unqueue_from(t, 1); }
 
-// Has stock prepare a step of its list, to sound at `when`. `pace` pulses, 0 for the
+// Has stock prepare a step of its list, to sound at `when`. `pace` thirds of a pulse, 0 for the
 // track's own, take the place of its step: swing and micro timing shrink with it. 0 if stock has
 // to have a slot free yet: it must always find one itself.
 static int queue(int t, int in, int step, unsigned when, int pace)
@@ -462,10 +502,12 @@ static int queue(int t, int in, int step, unsigned when, int pace)
     if (!U32(NEW_EVENT_AT))
         return 1;                   // no trig there, or its condition said no
     if (pace)
-        when += (int)U32(NEW_EVENT_OFFSET_AT) / step_pulses(t) * pace;
+        when += (int)U32(NEW_EVENT_OFFSET_AT) / (3 * step_pulses(t)) * pace;
     else
         when += U32(NEW_EVENT_OFFSET_AT);
-    if (tracks[t].hit || (int)(when - U32(CLOCK_AT)) >= 0) {    // a step owed is not made up for
+    if (!pace && players[t].on)     // a late step would come after the next: swing stays as it is
+        when += S8(track_at(t) + TRACK_MICRO + step) * step_pulses(t) * ((scale - PULSE) / 24);
+    if (tracks[t].hit || players[t].on || (int)(when - U32(CLOCK_AT)) >= 0) {    // a step owed is not made up for
         event = EVENTS_AT + EVENT_BYTES * (4 * t + slot);
         for (i = 0; i < EVENT_BYTES; i += 4)
             U32(event + i) = U32(NEW_EVENT_AT + i);
@@ -524,7 +566,7 @@ static int feed(int t)
         return 0;
     // the counter's value that has this place of the window in stock's list
     place = (r->step + r->steps - r->off + (r->next - grid) / every % r->steps) % r->steps;
-    if (!queue(t, pattern, place, r->next, r->hit)) {
+    if (!queue(t, pattern, place, r->next, 3 * r->hit)) {
         refused = 1;
         return 0;                   // later, and the other tracks first
     }
@@ -550,7 +592,7 @@ static int hits(void)
 // In place of stock's call that prepares a track's next step (roll_repeat_site).
 void roll_repeat_prepare(int t, int in, int step, int slot)
 {
-    if (tracks[t].hit && in == pattern) {
+    if ((tracks[t].hit || players[t].on) && in == pattern) {
         U32(NEW_EVENT_AT) = 0;      // nothing for this slot
         U32(NEW_EVENT_OFFSET_AT) = 1;   // stock drops events of the same time: never a hit's
         return;
@@ -566,7 +608,7 @@ static void set_window(int t, int len, int steps, int hit)
 {
     struct track *r = &tracks[t];
     unsigned at = track_at(t);
-    int now, next, first, start, off;
+    int now, next, first = 0, start, off;
     int prepared = U8(TRACK_PULSE_AT + t) != 0;
 
     if (r->steps) {
@@ -603,6 +645,11 @@ static void set_window(int t, int len, int steps, int hit)
             start = len - steps;
         off = steps == 1 ? 0 : first - start;
     }
+    if (kept_start[t] && want != RANGE && kept_start[t] - 1 + steps <= len) {
+        off = steps == 1 ? 0 : wrapped(first - start, steps);
+        start = kept_start[t] - 1;
+    }
+    kept_start[t] = 0;
     r->start = start;
     r->steps = steps;
     r->len = len;
@@ -747,190 +794,479 @@ static void start_grid(int anew)
     grid = U32(CLOCK_AT) - (U16(MASTER_STEP_AT) * pulses + U8(MASTER_PULSE_AT) + GRID - pulses) % GRID * PULSE;
 }
 
-static unsigned home_pattern_at(void) { return PATTERNS_AT + PATTERN_BYTES * home_pattern; }
+// ---- The green tracks at another speed.
+//
+// Stock goes on counting every track at its own pace, so the pattern, the tracks left out, the
+// metronome and what is recorded never leave the beat, and a track taken back is at once
+// where it would have been. Its steps are held back at the call that prepares them
+// (roll_repeat_prepare), as in a 1/32 roll, and a player here asks the same stock routine for
+// steps at the other speed. A player counts as stock does, a step ahead, from where the
+// pattern was when the speed came on: steps, passes and loops, page loops, the track's length
+// and the pattern's. All 13 count, so that a pad can be taken in at any time; only the
+// tracks that take part are heard. Stock's lists are not written: rolls and catch loops are
+// windows of the player's own.
+//
+// Micro timing follows the speed. Swing, retrigs and note lengths are as at the pattern's own.
 
-// The pattern's length in steps of its SCALE, 0 if it never starts again.
+static unsigned players_grid;       // the clock at a point where their rolls begin
+static unsigned players_end;        // where the old pattern ends once it has changed
+static unsigned players_at;         // the clock when they were last moved on
+static int last_step;               // the master's counter then
+static int players_range;           // `ranging` when they last followed it
+
 static int master_length(void)
 {
-    int len = S16(home_pattern_at() + PATTERN_LENGTH);
-    return len > 1 ? len : 0;
+    int len = S16(pattern_at() + PATTERN_LENGTH);
+    return len > 1 ? len : 0;       // 0: it never starts again
 }
 
-// A track's length in steps.
-static int home_length(int t)
+static int master_pulses(void)
 {
-    int len = advanced(home_pattern) ? S8(home_pattern_at() + TRACK_BYTES * t + TRACK_LENGTH)
-        : S16(home_pattern_at() + PATTERN_LENGTH);
-    return len < 1 ? 1 : len;
-}
-
-// The places TRIG 11 goes back to, as they are now. A new pattern comes with every
-// counter at 0, a step before it begins. One that begins at another speed than its own
-// can do so anywhere in the beat other gear plays: its place starts on the nearest beat.
-static void take_places(int anew, int live)
-{
-    int step = U16(MASTER_STEP_AT), pulse = U8(MASTER_PULSE_AT), len = master_length(), t;
     int pulses = pulses_at(S8(MASTER_SPEED_AT));
-    home_at = speed_beat + 1;       // stock's counters are a pulse ahead
-    home_speed = S8(MASTER_SPEED_AT);
-    if (anew && !step) {
-        home_master = pulse - pulses;
-        if (!live)
-            home_master += wrapped(home_at - home_master - first_beat + BEAT / 2, BEAT) - BEAT / 2;
-        for (t = 0; t < TRACKS; t++)
-            home_track[t] = home_master;
-    } else {
-        home_master = (step ? step - 1 : len ? len - 1 : 0) * pulses + pulse;
-        for (t = 0; t < TRACKS; t++) {
-            step = U8(TRACK_STEP_AT + t);
-            home_track[t] = (step ? step - 1 : home_length(t) - 1) * step_pulses(t) + U8(TRACK_PULSE_AT + t);
+    return pulses > 0 ? pulses : 1;
+}
+
+// A player's pulses into its step, as TRACK_PULSE_AT.
+static int player_pulse(int t)
+{
+    int left = players[t].when - U32(CLOCK_AT), pulse;
+    pulse = step_pulses(t) - (left + scale - 1) / scale;
+    return pulse < 0 ? 0 : pulse;
+}
+
+// At the pattern's end every track goes to its first step.
+static void player_end(struct player *p, int end)
+{
+    if (!end || p->place < end)
+        return;
+    p->when -= (p->place - end) * scale;
+    p->place = 0;
+    p->step = 0;
+    if (p->pass)
+        p->loops++;
+    p->pass = 0;
+}
+
+static void player_next(int t)
+{
+    struct player *p = &players[t];
+    p->next = listed(t, p->step);
+    p->fed = 0;
+}
+
+// On to the clock's pulse: past every step that has begun to sound.
+static void player_move(int t, int end)
+{
+    struct player *p = &players[t];
+    int pulses = step_pulses(t), len = length(t), most = 4;
+    if (pulses <= 0 || len < 1)
+        return;
+    while ((int)(U32(CLOCK_AT) - p->when) >= 0 && most--) {
+        int count = S8(track_at(t) + TRACK_COUNT);
+        p->heard = p->next;
+        p->when += pulses * scale;
+        p->place += pulses;
+        if (++p->step >= len)
+            p->step = 0;
+        if (++p->pass >= (count > 0 ? count : len)) {
+            p->pass = 0;
+            p->loops++;
+        }
+        player_end(p, end);
+        player_next(t);
+        if (want == RANGE && p->steps) {
+            if (p->wait)
+                p->wait = 0;
+            else
+                p->off = p->off + 1 >= p->steps ? 0 : p->off + 1;
+            p->next = (p->start + p->off) % len;
         }
     }
-    put = 1;
 }
 
-// Moves the places on to the beat's pulse that begins now, as stock would have at the
-// pattern's own speed: its end takes every track back to its first step.
-static void move_places(void)
+// Stock plays the track again, from its own counters: the step it was kept from preparing is
+// owed to it.
+static void player_leave(int t)
 {
-    int by = speed_beat - home_at, len = master_length() * pulses_at(home_speed), t, again = 0;
-    home_at += by;
-    home_master += by;
-    if (len && home_master >= len) {
-        home_master %= len;
-        again = 1;
-    }
+    struct track *r = &tracks[t];
+    int pulse = S8(TRACK_PULSE_AT + t);
+    if (!players[t].on)
+        return;
+    players[t].on = 0;
+    unqueue(t);
+    counter[t] = U8(TRACK_STEP_AT + t);
+    sounding[t] = listed(t, U8(TRACK_HEARD_AT + t));
+    coming[t] = listed(t, counter[t]);
+    if (!pulse)
+        return;                     // it does so on the next pulse
+    r->owed = 1;
+    r->owed_step = counter[t];
+    r->next = U32(CLOCK_AT) + (step_pulses(t) - pulse) * PULSE;
+    hurry = 1;
+}
+
+static void players_ask(void)
+{
+    int t;
+    for (t = 0; t < TRACKS; t++)
+        players[t].look = 1;
+}
+
+// A roll goes on with the piece it repeats when the speed changes.
+static void players_keep(int t)
+{
+    const struct player *p = &players[t];
+    kept_start[t] = p->on && p->steps && p->every && want == done ? p->start + 1 : 0;
+}
+
+static void players_leave(void)
+{
+    int t;
     for (t = 0; t < TRACKS; t++) {
-        home_track[t] = again ? home_master : home_track[t] + by;
-        if (home_track[t] >= 0)
-            home_track[t] %= home_length(t) * step_pulses(t);
+        players_keep(t);
+        player_leave(t);
+        players[t].leaving = 0;
     }
+    speed_now = SPEED_OWN;
+    ranging = 0;
+    asked++;                        // a key still held rolls on at the pattern's own speed
+}
+
+// All of them begin where stock is, on a step of the pattern.
+static void players_enter(void)
+{
+    int step, end, place, t;
+    pattern = S8(PATTERN_PLAYING_AT);
+    speed_now = speed_wanted;
+    scale = PULSE * SPEED_OWN / speed_now;
+    step = U16(MASTER_STEP_AT);
+    end = master_length() * master_pulses();
+    place = (step ? step * master_pulses() : end) - master_pulses() + U8(MASTER_PULSE_AT);
+    for (t = 0; t < TRACKS; t++) {
+        struct player *p = &players[t];
+        int left = step_pulses(t) - U8(TRACK_PULSE_AT + t);
+        p->on = p->leaving = p->steps = p->wait = 0;
+        p->step = U8(TRACK_STEP_AT + t);
+        p->pass = U8(TRACK_PASS_AT + t);
+        p->loops = U32(TRACK_LOOPS_AT + 4 * t);
+        p->when = U32(CLOCK_AT) + left * scale;
+        p->place = place + left;
+        p->heard = listed(t, U8(TRACK_HEARD_AT + t));
+        player_end(p, end);
+        player_next(t);
+    }
+    ranging = 0;
+    players_range = 0;
+    players_at = U32(CLOCK_AT);
+    last_step = step;
+    asked++;
+}
+
+// From one speed to another, on a step of the pattern as the players count it.
+static void players_change(void)
+{
+    struct player *p = players;
+    int step = master_pulses(), t, into, to = PULSE * SPEED_OWN / speed_wanted;
+    into = wrapped(p->place % step * scale - (int)(p->when - U32(CLOCK_AT)), step * scale);
+    if (into >= PULSE)
+        return;
+    for (t = 0; t < TRACKS; t++, p++) {
+        int left = p->when - U32(CLOCK_AT);
+        p->when = U32(CLOCK_AT) + left / (scale / THIRD) * (to / THIRD);
+        if (p->on)
+            unqueue(t);
+        players_keep(t);
+        if (p->every)               // a roll begins anew at that speed
+            p->steps = 0;
+        p->fed = 0;
+    }
+    scale = to;
+    speed_now = speed_wanted;
+    asked++;
+}
+
+// The pattern has changed: a step of the old one still sounds. Stock plays the new one's first.
+static void players_drop(void)
+{
+    int t;
+    players_end = U32(CLOCK_AT) + (master_pulses() - U8(MASTER_PULSE_AT)) * PULSE;
+    for (t = 0; t < TRACKS; t++) {
+        players[t].leaving = players[t].on;
+        players[t].on = 0;
+    }
+    speed_now = SPEED_OWN;
+    want = 0;
+    ranging = 0;
+    known = 0;
+}
+
+// The window of the roll or range that is on. The steps are chosen as in set_window.
+static void player_window(int t)
+{
+    struct player *p = &players[t];
+    int len = length(t), hit, steps = window(t, len, &hit), pulses = step_pulses(t);
+    int now = p->heard, next = p->next, after, first, left;
+    unsigned begins = p->when, every = pulses * scale, hits_every = (hit ? hit : pulses) * scale;
+    left = begins - U32(CLOCK_AT);
+    if (!steps) {
+        if (p->steps) {
+            // back in step: what sounds within two pulses stays
+            if (!((!p->every || p->every == every) && left < 2 * PULSE)) {
+                unqueue(t);
+                player_next(t);
+            } else {
+                p->fed = 1;
+            }
+            p->steps = 0;
+        }
+        return;
+    }
+    if (want == RANGE) {
+        int begin = origin[t] + range_lo;
+        p->wait = player_pulse(t) != 0;
+        p->start = begin / pulses % len;
+        p->off = (begin % pulses + wrapped(range_phase + until_free(t), range_pulses)) / pulses % steps;
+        p->steps = steps;
+        p->every = 0;
+        if (!p->wait) {
+            unqueue(t);
+            p->next = (p->start + p->off) % len;
+            p->fed = 0;
+        }
+        return;
+    }
+    after = listed(t, p->step + 1 >= len ? 0 : p->step + 1);
+    if (p->steps && p->every) {     // a roll inside the last
+        int n = (U32(CLOCK_AT) - players_grid) / p->every;
+        now = (p->start + n % p->steps) % len;
+        next = (p->start + (n + 1) % p->steps) % len;
+        after = (p->start + (n + 2) % p->steps) % len;
+        every = p->every;
+        begins = players_grid + (n + 1) * every;
+        left = begins - U32(CLOCK_AT);
+    }
+    if (kept_start[t]) {
+        first = kept_start[t] - 1;
+    } else if (steps == 1) {        // the step nearest to now
+        int early = every / 2 > EARLY * (unsigned)PULSE ? EARLY * PULSE : (int)every / 2;
+        first = left + PULSE <= early ? next : now;
+        if (want == 1 && (first & 1) && pulses == THIRTYSECOND)
+            first &= ~1;
+    } else {                        // the first that stock would not have prepared
+        first = left < (int)every ? after : next;
+    }
+    first %= len;
+    if (!kept_start[t])
+        first -= first % steps;
+    if (first + steps > len)
+        first = len - steps;
+    kept_start[t] = 0;
+    p->start = first;
+    p->steps = steps;
+    p->wait = 0;
+    p->every = hits_every;
+    p->hit = players_grid + ((U32(CLOCK_AT) - players_grid) / hits_every + 1) * hits_every;
+    if (steps > 1 && hits_every == every && left < (int)every)
+        p->hit = begins + every;    // the next step sounds first, as in every roll
+    else
+        unqueue(t);
+}
+
+// 1 if there was work to do.
+static int player_look(int t)
+{
+    struct player *p = &players[t];
+    int in = U8(choices() + CHOSEN_TRACKS + t) != 0, was = p->on, worked = 0;
+    if (!in) {
+        player_leave(t);
+        p->steps = 0;
+        p->look = 0;
+        remember(t);
+        return was;
+    }
+    if (!was) {                     // a pad taken in: what stock has prepared does not sound
+        unqueue(t);
+        p->on = 1;
+        p->fed = 0;
+    }
+    if (p->look || !was || (want == RANGE && ranging && !p->steps)) {
+        p->look = 0;
+        player_window(t);
+        worked = 1;
+    }
+    sounding[t] = p->heard;
+    coming[t] = p->next;
+    if (p->steps && p->every)
+        sounding[t] = p->start + (U32(CLOCK_AT) - players_grid) / p->every % p->steps;
+    return worked;
+}
+
+// A step at `when`, as it is and not as stock's list has it, on the player's own loop.
+static int player_queue(int t, int step, unsigned when, int pace)
+{
+    volatile unsigned char *count = (volatile unsigned char *)(track_at(t) + TRACK_COUNT);
+    unsigned loops = U32(TRACK_LOOPS_AT + 4 * t);
+    int listed_steps = *count, done;
+    *count = 0;
+    U32(TRACK_LOOPS_AT + 4 * t) = players[t].loops;
+    done = queue(t, pattern, step, when, pace);
+    U32(TRACK_LOOPS_AT + 4 * t) = loops;
+    *count = listed_steps;
+    return done;
+}
+
+// Queues the track's next step or hit if it is time. 1 if there was one.
+static int player_feed(int t)
+{
+    struct player *p = &players[t];
+    if (p->leaving) {
+        if (p->fed) {
+            p->when += step_pulses(t) * scale;
+            p->fed = 0;
+            p->next = p->next + 1 >= length(t) ? 0 : p->next + 1;
+        }
+        if ((int)(p->when - players_end) >= 0 || (int)(p->when - U32(CLOCK_AT)) < 0) {
+            p->leaving = 0;
+            return 0;
+        }
+        p->fed = 1;
+        player_queue(t, p->next, p->when, 0);
+        return 1;
+    }
+    if (!p->on)
+        return feed(t);             // a step owed to stock
+    if (p->steps && p->every) {
+        if ((int)(p->hit - U32(CLOCK_AT)) > (int)p->every)
+            return 0;
+        if (!player_queue(t, p->start + (p->hit - players_grid) / p->every % p->steps, p->hit, p->every / THIRD)) {
+            refused = 1;
+            return 0;
+        }
+        p->hit += p->every;
+        return 1;
+    }
+    if (p->fed)
+        return 0;
+    if (!player_queue(t, p->next, p->when, 0)) {
+        refused = 1;
+        return 0;
+    }
+    p->fed = 1;
+    return 1;
+}
+
+// The clock at what the track needs next.
+static unsigned player_due(int t)
+{
+    const struct player *p = &players[t];
+    return !p->on && !p->leaving ? tracks[t].next : p->on && p->steps && p->every ? p->hit : p->when;
+}
+
+// A step a block, or two if the next pulse needs them; `busy`: only one it needs.
+static int players_feed(int busy)
+{
+    int i, fed = 0, most = !busy && blocks_left() < TRACKS ? SHARE : 1;
+    refused = 0;
+    for (i = 0; i < TRACKS; i++) {
+        if (((!fed && !busy) || (int)(player_due(hit_turn) - U32(CLOCK_AT)) <= PULSE) && player_feed(hit_turn) && ++fed >= most)
+            return fed;
+        hit_turn = hit_turn + 1 >= TRACKS ? 0 : hit_turn + 1;
+    }
+    return fed;
+}
+
+// The rolls keep to the beat of the pattern as the players count it.
+static void players_beat(void)
+{
+    const struct player *p = players;
+    unsigned period = GRID * scale;
+    if (want != RANGE && want && done == want)
+        while (U32(CLOCK_AT) - players_grid >= 2 * period)
+            players_grid += period;
+    else
+        players_grid = p->when - (p->place % GRID + GRID) * scale;
+}
+
+// One audio block's part of the players' work, a few of them a block.
+static void players_block(void)
+{
+    static int changing;
+    int t, most = LOOKS, worked = 0;
+    if (U32(CLOCK_AT) != players_at) {
+        int step = U16(MASTER_STEP_AT), len = master_length(), end = len * master_pulses();
+        // DIRECT START of the same pattern, or another one
+        if (S8(PATTERN_PLAYING_AT) != pattern || (step < last_step && (!len || last_step + 1 < len))) {
+            players_drop();
+            return;
+        }
+        last_step = step;
+        players_at = U32(CLOCK_AT);
+        for (t = 0; t < TRACKS; t++)
+            player_move(t, end);
+        changing = speed_wanted != speed_now;
+        return;                     // the rest in the blocks after
+    }
+    if (changing) {                 // looked at once a pulse
+        changing = 0;
+        players_change();
+        return;
+    }
+    if (looks == 0) {
+        players_beat();
+        if (want == RANGE)
+            range_clock();
+        else
+            ranging = 0;
+        if (asked != answered || want != done || ranging != players_range)
+            players_ask();
+        answered = asked;
+        done = want;
+        players_range = ranging;
+    }
+    while (looks < TRACKS && most-- && worked < SHARE)
+        worked += player_look(looks++);
+    if (!players_feed(worked) && !refused && looks >= TRACKS && !worked) {
+        still = 1;
+        hurry = 0;
+    }
+}
+
+// Before the players run: whether they can begin. The pattern has to be on a step, and not on
+// its last one, where stock has the next pattern's counters ready.
+static int players_ready(void)
+{
+    int t;
+    if (S8(PATTERN_PLAYING_AT) < 0 || U8(MASTER_PULSE_AT) || U32(CHANGING_AT) || !U16(MASTER_STEP_AT))
+        return 0;
+    for (t = 0; t < TRACKS; t++)
+        if (S8(TRACK_RESTART_AT + t) >= 0 || players[t].leaving)
+            return 0;
+    return 1;
 }
 
 // For a module that moves the playhead in a playing pattern, once stock's master counter is
 // at its new place and with interrupts still masked: how many steps earlier the master and each of the
-// 13 tracks went. TRIG 11's places go along, and this is no new start of the pattern.
+// 13 tracks went. The players go along.
 void roll_repeat_moved(int master, const int *earlier)
 {
-    int len, t;
-    if (home_pattern >= 0 && home_pattern == S8(PATTERN_PLAYING_AT)) {
-        len = master_length();
-        home_master -= master * pulses_at(home_speed);
-        if (len)
-            home_master = wrapped(home_master, len * pulses_at(home_speed));
-        for (t = 0; t < TRACKS; t++)
-            if (step_pulses(t) > 0) {   // inside a page loop the track stays on its page
-                int loop = S8(home_pattern_at() + TRACK_BYTES * t + TRACK_COUNT);
-                int ring = (loop > 0 ? loop : home_length(t)) * step_pulses(t), in = wrapped(home_track[t], ring);
-                home_track[t] += wrapped(in - earlier[t] * step_pulses(t), ring) - in;
-                home_track[t] = wrapped(home_track[t], home_length(t) * step_pulses(t));
+    int t, end;
+    if (speed_now != SPEED_OWN) {
+        end = master_length() * master_pulses();
+        for (t = 0; t < TRACKS; t++) {
+            struct player *p = &players[t];
+            int len = length(t);
+            if (len > 0) {
+                p->step = wrapped(p->step - earlier[t], len);
+                p->next = wrapped(p->next - earlier[t], len);
             }
-        home_step = U16(MASTER_STEP_AT);
+            p->place -= master * master_pulses();
+            if (end)
+                p->place = wrapped(p->place, end);
+        }
+        last_step = U16(MASTER_STEP_AT);
     }
     known = 0;
     roll_repeat_wake();
-}
-
-// Each pulse: follows the pattern at its own speed, and leaves its places there at another.
-static void keep_home(void)
-{
-    int in = S8(PATTERN_PLAYING_AT), step = U16(MASTER_STEP_AT), len, live = speed_now == SPEED_OWN, anew;
-    int began = home_pattern < 0;
-    home_seen = U32(CLOCK_AT);
-    if (in < 0) {
-        home_pattern = -1;
-        return;
-    }
-    anew = in != home_pattern;
-    home_pattern = in;
-    len = master_length();          // the second: DIRECT START of the same pattern
-    anew |= step < home_step && (!len || home_step + 1 < len);
-    home_step = step;
-    if (anew)
-        take_places(1, live || began);
-    else if (!live && (home_live || home_speed != S8(MASTER_SPEED_AT)))
-        take_places(0, 0);
-    if (began)                      // PLAY is on the beat
-        first_beat = home_at - home_master;
-    home_live = live;
-}
-
-// PLAY has just set the beat's count to 0. The audio interrupt may have taken the places
-// before that, against the old count: they are taken again.
-void roll_repeat_began(void)
-{
-    home_pattern = -1;
-    roll_repeat_wake();
-}
-
-// Sends every track to its place. What waits to sound is taken back and the next step
-// is queued here, as after a roll.
-static void put_tracks(void)
-{
-    int t;
-    pattern = home_pattern;
-    start_grid(1);
-    for (t = 0; t < TRACKS; t++) {
-        struct track *r = &tracks[t];
-        int pulses = step_pulses(t), in = home_track[t] % pulses;
-        int heard = home_track[t] / pulses, next = heard + 1 >= home_length(t) ? 0 : heard + 1;
-        unsigned sr = mask_interrupts();
-        U8(TRACK_STEP_AT + t) = next;
-        U8(TRACK_HEARD_AT + t) = heard;
-        U8(TRACK_PULSE_AT + t) = in;
-        unqueue_from(t, 0);         // the step beginning now too: it is queued again if it is right
-        restore_interrupts(sr);
-        if (r->steps) {
-            r->step = next;
-            r->pass = next;
-            write_list(t);
-        } else if (S8(track_at(t) + TRACK_COUNT) <= 0) {
-            U8(TRACK_PASS_AT + t) = next;
-        }
-        if (r->hit) {
-            unsigned every = r->hit * PULSE;
-            r->next = grid + ((U32(CLOCK_AT) - grid) / every + 1) * every;
-        } else {                    // at 0 the step begins now, and stock does the next
-            r->owed = 1;
-            r->owed_step = in ? next : heard;
-            r->next = U32(CLOCK_AT) + (in ? pulses - in : 0) * PULSE;
-        }
-    }
-    known = 0;
-    hurry = 2;                      // one step a block: they have 15 ms
-    put = 1;
-}
-
-// TRIG 11, on a pulse of the beat (at `now`), before stock's sequencer does it: every
-// counter goes to where it would be, inside a step. 0 to be asked again on the next.
-int roll_repeat_home(unsigned now)
-{
-    int len, step, pulse, pulses, t;
-    if (home_pattern < 0)
-        return 1;
-    if (home_pattern != S8(PATTERN_PLAYING_AT) || home_speed != S8(MASTER_SPEED_AT) || U32(CHANGING_AT))
-        return 0;
-    for (t = 0; t < TRACKS; t++)
-        if (S8(TRACK_RESTART_AT + t) >= 0)
-            return 0;               // the pattern starts again, or the next one does
-    move_places();
-    len = master_length();
-    pulses = pulses_at(home_speed);
-    pulse = home_master % pulses;
-    step = home_master / pulses;
-    // Not near a step. And stock gets a pattern's end ready two steps ahead: then on step 1.
-    if (home_master < 0 || pulse < 1 || pulse > pulses - 2 || (len > 4 && step >= len - 2))
-        return 0;
-    U16(MASTER_STEP_AT) = len && step + 1 >= len ? 0 : step + 1;
-    U16(MASTER_HEARD_AT) = step;
-    U8(MASTER_PULSE_AT) = pulse;
-    U32(CLOCK_AT) = now;
-    put_tracks();
-    home_step = U16(MASTER_STEP_AT);
-    home_live = 1;
-    pace = -1;
-    roll_repeat_wake();
-    return 1;
 }
 
 // 1 if it changed tracks: work enough for one block.
@@ -938,7 +1274,7 @@ static int block(void)
 {
     int t, end = TRACKS, remake, leaving = 0, same = S8(PATTERN_PLAYING_AT) == pattern;
     int speed = S8(MASTER_SPEED_AT), paced = speed != pace, playing = U32(PLAYING_AT) == 1;
-    int spread = same && playing && beat >= 2 * PARTS, fresh;
+    int spread = same && playing && speed_wanted == SPEED_OWN && beat >= 2 * PARTS, fresh;
     if (paced) {                    // SCALE has changed under a roll: every track anew
         pace = speed;
         asked++;
@@ -1024,21 +1360,39 @@ __attribute__((used)) void roll_repeat_work(void)
         for (t = 0; t < TRACKS; t++)
             tracks[t].hit = tracks[t].owed = 0;
     if (playing) {
-        if (U32(CLOCK_AT) != home_seen || home_pattern < 0) {   // once a pulse
-            beat = home_pattern < 0 || speed_tempo <= 0 ? 0 : PULSE / (2 * speed_tempo);
+        if (U32(CLOCK_AT) != seen || !known) {  // once a pulse
+            beat = (int)U32(TEMPO_AT) <= 0 ? 0 : PULSE / (2 * U32(TEMPO_AT));
+            seen = U32(CLOCK_AT);
             looks = 0;
-            keep_home();
+        }
+        if (speed_now != SPEED_OWN) {
+            if (speed_wanted == SPEED_OWN)
+                players_leave();
+        } else if (speed_wanted != SPEED_OWN && players_ready()) {
+            if (rolling || done || part) {  // what rolls at the pattern's own speed ends first
+                for (t = 0; t < TRACKS; t++)
+                    kept_start[t] = tracks[t].steps && want == done && want != RANGE ? tracks[t].start + 1 : 0;
+                t = want;
+                want = 0;
+                block();
+                want = t;
+                restore_interrupts(sr);
+                return;             // and they begin in the next block, in the same pulse
+            }
+            players_enter();
+            restore_interrupts(sr);
+            return;
         }
     } else {
-        home_pattern = -1;
-    }
-    if (put) {                      // the rest of it in the next block
-        put = 0;
-        restore_interrupts(sr);
-        return;
+        speed_now = SPEED_OWN;
+        for (t = 0; t < TRACKS; t++)
+            players[t].on = players[t].leaving = 0;
     }
     still = 0;
-    if (want || rolling || done || ranging || part) {   // the last two: a roll no track took
+    if (speed_now != SPEED_OWN) {
+        players_block();
+        busy = 1;
+    } else if (want || rolling || done || ranging || part) {   // the last two: a roll no track took
         busy = block();
     } else if (playing) {
         for (t = known ? LOOKS : TRACKS; t && looks < TRACKS; t--, looks++)
@@ -1048,6 +1402,8 @@ __attribute__((used)) void roll_repeat_work(void)
     known = playing;
     if (playing && !busy && (rolling || hurry))
         hits();
+    if (playing && speed_now == SPEED_OWN && players_end - U32(CLOCK_AT) <= 48u * PULSE)
+        still &= !players_feed(0);  // the end of a pattern that has changed
     if (playing && still)
         roll_repeat_quiet = U32(CLOCK_AT) + 1;
     restore_interrupts(sr);
@@ -1058,10 +1414,8 @@ __attribute__((used)) void roll_repeat_work(void)
 __attribute__((used)) void roll_repeat_settle(void)
 {
     unsigned sr = mask_interrupts();
-    if (U32(PLAYING_AT) != 1 && (want || rolling || done || ranging || part)) {
-        put = 0;
+    if (U32(PLAYING_AT) != 1 && (want || rolling || done || ranging || part || speed_now != SPEED_OWN))
         roll_repeat_work();
-    }
     restore_interrupts(sr);
 }
 
@@ -1492,6 +1846,7 @@ static void speed_follow(void)
     if (!speed_taken) {
         lock_ticks = 0;
         speed_wanted = speed_locked;
+        roll_repeat_wake();
         return;
     }
     if (!(speed_taken >> speed_last & 1)) {
@@ -1500,6 +1855,7 @@ static void speed_follow(void)
         speed_last = i;
     }
     speed_wanted = speeds[(int)speed_last];
+    roll_repeat_wake();
 }
 
 // Once a tick: PAGE let go before the speed's key locks the speed.
@@ -1529,6 +1885,8 @@ static int speed_key(int key, unsigned flags)
             return 0;
         speed_taken &= ~bit;
         speed_follow();
+        if (said_ticks && !said_lock && speeds[i] != SPEED_OWN)
+            said_ticks = 1;         // its box goes with it
         return 1;
     }
     if (speed_taken & bit)
@@ -1538,6 +1896,7 @@ static int speed_key(int key, unsigned flags)
         return 0;
     speed_taken |= bit;
     speed_last = i;
+    project = PROJECT();
     if (speeds[i] == SPEED_OWN)
         speed_locked = SPEED_OWN;
     speed_follow();
@@ -1745,7 +2104,8 @@ void roll_repeat_project(int how, unsigned dropped)
     known = 0;
     roll_repeat_wake();
     for (t = 0; t < TRACKS; t++)
-        tracks[t].steps = tracks[t].hit = tracks[t].owed = tracks[t].leaving = 0;
+        tracks[t].steps = tracks[t].hit = tracks[t].owed = tracks[t].leaving = players[t].on = players[t].leaving = 0;
+    speed_now = SPEED_OWN;
     restore_interrupts(sr);
 }
 

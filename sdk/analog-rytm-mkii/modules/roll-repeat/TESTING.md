@@ -368,3 +368,21 @@ rytm-emu only, this module alone on Modwerk's plain base `8c2aecf9`. **Not run o
 | Banner and boxes | Up at half a second, gone after a knob or pad, back on the next hold |
 
 Not tested: a unit, DIN sync, SONG mode, other modules beside this version. Copying a pattern and then pasting or clearing freezes the emulator on stock too.
+
+## Speeds for the green tracks only (0.7.0, RR31, 27 December 2026)
+
+rytm-emu only, stock OS 1.74 + plain base + this module. **Nothing has run on a unit.**
+
+| Check | Result |
+| --- | --- |
+| Four tracks left out at random, 1/2, 3/4 and 3/2, two patterns | Left-out tracks never move; green ones play RR30's steps within 0.07 pulse |
+| Random speed keys, locks and rolls: 16 steps, ADVANCED, SCALE 1/4X and 3/2X | Every hit back in place: 30 of 30 |
+| The same on an external clock at 100 and 140 BPM | 12 of 12 |
+| Key let go at 16 moments of a 16-step pattern, 3/2 | Last hit of the speed: 17 ms after at most, wrong or missing hits none after 20 ms (RR30: 188 and 228 ms) |
+| The same with 1/2 | 0 and 20 ms |
+| Pads in and out during a speed; pattern change with a speed on | In place; the change comes on time |
+| STOP and pause during speeds and rolls, then PLAY | 12 of 12 in place |
+| Page and catch loops, rolls without a speed, against RR30 | Same hits; after STOP or pause the start differs by about 0.03 pulse |
+| Loops and rolls at a speed, against RR30 | Same steps; they end up to two steps sooner, and TRIG 14 rolls may start a step sooner |
+| Random keys, RECORD among them, seeds 9 to 44 | No crash, the pattern plays (9 to 26 before the last change) |
+| Dearest audio block | 68391 internal clock, 72899 external; the same patterns without a key 63139 and 67252 |

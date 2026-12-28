@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "id": "roll-repeat",
   "name": "Page, Roll, Catch Looping",
-  "version": "0.6.0-experimental",
+  "version": "0.7.0-experimental",
   "machine": "analog-rytm-mkii",
   "category": "playback",
   "exclusive": false,
@@ -18,7 +18,7 @@
   "presentation": {
     "label": "PAGE, ROLL, CATCH LOOPING",
     "family": "Performance",
-    "summary": "Hold PAGE and TRIG 13 to 16 to roll the last 1/32 to 1/4 of the pattern, TRIG 9, 10 or 12 to play it at 1/2, 3/4 or 3/2 of its speed, or hold FUNC and two TRIG keys to loop the steps between them; pads choose which tracks take part.",
+    "summary": "PAGE + TRIG 13 to 16 roll the last 1/32 to 1/4 of the pattern, PAGE + TRIG 9, 10 or 12 play the green tracks at 1/2, 3/4 or 3/2 speed, FUNC + two TRIG keys loop the steps between; pads choose the tracks.",
     "overview": "Three ways to loop a playing pattern, with one choice of tracks: stock's page loops, rolls under PAGE, and catch loops between two TRIG keys. Green pads and FX take part, a tap takes a track in or out, and the pattern comes back as if nothing had looped.",
     "highlights": [
       "Repeats a single step, shorter than stock's two-step minimum",
@@ -54,7 +54,7 @@
     "requires": [],
     "conflicts": [],
     "limitations": [
-      "Above about 250 BPM at speed 3/2 stock's own retrigs run late.",
+      "At another speed swing, retrigs and note lengths stay those of the BPM, and live recording goes by the pattern's true position.",
       "PAGE + TRIG 9 to 16 no longer end page playback; PAGE + TRIG 5 to 8 and PAGE + NO do.",
       "A 1/16, 1/8 or 1/4 roll starts and ends one to two steps after the key, because the sequencer prepares steps early.",
       "Off in GRID and LIVE RECORDING. STOP and a pattern change end a roll.",
@@ -91,7 +91,7 @@
   },
   "evidence": {
     "tier": "none",
-    "moduleVersion": "0.6.0-experimental",
+    "moduleVersion": "0.7.0-experimental",
     "sourceSha256": null,
     "reports": [],
     "hardware": null,

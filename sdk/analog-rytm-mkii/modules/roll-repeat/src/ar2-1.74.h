@@ -62,6 +62,7 @@
 #define PATTERN_LENGTH 0x14eb3          // in ADVANCED the master's LEN, 1 for INF
 #define PATTERN_PER_TRACK 0x14eb9        // SCALE is on ADVANCED
 #define TRACK_BYTES 917
+#define TRACK_MICRO 320             // per step: -23 to 23 24ths of it
 #define TRACK_LENGTH 709
 #define TRACK_COUNT 852
 #define TRACK_LIST 853
