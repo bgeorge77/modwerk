@@ -1,5 +1,15 @@
 # Testing
 
+## PU04 (2026-12-28): stock plus this module alone, source unchanged from PU03
+
+Base 0.7.1, voices variant 93c5cf27: the smallest one with `ev_sound_applied`, which this module needs
+(the plain base lacks it). No LFO RND, no send effects. Layout 0xc4191e48. rytm-emu only.
+
+The PU03 checks below, run again against BAS4 (the same base without the module): the same results.
+With PUNCH off, BD's amp and filter records equal BAS4's one for one. 16 random key runs, RECORD
+included, no crash. A project saved on PU03 keeps its PUNCH on PU04; one saved on PU04 reads as OFF on
+PU03, as do the other mods' settings there: test in a spare project.
+
 ## 0.2.0 (PU03, 2026-12-24): PUNCH as two rows in SOUND SETTINGS
 
 rytm-emu only, not run on a unit. Set PU03: base 0a1bc0c4, bg's send effects, LFO RND private copy,
