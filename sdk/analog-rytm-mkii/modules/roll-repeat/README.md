@@ -4,13 +4,12 @@
 
 Hold PAGE and hold one of TRIG 13 to 16 to repeat a short piece of the pattern. Let go and the pattern carries on where it would have been. Hold PAGE and hold TRIG 9, 10 or 12 to play the green tracks slower or faster; let PAGE go first and the speed stays on. Version 0.8.0-experimental (build RR32), for the Analog Rytm MKII on OS 1.74. This version has run in the emulator only.
 
-**This is the test version RR31t.** It differs from the text below in this:
+**New since RR31.** Where the text below differs, this goes:
 
-- A speed starts at once, as if it had begun on the last beat, so whole beats line up with everything that keeps the pattern's own time. (START on the test page: BEAT; NOW starts it from the step that sounds; STEP is RR31's next step.) On the pattern's last step it waits for the first.
+- A speed starts at once, as if it had begun on the last beat, so whole beats line up with everything that keeps the pattern's own time. On the pattern's last step it waits for the first.
 - A step due up to a pulse before the press or the release is still played.
 - PAGE tapped twice is locked: its key flashes, TRIG 1 to 16 and the pads do what they do under PAGE. PLAY MODE, MUTE, CHRO, SCNE or PERF give the pads to that mode, PAGE takes them back. PAGE again, or NO, ends the lock, and so does a recording mode. Pattern select, menus and the TRIG MUTES, ACCENT, SWING, SLIDE and SCALE windows come first while they are open. A speed held while the lock ends is locked.
-- Pads that take part are pink (PADS on the test page), as stock's green is that of MUTE.
-- The module `test-page` beside it takes the SONG MODE key.
+- Pads that take part are pink, as stock's green is that of MUTE.
 
 | Hold PAGE and hold | Speed | then, at SCALE 1X, TRIG 13 repeats | 14 | 15 | 16 |
 | --- | --- | --- | --- | --- | --- |
